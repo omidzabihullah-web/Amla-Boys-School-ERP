@@ -50,7 +50,28 @@ jobs:
 
       - name: Create Android project
         shell: bash
-        run: |
+        run:  |
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_school.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+          android:width="48dp"
+          android:height="48dp"
+          android:viewportWidth="48"
+          android:viewportHeight="48">
+          <path
+          android:fillColor="#176B55"
+          android:pathData="M0,0h48v48h-48z"/>
+          <path
+          android:fillColor="#FFFFFF"
+          android:pathData="M24,6 L5,17 L5,21 L43,21 L43,17 Z M9,24 L39,24 L39,38 L9,38 Z M15,27 L20,27 L20,32 L15,32 Z M28,27 L33,27 L33,32 L28,32 Z M21,33 L27,33 L27,38 L21,38 Z M5,41 L43,41 L43,44 L5,44 Z"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+          <string name="app_name">Amla Boys School ERP</string>
+          </resources>
+          EOF
           set -e
 
           test -f index.html
@@ -121,6 +142,7 @@ jobs:
                   android:label="Amla Boys School ERP"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:allowBackup="true">
+                  android:icon="@drawable/ic_school"
 
                   <activity
                       android:name=".MainActivity"
@@ -141,37 +163,60 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
+          import android.graphics.Color;
+          import android.view.Gravity;
+          import android.util.TypedValue;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
           import android.webkit.WebView;
           import android.webkit.WebSettings;
           import android.webkit.WebViewClient;
 
           public class MainActivity extends Activity {
-              private WebView webView;
 
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
+          private WebView webView;
 
-                  webView = new WebView(this);
+          @Override
+          protected void onCreate(Bundle savedInstanceState) {
+          super.onCreate(savedInstanceState);
 
-                  WebSettings settings = webView.getSettings();
-                  settings.setJavaScriptEnabled(true);
-                  settings.setDomStorageEnabled(true);
+          LinearLayout layout = new LinearLayout(this);
+          layout.setOrientation(LinearLayout.VERTICAL);
+          layout.setBackgroundColor(Color.WHITE);
 
-                  webView.setWebViewClient(new WebViewClient());
+          webView = new WebView(this);
 
-                  setContentView(webView);
-                  webView.loadUrl("file:///android_asset/index.html");
-              }
+          WebSettings settings = webView.getSettings();
+          settings.setJavaScriptEnabled(true);
+          settings.setDomStorageEnabled(true);
+          webView.setWebViewClient(new WebViewClient());
 
-              @Override
-              public void onBackPressed() {
-                  if (webView != null && webView.canGoBack()) {
-                      webView.goBack();
-                  } else {
-                      super.onBackPressed();
-                  }
-              }
+          layout.addView(webView, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
+          ));
+
+          TextView credit = new TextView(this);
+          credit.setText("APK created by Zabihullah Omid");
+          credit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+          credit.setTextColor(Color.rgb(23, 107, 85));
+          credit.setGravity(Gravity.CENTER);
+          credit.setPadding(8, 10, 8, 10);
+          credit.setBackgroundColor(Color.rgb(242, 246, 245));
+
+          layout.addView(credit);
+          setContentView(layout);
+
+          webView.loadUrl("file:///android_asset/index.html");
+          }
+
+          @Override
+          public void onBackPressed() {
+          if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+          } else {
+            super.onBackPressed();
+          }
+          }
           }
           EOF
 
