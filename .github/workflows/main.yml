@@ -29,55 +29,32 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Verify preinstalled Android SDK
+      - name: Verify Android SDK
         shell: bash
         run: |
-          echo "Checking Android SDK..."
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
-          echo "Android SDK is ready."
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install Gradle 8.9
         shell: bash
         run: |
-          curl -fL \
-            https://services.gradle.org/distributions/gradle-8.9-bin.zip \
-            -o /tmp/gradle.zip
+          curl -fL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/gradle.zip
           sudo mkdir -p /opt/gradle
           sudo unzip -q /tmp/gradle.zip -d /opt/gradle
           echo "/opt/gradle/gradle-8.9/bin" >> "$GITHUB_PATH"
 
       - name: Create Android project
         shell: bash
-        run:  |
-          mkdir -p app/src/main/res/drawable
-          cat > app/src/main/res/drawable/ic_school.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-          android:width="48dp"
-          android:height="48dp"
-          android:viewportWidth="48"
-          android:viewportHeight="48">
-          <path
-          android:fillColor="#176B55"
-          android:pathData="M0,0h48v48h-48z"/>
-          <path
-          android:fillColor="#FFFFFF"
-          android:pathData="M24,6 L5,17 L5,21 L43,21 L43,17 Z M9,24 L39,24 L39,38 L9,38 Z M15,27 L20,27 L20,32 L15,32 Z M28,27 L33,27 L33,32 L28,32 Z M21,33 L27,33 L27,38 L21,38 Z M5,41 L43,41 L43,44 L5,44 Z"/>
-          </vector>
-          EOF
-
-          cat > app/src/main/res/values/strings.xml <<'EOF'
-          <resources>
-          <string name="app_name">Amla Boys School ERP</string>
-          </resources>
-          EOF
+        run: |
           set -e
 
-          test -f index.html
-
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/amla/schoolerp
+
+          test -f index.html
 
           cp index.html app/src/main/assets/index.html
 
@@ -88,6 +65,27 @@ jobs:
           if [ -f manifest.webmanifest ]; then
             cp manifest.webmanifest app/src/main/assets/manifest.webmanifest
           fi
+
+          cat > app/src/main/res/drawable/ic_school.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path
+                  android:fillColor="#176B55"
+                  android:pathData="M0,0h48v48h-48z"/>
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M24,6 L5,17 L5,21 L43,21 L43,17 Z M9,24 L39,24 L39,38 L9,38 Z M15,27 L20,27 L20,32 L15,32 Z M28,27 L33,27 L33,32 L28,32 Z M21,33 L27,33 L27,38 L21,38 Z M5,41 L43,41 L43,44 L5,44 Z"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="app_name">Amla Boys School ERP</string>
+          </resources>
+          EOF
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
@@ -140,9 +138,9 @@ jobs:
 
               <application
                   android:label="Amla Boys School ERP"
+                  android:icon="@drawable/ic_school"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:allowBackup="true">
-                  android:icon="@drawable/ic_school"
 
                   <activity
                       android:name=".MainActivity"
@@ -174,49 +172,49 @@ jobs:
 
           public class MainActivity extends Activity {
 
-          private WebView webView;
+              private WebView webView;
 
-          @Override
-          protected void onCreate(Bundle savedInstanceState) {
-          super.onCreate(savedInstanceState);
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
 
-          LinearLayout layout = new LinearLayout(this);
-          layout.setOrientation(LinearLayout.VERTICAL);
-          layout.setBackgroundColor(Color.WHITE);
+                  LinearLayout layout = new LinearLayout(this);
+                  layout.setOrientation(LinearLayout.VERTICAL);
+                  layout.setBackgroundColor(Color.WHITE);
 
-          webView = new WebView(this);
+                  webView = new WebView(this);
 
-          WebSettings settings = webView.getSettings();
-          settings.setJavaScriptEnabled(true);
-          settings.setDomStorageEnabled(true);
-          webView.setWebViewClient(new WebViewClient());
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  webView.setWebViewClient(new WebViewClient());
 
-          layout.addView(webView, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
-          ));
+                  layout.addView(webView, new LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.MATCH_PARENT, 0, 1
+                  ));
 
-          TextView credit = new TextView(this);
-          credit.setText("APK created by Zabihullah Omid");
-          credit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-          credit.setTextColor(Color.rgb(23, 107, 85));
-          credit.setGravity(Gravity.CENTER);
-          credit.setPadding(8, 10, 8, 10);
-          credit.setBackgroundColor(Color.rgb(242, 246, 245));
+                  TextView credit = new TextView(this);
+                  credit.setText("APK created by Zabihullah Omid");
+                  credit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                  credit.setTextColor(Color.rgb(23, 107, 85));
+                  credit.setGravity(Gravity.CENTER);
+                  credit.setPadding(8, 10, 8, 10);
+                  credit.setBackgroundColor(Color.rgb(242, 246, 245));
 
-          layout.addView(credit);
-          setContentView(layout);
+                  layout.addView(credit);
+                  setContentView(layout);
 
-          webView.loadUrl("file:///android_asset/index.html");
-          }
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
 
-          @Override
-          public void onBackPressed() {
-          if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-          } else {
-            super.onBackPressed();
-          }
-          }
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
           }
           EOF
 
