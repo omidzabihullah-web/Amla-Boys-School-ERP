@@ -48,8 +48,30 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
 </section>
+<hr>
+<h2>Publish general school information</h2>
+<p class="muted">Upload Excel files containing schedules, lists, notices, reports and other school information.</p>
 
+<label>Information title</label>
+<input id="excelTitle" placeholder="Enter information title">
+
+<label>Excel workbook</label>
+<input id="excelFile" type="file" accept=".xlsx,.xls">
+
+<label>Choose worksheet</label>
+<select id="sheetSelect" disabled></select>
+
+<div class="row">
+<button id="previewExcelBtn" disabled>Preview worksheet</button>
+<button id="publishExcelBtn" disabled>Publish information</button>
+</div>
+
+<div id="excelPreview" class="tablewrap"></div>
+<div id="excelMsg" class="notice hidden"></div>
 <section id="studentPanel" class="panel hidden">
+ <hr>
+<h2>School information</h2>
+<div id="studentInformation"></div>
 <div class="row"><div><h2>My results</h2><span class="pill">Student account</span></div><button class="secondary" id="logoutStudent">Sign out</button></div>
 <div id="studentInfo" class="muted"></div><div id="studentResults"></div>
 </section>
@@ -61,7 +83,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {getFirestore,doc,getDoc,collection,addDoc,serverTimestamp,query,where,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-
+import * as XLSX from "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 const firebaseConfig={
  apiKey:"AIzaSyBpTsNGEE27dMsXKhEeYXMbHSRStuIBjOM",
  authDomain:"amla-biys-school-erp.firebaseapp.com",
@@ -119,6 +141,42 @@ async function loadStudent(user){
  if(!rows.length){root.textContent="No results have been published for your account yet.";return;}
  Object.keys(grouped).sort().forEach(term=>{const h=document.createElement("h3");h.textContent=term;root.append(h);const table=document.createElement("table");table.innerHTML="<thead><tr><th>Subject</th><th>Marks</th><th>Remarks</th></tr></thead>";const body=document.createElement("tbody");grouped[term].forEach(r=>{const tr=document.createElement("tr");[r.subject,r.marks,r.remarks||""].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});table.append(body);root.append(table);});
 }
+ const infoSnap=await getDocs(
+ query(collection(db,"announcements"),where("published","==",true))
+);
+
+const information=$("#studentInformation");
+information.innerHTML="";
+
+const items=[];
+infoSnap.forEach(d=>{
+ const x=d.data();
+ if(x.kind==="spreadsheet")items.push(x);
+});
+
+if(!items.length){
+ information.textContent="No additional information published.";
+}
+
+items.forEach(item=>{
+ const card=document.createElement("article");
+ card.className="notice";
+
+ const heading=document.createElement("h3");
+ heading.textContent=item.title;
+
+ const sheet=document.createElement("p");
+ sheet.textContent="Worksheet: "+item.sheetName;
+
+ card.append(heading,sheet);
+
+ const wrap=document.createElement("div");
+ wrap.className="tablewrap";
+ wrap.append(makeExcelTable(item.headers,item.rows));
+
+ card.append(wrap);
+ information.append(card);
+});
 $("#loginBtn").onclick=async()=>{
  const idValue=$("#loginId").value.trim(),pass=$("#password").value;
  try{
@@ -199,6 +257,158 @@ $("#postAnnouncement").onclick=async()=>{
  if(!title||!body){setMsg($("#adminMsg"),"Enter both announcement title and message.","error");return;}
  try{await addDoc(collection(db,"announcements"),{title,body,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});$("#announcementTitle").value="";$("#announcementBody").value="";setMsg($("#adminMsg"),"Announcement published.","success");await loadAnnouncements();}
  catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
+};
+ let excelWorkbook=null, excelRows=null, excelHeaders=null;
+
+function makeExcelTable(headers,rows){
+ const table=document.createElement("table");
+ const thead=document.createElement("thead");
+ const hr=document.createElement("tr");
+
+ headers.forEach(h=>{
+  const th=document.createElement("th");
+  th.textContent=String(h??"");
+  hr.append(th);
+ });
+ thead.append(hr);
+ table.append(thead);
+
+ const tbody=document.createElement("tbody");
+ rows.forEach(row=>{
+  const tr=document.createElement("tr");
+  headers.forEach((_,i)=>{
+   const td=document.createElement("td");
+   td.textContent=String(row[i]??"");
+   tr.append(td);
+  });
+  tbody.append(tr);
+ });
+ table.append(tbody);
+ return table;
+}
+
+$("#excelFile").onchange=async()=>{
+ try{
+  const file=$("#excelFile").files[0];
+  if(!file)return;
+  if(file.size>15*1024*1024)
+   throw new Error("Maximum file size is 15 MB.");
+
+  excelWorkbook=XLSX.read(await file.arrayBuffer(),{
+   type:"array",
+   cellDates:true
+  });
+
+  const select=$("#sheetSelect");
+  select.innerHTML="";
+
+  excelWorkbook.SheetNames.forEach(name=>{
+   const option=document.createElement("option");
+   option.value=name;
+   option.textContent=name;
+   select.append(option);
+  });
+
+  select.disabled=false;
+  $("#previewExcelBtn").disabled=false;
+  $("#publishExcelBtn").disabled=true;
+  $("#excelPreview").innerHTML="";
+  setMsg($("#excelMsg"),"Workbook loaded successfully.","success");
+ }catch(e){
+  setMsg($("#excelMsg"),friendly(e),"error");
+ }
+};
+
+$("#previewExcelBtn").onclick=()=>{
+ try{
+  const name=$("#sheetSelect").value;
+  if(!excelWorkbook||!name)
+   throw new Error("Select a worksheet first.");
+
+  const matrix=XLSX.utils.sheet_to_json(
+   excelWorkbook.Sheets[name],
+   {header:1,defval:"",raw:false}
+  );
+
+  const rows=matrix.filter(r=>
+   r.some(v=>String(v??"").trim()!=="")
+  );
+
+  if(!rows.length)throw new Error("Worksheet is empty.");
+  if(rows.length>1000)
+   throw new Error("Please split worksheets into 1,000 rows or fewer.");
+
+  const width=Math.max(...rows.map(r=>r.length));
+  excelHeaders=Array.from({length:width},(_,i)=>"Column "+(i+1));
+  excelRows=rows.map(r=>
+   Array.from({length:width},(_,i)=>r[i]??"")
+  );
+
+  $("#excelPreview").replaceChildren(
+   makeExcelTable(excelHeaders,excelRows)
+  );
+  $("#publishExcelBtn").disabled=false;
+
+  setMsg($("#excelMsg"),
+   rows.length+" rows ready for publication. Review before publishing.",
+   "success"
+  );
+ }catch(e){
+  $("#publishExcelBtn").disabled=true;
+  setMsg($("#excelMsg"),friendly(e),"error");
+ }
+};
+
+$("#publishExcelBtn").onclick=async()=>{
+ if(!excelRows||!excelHeaders)return;
+
+ const title=$("#excelTitle").value.trim()||
+  $("#excelFile").files[0]?.name||
+  "School information";
+
+ const payload={
+  kind:"spreadsheet",
+  title,
+  sheetName:$("#sheetSelect").value,
+  headers:excelHeaders,
+  rows:excelRows,
+  published:true,
+  createdAt:serverTimestamp(),
+  createdBy:auth.currentUser.uid
+ };
+
+ if(JSON.stringify(payload).length>700000){
+  setMsg($("#excelMsg"),
+   "This worksheet is too large. Split it into smaller worksheets.",
+   "error"
+  );
+  return;
+ }
+
+ if(!confirm("Publish "+title+" for all students?"))return;
+
+ const btn=$("#publishExcelBtn");
+ btn.disabled=true;
+
+ try{
+  await addDoc(collection(db,"announcements"),payload);
+  setMsg($("#excelMsg"),"Information published successfully.","success");
+
+  $("#excelFile").value="";
+  $("#excelTitle").value="";
+  $("#sheetSelect").innerHTML="";
+  $("#sheetSelect").disabled=true;
+  $("#excelPreview").innerHTML="";
+  $("#previewExcelBtn").disabled=true;
+
+  excelWorkbook=null;
+  excelRows=null;
+  excelHeaders=null;
+ }catch(e){
+  setMsg($("#excelMsg"),friendly(e),"error");
+ }finally{
+  btn.disabled=false;
+ }
 };
 </script>
 </body></html>
