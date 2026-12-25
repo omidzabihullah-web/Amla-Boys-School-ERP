@@ -78,10 +78,38 @@ th{background:#f2f6fb;color:#5c7088}td{color:#30445f}
 .footer{background:#f5f7fb;color:#8795a8}
 @media(max-width:720px){.brandbar{min-height:80px;padding:12px;gap:10px}.brandmark{width:42px;height:42px;font-size:24px;border-radius:12px}.brandbar h1{font-size:21px}.brandbar small{font-size:10px}.top-actions{gap:4px}.top-actions button{padding:6px 7px;font-size:10px}.layout{display:block}aside{padding:0 8px 8px}.school-identity{display:none}.nav{display:flex;overflow-x:auto;gap:5px;padding:7px 0}.nav button{flex:0 0 auto;width:auto;padding:9px 11px;margin:0;font-size:12px;gap:7px}.nav-icon{font-size:15px;width:auto}main{padding:16px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{min-height:100px;padding:14px}.stat strong{font-size:26px;margin-top:9px}}
 
+/* Final layout: school name as the main brand; vertical left navigation on phones and desktop */
+.brandbar h1{font-size:clamp(30px,4vw,44px);font-weight:850;color:#092f62;letter-spacing:-1px}
+.brandmark{flex:0 0 56px}
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:stretch}
+.layout>aside{min-width:0}
+.layout .nav{display:flex;flex-direction:column;overflow:visible;gap:4px}
+.layout .nav button{width:100%;flex:0 0 auto;white-space:normal}
+.layout .school-identity{display:block}
+@media(max-width:720px){
+ .brandbar{align-items:center;flex-wrap:wrap;padding:14px 16px}
+ .brandbar h1{font-size:clamp(27px,7vw,36px);line-height:1.12}
+ .top-actions{margin-left:auto}
+ .layout{display:grid;grid-template-columns:142px minmax(0,1fr);min-height:calc(100vh - 130px)}
+ .layout>aside{padding:8px 6px;background:linear-gradient(180deg,#07366c,#082e5d)}
+ .layout .school-identity{padding:12px 7px;margin:0 -6px 8px;text-align:center}
+ .layout .school-emblem{margin:0 auto 8px;width:34px;height:34px;font-size:18px}
+ .layout .school-name{font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+ .layout .school-type{font-size:8px;letter-spacing:1px}
+ .layout .nav{display:flex;flex-direction:column;overflow:visible;gap:3px;padding:0}
+ .layout .nav button{width:100%;padding:10px 7px;margin:0;font-size:11px;gap:7px;white-space:normal;border-radius:7px}
+ .layout .nav-icon{width:17px;flex:0 0 17px;font-size:14px}
+ .layout main{min-width:0;padding:14px 10px}
+ .layout .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .layout .stat{padding:12px 10px;min-height:88px}
+ .layout .stat small{font-size:11px}
+ .layout .stat strong{font-size:24px}
+}
+@media(max-width:390px){.layout{grid-template-columns:118px minmax(0,1fr)}.layout .nav button{font-size:10px;padding:9px 5px}.layout .school-name{font-size:13px}.layout main{padding:12px 8px}}
 </style>
 </head>
 <body>
-<header class="brandbar"><div class="brandmark">▰</div><div><h1>School Management Software</h1><small>Offline school administration</small></div><div class="top-actions"><button id="schoolNameBtn">Edit school name</button><button id="langBtn">پښتو</button><button id="backupBtn">Backup</button></div></header>
+<header class="brandbar"><div class="brandmark">▰</div><div><h1 id="brandTitle">Amla Boys School</h1><small>Offline school administration</small></div><div class="top-actions"><button id="schoolNameBtn">Edit school name</button><button id="langBtn">پښتو</button><button id="backupBtn">Backup</button></div></header>
 <div class="layout"><aside><nav class="nav" id="nav"></nav></aside><main id="main"></main></div>
 <div class="footer" id="schoolFooter">Amla Boys School ERP · Data is stored on this device</div><div id="detailModal" class="hidden"></div>
 <script src="./xlsx.full.min.js"></script>
@@ -102,7 +130,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function formObject(form){var o={},els=form.elements;for(var i=0;i<els.length;i++){var el=els[i];if(el.name&&el.name!=='photo'&&el.type!=='file'&&el.type!=='checkbox'&&el.type!=='radio')o[el.name]=el.value}return o}
 function values(o){var a=[];for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))a.push(o[k]);return a}
 function render(){
- document.title=(db.schoolName||'Amla Boys School')+' ERP';$('#schoolFooter').textContent=(db.schoolName||'Amla Boys School')+' ERP · Data is stored on this device';
+ document.title=(db.schoolName||'Amla Boys School')+' ERP';if($('#brandTitle'))$('#brandTitle').textContent=db.schoolName||'Amla Boys School';$('#schoolFooter').textContent=(db.schoolName||'Amla Boys School')+' ERP · Data is stored on this device';
  document.documentElement.dir=lang==='en'?'ltr':'rtl';$('#main').className=lang==='en'?'':'rtl';$('#langBtn').textContent=lang==='en'?'پښتو':lang==='ps'?'دری':'English';
  $('#nav').innerHTML='<div class="school-identity"><div class="school-emblem">A</div><div class="school-name">'+esc(db.schoolName||'Amla Boys School')+'</div><div class="school-type">SCHOOL ERP</div></div>'+navs.map(function(p,i){return'<button class="'+(page===p?'active':'')+'" data-p="'+p+'"><span class="nav-icon">'+['▦','♟','♙','▤','✓','▣','▥'][i]+'</span><span>'+w(i)+'</span></button>'}).join('');
  var views={dashboard:dashboard,students:students,teachers:teachers,classes:classes,attendance:attendance,exams:exams,reports:reports};$('#main').innerHTML=views[page]();wire();
