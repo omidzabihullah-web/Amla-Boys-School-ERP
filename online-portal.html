@@ -63,6 +63,11 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <hr>
 <h2>Manage published school information</h2>
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
+<input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
+<dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
+ <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
+ <div id="publishedPreviewBody" class="tablewrap"></div>
+</dialog>
 </section>
 
 <section id="studentPanel" class="panel hidden">
@@ -78,7 +83,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
 const firebaseConfig={
@@ -172,7 +177,53 @@ async function loadAdminPublishedInformation(){
  docs.forEach(x=>{
   const card=document.createElement("div");card.className="notice";
   const title=document.createElement("b");title.textContent=x.title||"School information";
-  const detail=document.createElement("p");detail.className="muted";detail.textContent="Worksheet: "+(x.sheetName||"");
+  const detail=document.createElement("p");detail.className="muted";
+  detail.textContent="Worksheet: "+(x.sheetName||"")+" · "+(x.rows?.length||0)+" rows";
+  const actions=document.createElement("div");actions.className="row";
+  const view=document.createElement("button");view.textContent="View";
+  view.onclick=()=>{
+   $("#publishedPreviewTitle").textContent=x.title||"Published information";
+   const body=$("#publishedPreviewBody");body.innerHTML="";
+   const sheet=document.createElement("p");sheet.className="muted";sheet.textContent="Worksheet: "+(x.sheetName||"");
+   body.append(sheet,makeExcelTable(x.headers||[],x.rows||[]));
+   $("#publishedPreview").showModal();
+  };
+  const edit=document.createElement("button");edit.textContent="Edit / Replace";edit.className="secondary";
+  edit.onclick=()=>{
+   const picker=$("#replaceExcelFile");
+   picker.value="";
+   picker.onchange=async()=>{
+    const file=picker.files[0];if(!file)return;
+    try{
+     if(file.size>15*1024*1024)throw Error("Maximum Excel file size is 15 MB.");
+     const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+     let sheetName=workbook.SheetNames[0];
+     if(workbook.SheetNames.length>1){
+      const chosen=prompt("Choose worksheet by name:\n"+workbook.SheetNames.join("\n"),sheetName);
+      if(chosen===null)return;
+      if(!workbook.SheetNames.includes(chosen))throw Error("That worksheet name was not found.");
+      sheetName=chosen;
+     }
+     const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:false});
+     const nonEmpty=matrix.filter(r=>r.some(v=>String(v??"").trim()!==""));
+     if(!nonEmpty.length)throw Error("Worksheet is empty.");
+     if(nonEmpty.length>1000)throw Error("Please use 1,000 non-empty rows or fewer.");
+     const width=Math.max(...nonEmpty.map(r=>r.length));
+     if(width>60)throw Error("This worksheet has more than 60 columns.");
+     const headers=Array.from({length:width},(_,i)=>"Column "+(i+1));
+     const rows=nonEmpty.map(r=>({cells:Array.from({length:width},(_,i)=>String(r[i]??""))}));
+     const nextTitle=prompt("Information title:",x.title||file.name);
+     if(nextTitle===null)return;
+     const payload={title:nextTitle.trim()||file.name,sheetName,headers,rows};
+     if(new TextEncoder().encode(JSON.stringify(payload)).length>700000)throw Error("This worksheet is too large for one Firestore record. Split it into smaller worksheets.");
+     if(!confirm('Replace the published information "'+(x.title||"School information")+'" with this worksheet?'))return;
+     await updateDoc(doc(db,"announcements",x.id),{...payload,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});
+     setMsg($("#excelMsg"),"Published information updated successfully.","success");
+     await loadAdminPublishedInformation();
+    }catch(e){setMsg($("#excelMsg"),friendly(e),"error");}
+   };
+   picker.click();
+  };
   const del=document.createElement("button");del.textContent="Delete";del.className="secondary";
   del.onclick=async()=>{
    if(!confirm('Delete "'+(x.title||"School information")+'"? Students will no longer see it.'))return;
@@ -184,9 +235,10 @@ async function loadAdminPublishedInformation(){
     setMsg($("#excelMsg"),"Published information deleted.","success");
    }catch(e){del.disabled=false;setMsg($("#excelMsg"),friendly(e),"error");}
   };
-  card.append(title,detail,del);box.append(card);
+  actions.append(view,edit,del);card.append(title,detail,actions);box.append(card);
  });
 }
+$("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
 
 async function loadStudentInformation(){
  const box=$("#studentInformation");box.innerHTML="";
