@@ -132,7 +132,17 @@ onAuthStateChanged(auth,async user=>{
  if(!user){show(null);return;}
  try{
   const snap=await getDoc(doc(db,"users",user.uid));
-  if(!snap.exists()||snap.data().approved!==true||snap.data().active!==true)throw new Error("Account is not approved or active.");
+  const data = snap.exists() ? snap.data() : {};
+if (!snap.exists()) {
+  throw new Error("DIAGNOSTIC: User document does not exist in users collection.");
+}
+if (data.approved !== true || data.active !== true) {
+  throw new Error(
+    "DIAGNOSTIC: approved=" + JSON.stringify(data.approved) +
+    " | active=" + JSON.stringify(data.active) +
+    " | role=" + JSON.stringify(data.role)
+  );
+}
   const role=snap.data().role;
   if(role==="admin"){show("admin");}
   else if(role==="student"){show("student");await loadStudent(user);}
