@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b70"><title>Amla Boys School — Online Results</title>
+<style>
+:root{--blue:#07366c;--blue2:#1769b2;--bg:#f4f7fb;--ink:#1c2e45;--muted:#66788e;--line:#e2e9f1}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:20px clamp(16px,4vw,48px);display:flex;align-items:center;gap:14px}
+.mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#1769b2,#07366c);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:bold}
+h1{font-size:clamp(21px,3vw,30px);margin:0;color:#102f57}header small{display:block;color:var(--muted);margin-top:5px}
+main{max-width:900px;margin:28px auto;padding:0 16px}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:16px;box-shadow:0 5px 20px #18395c0a}
+h2{font-size:20px;margin:0 0 14px}label{display:block;font-size:13px;color:#53677e;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d7e1ed;border-radius:9px;font:inherit;background:#fff}
+button,.button{border:0;border-radius:9px;background:var(--blue2);color:white;padding:11px 16px;font-weight:700;cursor:pointer}
+button.secondary{background:#eaf1f8;color:#244a72}button.danger{background:#a52c2c}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}.hidden{display:none!important}
+.notice{background:#edf5ff;border:1px solid #d8e9fb;border-radius:10px;padding:12px;color:#315d86;margin:12px 0}
+.error{background:#fff0f0;color:#a12b2b;border:1px solid #f3d4d4}.success{background:#eef9f2;color:#23613b;border:1px solid #d3edda}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f4f7fb;color:#51667f}
+.tablewrap{overflow:auto}.pill{display:inline-block;background:#eaf1f8;color:#214f7c;padding:4px 9px;border-radius:20px;font-size:12px}
+footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
+@media(max-width:560px){.panel{padding:16px}header{padding:15px}.row{display:block}.row button{width:100%;margin-top:8px}}
+</style>
+</head>
+<body>
+<header><div class="mark">A</div><div><h1>Amla Boys School</h1><small>Online Student Results Portal</small></div></header>
+<main>
+<section id="loginPanel" class="panel">
+<h2>Sign in</h2>
+<p class="muted">Students: enter your Student ID and individual password. School administrator: sign in with your registered administrator email.</p>
+<label for="loginId">Student ID / Admin email</label><input id="loginId" autocomplete="username" placeholder="Student ID or admin email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<div class="row" style="margin-top:16px"><button id="loginBtn">Sign in</button></div>
+<div id="loginMsg" class="notice hidden" role="status"></div>
+</section>
+
+<section id="adminPanel" class="panel hidden">
+<div class="row"><div><h2>Administrator dashboard</h2><span class="pill">Admin</span></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
+<div class="notice">Upload finalized results only. This portal stores and publishes results; it does not calculate marks. CSV columns required: <b>studentId, term, subject, marks</b>. Optional columns: studentName, className, remarks.</div>
+<label for="resultFile">Finalized results CSV</label><input id="resultFile" type="file" accept=".csv,text/csv">
+<div class="row" style="margin-top:12px"><button id="previewBtn">Preview CSV</button><button id="publishBtn" disabled>Publish results</button></div>
+<div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+<h2>Post a school announcement</h2>
+<label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120">
+<label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
+<div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
+</section>
+
+<section id="studentPanel" class="panel hidden">
+<div class="row"><div><h2>My results</h2><span class="pill">Student account</span></div><button class="secondary" id="logoutStudent">Sign out</button></div>
+<div id="studentInfo" class="muted"></div><div id="studentResults"></div>
+</section>
+
+<section id="announcementsPanel" class="panel hidden"><h2>School announcements</h2><div id="announcements"></div></section>
+</main>
+<footer>Amla Boys School ERP · Online publication portal</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,addDoc,serverTimestamp,query,where,getDocs,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBpTsNGEE27dMsXKhEeYXMbHSRStuIBjOM",
+ authDomain:"amla-biys-school-erp.firebaseapp.com",
+ projectId:"amla-biys-school-erp",
+ storageBucket:"amla-biys-school-erp.firebasestorage.app",
+ messagingSenderId:"567485183236",
+ appId:"1:567485183236:web:9f66f145bf246109fc0c51",
+ measurementId:"G-7RC6FW1DXR"
+};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=s=>document.querySelector(s);
+let currentRole=null,previewRows=[];
+const setMsg=(el,msg,kind="notice")=>{el.className="notice "+kind;el.textContent=msg;el.classList.remove("hidden")};
+const hide=el=>el.classList.add("hidden");
+function internalEmail(studentId){
+ const id=String(studentId||"").trim().toLowerCase();
+ if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw new Error("Student ID must use letters, numbers, dots, underscores or hyphens (1–40 characters).");
+ return id+"@students.amla.school";
+}
+function parseCSV(text){
+ const rows=[];let row=[],v="",quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(c==='"'){if(quoted&&text[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}
+  else if(c===","&&!quoted){row.push(v);v="";}
+  else if((c==="\\n"||c==="\\r")&&!quoted){if(c==="\\r"&&text[i+1]==="\\n")i++;row.push(v);if(row.some(x=>x.trim()))rows.push(row);row=[];v="";}
+  else v+=c;
+ }
+ row.push(v);if(row.some(x=>x.trim()))rows.push(row);
+ if(rows.length<2)throw new Error("CSV must contain a header row and at least one result row.");
+ const headers=rows.shift().map(x=>x.trim());
+ const required=["studentId","term","subject","marks"];
+ for(const h of required)if(!headers.includes(h))throw new Error("Missing required CSV column: "+h);
+ return rows.map((r,i)=>{const o={};headers.forEach((h,j)=>o[h]=(r[j]||"").trim());
+  if(!o.studentId||!o.term||!o.subject||o.marks==="")throw new Error("Row "+(i+2)+": studentId, term, subject and marks are required.");
+  const n=Number(o.marks);if(!Number.isFinite(n)||n<0||n>100)throw new Error("Row "+(i+2)+": marks must be a number from 0 to 100.");
+  o.marks=n;return o;});
+}
+function show(role){currentRole=role;$("#loginPanel").classList.toggle("hidden",!!role);$("#adminPanel").classList.toggle("hidden",role!=="admin");$("#studentPanel").classList.toggle("hidden",role!=="student");$("#announcementsPanel").classList.toggle("hidden",!role);}
+async function loadAnnouncements(){
+ const box=$("#announcements");box.innerHTML="";
+ const q=query(collection(db,"announcements"),where("published","==",true));
+ const snap=await getDocs(q);
+ if(snap.empty){box.textContent="No announcements yet.";return;}
+ snap.forEach(d=>{const a=d.data(),el=document.createElement("article");el.className="notice";const h=document.createElement("b");h.textContent=a.title||"Announcement";const p=document.createElement("p");p.textContent=a.body||"";el.append(h,p);box.append(el);});
+}
+async function loadStudent(user){
+ const u=await getDoc(doc(db,"users",user.uid));
+ if(!u.exists()||u.data().role!=="student"||u.data().approved!==true||u.data().active!==true){await signOut(auth);throw new Error("This student account is not approved or active. Contact the school administrator.");}
+ const profile=u.data();$("#studentInfo").textContent="Student ID: "+(profile.studentId||"");
+ const q=query(collection(db,"results"),where("ownerUid","==",user.uid),where("published","==",true));
+ const snap=await getDocs(q),rows=[];
+ snap.forEach(d=>rows.push(d.data()));
+ const grouped={};rows.forEach(r=>{const term=r.term||"Results";(grouped[term]??=[]).push(r);});
+ const root=$("#studentResults");root.innerHTML="";
+ if(!rows.length){root.textContent="No results have been published for your account yet.";return;}
+ Object.keys(grouped).sort().forEach(term=>{const h=document.createElement("h3");h.textContent=term;root.append(h);const table=document.createElement("table");table.innerHTML="<thead><tr><th>Subject</th><th>Marks</th><th>Remarks</th></tr></thead>";const body=document.createElement("tbody");grouped[term].forEach(r=>{const tr=document.createElement("tr");[r.subject,r.marks,r.remarks||""].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});table.append(body);root.append(table);});
+}
+$("#loginBtn").onclick=async()=>{
+ const idValue=$("#loginId").value.trim(),pass=$("#password").value;
+ try{
+  if(!idValue||!pass)throw new Error("Enter your Student ID or admin email and password.");
+  const email=idValue.includes("@")?idValue:internalEmail(idValue);
+  await signInWithEmailAndPassword(auth,email,pass);
+ }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
+};
+function friendly(e){const c=e?.code||"";if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))return"Incorrect ID/email or password.";if(c.includes("network-request-failed"))return"Network connection failed. Check your internet and try again.";return e?.message||"Something went wrong.";}
+onAuthStateChanged(auth,async user=>{
+ if(!user){show(null);return;}
+ try{
+  const snap=await getDoc(doc(db,"users",user.uid));
+  if(!snap.exists()||snap.data().approved!==true||snap.data().active!==true)throw new Error("Account is not approved or active.");
+  const role=snap.data().role;
+  if(role==="admin"){show("admin");}
+  else if(role==="student"){show("student");await loadStudent(user);}
+  else throw new Error("This account has no portal role.");
+  await loadAnnouncements();
+ }catch(e){setMsg($("#loginMsg"),friendly(e),"error");await signOut(auth);}
+});
+async function logout(){await signOut(auth);$("#password").value="";$("#loginMsg").classList.add("hidden");}
+$("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
+$("#previewBtn").onclick=async()=>{
+ try{const f=$("#resultFile").files[0];if(!f)throw new Error("Choose a CSV file first.");previewRows=parseCSV(await f.text());
+  const seen=new Set();for(const r of previewRows){const k=r.studentId+"|"+r.term+"|"+r.subject;if(seen.has(k))throw new Error("Duplicate result row: "+k);seen.add(k);}
+  const cols=["studentId","studentName","className","term","subject","marks","remarks"];
+  $("#preview").innerHTML="<table><thead><tr>"+cols.map(x=>"<th>"+x+"</th>").join("")+"</tr></thead><tbody>"+previewRows.slice(0,30).map(r=>"<tr>"+cols.map(k=>"<td></td>").join("")+"</tr>").join("")+"</tbody></table>";
+  const trs=$("#preview tbody").rows;previewRows.slice(0,30).forEach((r,i)=>cols.forEach((k,j)=>trs[i].cells[j].textContent=r[k]||""));
+  $("#publishBtn").disabled=false;setMsg($("#adminMsg"),previewRows.length+" rows validated. Review the preview, then publish.","success");
+ }catch(e){previewRows=[];$("#publishBtn").disabled=true;setMsg($("#adminMsg"),friendly(e),"error");}
+};
+$("#publishBtn").onclick=async()=>{
+ if(!previewRows.length)return;
+ if(!confirm("Publish "+previewRows.length+" finalized result rows? Students will be able to view them immediately."))return;
+ const btn=$("#publishBtn");btn.disabled=true;
+ try{
+  const batch=writeBatch(db),users=new Map();
+  for(const r of previewRows){
+   const email=internalEmail(r.studentId);
+   // Student accounts are provisioned by the administrator in Firebase Console.
+   // Resolve UID through the pre-created private studentIdIndex mapping.
+   const idx=await getDoc(doc(db,"studentIdIndex",r.studentId.toLowerCase()));
+   if(!idx.exists()||!idx.data().uid)throw new Error("No linked student account for ID "+r.studentId+". Create/link that account first.");
+   const uid=idx.data().uid;
+   batch.set(doc(collection(db,"results")),{
+    ownerUid:uid,studentId:r.studentId,studentName:r.studentName||"",className:r.className||"",
+    term:r.term,subject:r.subject,marks:r.marks,remarks:r.remarks||"",
+    published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
+   });
+  }
+  await batch.commit();setMsg($("#adminMsg"),"Published "+previewRows.length+" result rows successfully.","success");
+  $("#preview").innerHTML="";$("#resultFile").value="";previewRows=[];
+ }catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
+ finally{btn.disabled=false;}
+};
+$("#postAnnouncement").onclick=async()=>{
+ const title=$("#announcementTitle").value.trim(),body=$("#announcementBody").value.trim();
+ if(!title||!body){setMsg($("#adminMsg"),"Enter both announcement title and message.","error");return;}
+ try{await addDoc(collection(db,"announcements"),{title,body,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});$("#announcementTitle").value="";$("#announcementBody").value="";setMsg($("#adminMsg"),"Announcement published.","success");await loadAnnouncements();}
+ catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
+};
+</script>
+</body></html>
