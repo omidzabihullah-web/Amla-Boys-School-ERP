@@ -138,7 +138,16 @@ onAuthStateChanged(auth,async user=>{
   else if(role==="student"){show("student");await loadStudent(user);}
   else throw new Error("This account has no portal role.");
   await loadAnnouncements();
- }catch(e){setMsg($("#loginMsg"),friendly(e),"error");await signOut(auth);}
+ }catch(e){
+ console.error("PORTAL LOGIN ERROR:",e);
+ setMsg(
+   $("#loginMsg"),
+   "Error code: "+(e.code||"No code")+
+   "\nMessage: "+(e.message||String(e)),
+   "error"
+ );
+ await signOut(auth);
+}
 });
 async function logout(){await signOut(auth);$("#password").value="";$("#loginMsg").classList.add("hidden");}
 $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
