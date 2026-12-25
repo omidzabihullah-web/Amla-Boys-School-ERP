@@ -60,6 +60,9 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <div class="row" style="margin-top:12px"><button id="previewExcelBtn" disabled>Preview worksheet</button><button id="publishExcelBtn" disabled>Publish information</button></div>
 <div id="excelPreview" class="tablewrap"></div><div id="excelMsg" class="notice hidden" role="status"></div>
 <p class="muted">Maximum 1,000 non-empty rows and 60 columns per worksheet. This publishes cell values as a table; Excel formatting, charts, images, merged cells and formulas are not reproduced.</p>
+<hr>
+<h2>Manage published school information</h2>
+<div id="adminPublishedInfo" class="muted">Loading published information…</div>
 </section>
 
 <section id="studentPanel" class="panel hidden">
@@ -75,7 +78,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import{getFirestore,doc,getDoc,collection,addDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
 const firebaseConfig={
@@ -159,6 +162,32 @@ async function loadAnnouncements(){
  });
  if(!box.children.length)box.textContent="No announcements yet.";
 }
+async function loadAdminPublishedInformation(){
+ const box=$("#adminPublishedInfo");box.innerHTML="";
+ const s=await getDocs(query(collection(db,"announcements"),where("published","==",true)));
+ const docs=[];
+ s.forEach(d=>{const x=d.data();if(x.kind==="spreadsheet")docs.push({id:d.id,...x});});
+ docs.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+ if(!docs.length){box.textContent="No published Excel information to manage.";return;}
+ docs.forEach(x=>{
+  const card=document.createElement("div");card.className="notice";
+  const title=document.createElement("b");title.textContent=x.title||"School information";
+  const detail=document.createElement("p");detail.className="muted";detail.textContent="Worksheet: "+(x.sheetName||"");
+  const del=document.createElement("button");del.textContent="Delete";del.className="secondary";
+  del.onclick=async()=>{
+   if(!confirm('Delete "'+(x.title||"School information")+'"? Students will no longer see it.'))return;
+   del.disabled=true;
+   try{
+    await deleteDoc(doc(db,"announcements",x.id));
+    card.remove();
+    if(!box.children.length)box.textContent="No published Excel information to manage.";
+    setMsg($("#excelMsg"),"Published information deleted.","success");
+   }catch(e){del.disabled=false;setMsg($("#excelMsg"),friendly(e),"error");}
+  };
+  card.append(title,detail,del);box.append(card);
+ });
+}
+
 async function loadStudentInformation(){
  const box=$("#studentInformation");box.innerHTML="";
  const s=await getDocs(query(collection(db,"announcements"),where("published","==",true))),items=[];
@@ -201,7 +230,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   const s=await getDoc(doc(db,"users",user.uid));if(!s.exists())throw Error("This account is not registered in the school portal.");
   const d=s.data();if(d.approved!==true||d.active!==true)throw Error("This account is not approved or active. Contact the school administrator.");
-  if(d.role==="admin")show("admin");else if(d.role==="student"){show("student");await loadStudent(user);}else throw Error("This account has no portal role.");
+  if(d.role==="admin"){show("admin");await loadAdminPublishedInformation();}else if(d.role==="student"){show("student");await loadStudent(user);}else throw Error("This account has no portal role.");
   await loadAnnouncements();
  }catch(e){console.error(e);setMsg($("#loginMsg"),friendly(e),"error");await signOut(auth);}
 });
@@ -293,6 +322,7 @@ $("#publishExcelBtn").onclick=async()=>{
  try{
   await addDoc(collection(db,"announcements"),payload);
   setMsg($("#excelMsg"),"Information published successfully. Students will see it under School information.","success");
+  await loadAdminPublishedInformation();
   $("#excelFile").value="";$("#excelTitle").value="";$("#sheetSelect").innerHTML="";
   $("#sheetSelect").disabled=true;$("#excelPreview").innerHTML="";$("#previewExcelBtn").disabled=true;
   excelWorkbook=excelRows=excelHeaders=null;
