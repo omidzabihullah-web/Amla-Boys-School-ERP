@@ -90,7 +90,7 @@ th{background:#f2f6fb;color:#5c7088}td{color:#30445f}
  .brandbar{align-items:center;flex-wrap:wrap;padding:14px 16px}
  .brandbar h1{font-size:clamp(27px,7vw,36px);line-height:1.12}
  .top-actions{margin-left:auto}
- .layout{display:grid;grid-template-columns:142px minmax(0,1fr);min-height:calc(100vh - 130px)}
+ .layout{display:grid;grid-template-columns:126px minmax(0,1fr);min-height:calc(100vh - 130px)}
  .layout>aside{padding:8px 6px;background:linear-gradient(180deg,#07366c,#082e5d)}
  .layout .school-identity{padding:12px 7px;margin:0 -6px 8px;text-align:center}
  .layout .school-emblem{margin:0 auto 8px;width:34px;height:34px;font-size:18px}
@@ -106,6 +106,23 @@ th{background:#f2f6fb;color:#5c7088}td{color:#30445f}
  .layout .stat strong{font-size:24px}
 }
 @media(max-width:390px){.layout{grid-template-columns:118px minmax(0,1fr)}.layout .nav button{font-size:10px;padding:9px 5px}.layout .school-name{font-size:13px}.layout main{padding:12px 8px}}
+
+/* Refined compact rounded navigation rail */
+.layout{grid-template-columns:190px minmax(0,1fr);gap:0;background:#f5f7fb}
+.layout>aside{background:transparent;padding:12px 8px 12px 12px;border:0}
+.layout .nav{min-height:100%;padding:12px 9px;background:linear-gradient(180deg,#07366c,#082e5d);border-radius:20px;box-shadow:0 8px 24px #082e5d20;overflow:hidden}
+.layout .school-identity{display:none!important}
+.layout .nav button{border-radius:12px;padding:12px 10px;margin:2px 0;font-size:12px;gap:9px}
+.layout .nav button.active{background:#1472bd;box-shadow:0 4px 12px #001b3b40}
+.layout .nav-icon{width:18px;flex:0 0 18px}
+@media(max-width:720px){
+ .layout{grid-template-columns:116px minmax(0,1fr);min-height:calc(100vh - 130px)}
+ .layout>aside{padding:9px 5px 9px 8px;background:transparent}
+ .layout .nav{padding:9px 6px;border-radius:17px;min-height:100%;gap:4px}
+ .layout .nav button{padding:10px 5px;font-size:10px;gap:5px;border-radius:11px;line-height:1.2}
+ .layout .nav-icon{width:15px;flex:0 0 15px;font-size:13px}
+}
+@media(max-width:390px){.layout{grid-template-columns:108px minmax(0,1fr)}.layout .nav button{font-size:9px;padding:9px 4px}}
 </style>
 </head>
 <body>
@@ -122,7 +139,7 @@ db=db||{students:[],teachers:[],classes:['Grade 7','Grade 8','Grade 9','Grade 10
 db.students=db.students||[];db.teachers=db.teachers||[];db.classes=db.classes||[];db.subjects=db.subjects||[];db.attendance=db.attendance||{};db.marks=db.marks||{};db.schoolName=db.schoolName||'Amla Boys School';
 var page='dashboard',lang='en',pending=null;
 var words={en:['Dashboard','Students','Teachers','Classes & Subjects','Attendance','Exams & Results','Reports','Full name','Father name','Roll number','Class','Guardian phone','Subject','Save','Delete','Edit','Present','Absent','Pass mark: 40 / 100','Annual examination','Average','Passed','Failed'],ps:['ډشبورډ','زده کوونکي','ښوونکي','ټولګي او مضامین','حاضري','ازموینې او پایلې','راپورونه','بشپړ نوم','د پلار نوم','ګڼه','ټولګی','د سرپرست شمېره','مضمون','ثبت','ړنګول','سمون','حاضر','غایب','د بریا نمرې: ۴۰ له ۱۰۰','کلنۍ ازموینه','اوسط','بریالي','ناکام'],dr:['داشبورد','شاگردان','معلمان','صنف‌ها و مضامین','حاضری','امتحانات و نتایج','گزارش‌ها','نام مکمل','نام پدر','شماره','صنف','شماره سرپرست','مضمون','ذخیره','حذف','ویرایش','حاضر','غایب','نمره کامیابی: ۴۰ از ۱۰۰','امتحان سالانه','اوسط','کامیاب','ناکام']};
-var navs=['dashboard','students','teachers','classes','attendance','exams','reports'];
+var navs=['dashboard','students','teachers','classes','attendance','exams','reports','about'];
 function w(n){return(words[lang]&&words[lang][n])||words.en[n]}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Storage is full. Export a backup and reduce the number or size of photos.')}}
 function id(){return'id'+Date.now()+Math.floor(Math.random()*1000000)}
@@ -132,13 +149,14 @@ function values(o){var a=[];for(var k in o)if(Object.prototype.hasOwnProperty.ca
 function render(){
  document.title=(db.schoolName||'Amla Boys School')+' ERP';if($('#brandTitle'))$('#brandTitle').textContent=db.schoolName||'Amla Boys School';$('#schoolFooter').textContent=(db.schoolName||'Amla Boys School')+' ERP · Data is stored on this device';
  document.documentElement.dir=lang==='en'?'ltr':'rtl';$('#main').className=lang==='en'?'':'rtl';$('#langBtn').textContent=lang==='en'?'پښتو':lang==='ps'?'دری':'English';
- $('#nav').innerHTML='<div class="school-identity"><div class="school-emblem">A</div><div class="school-name">'+esc(db.schoolName||'Amla Boys School')+'</div><div class="school-type">SCHOOL ERP</div></div>'+navs.map(function(p,i){return'<button class="'+(page===p?'active':'')+'" data-p="'+p+'"><span class="nav-icon">'+['▦','♟','♙','▤','✓','▣','▥'][i]+'</span><span>'+w(i)+'</span></button>'}).join('');
- var views={dashboard:dashboard,students:students,teachers:teachers,classes:classes,attendance:attendance,exams:exams,reports:reports};$('#main').innerHTML=views[page]();wire();
+ $('#nav').innerHTML=navs.map(function(p,i){var labels=[w(0),w(1),w(2),w(3),w(4),w(5),w(6),lang==='ps'?'په اړه':lang==='dr'?'درباره':'About'];return'<button class="'+(page===p?'active':'')+'" data-p="'+p+'"><span class="nav-icon">'+['▦','♟','♙','▤','✓','▣','▥','ⓘ'][i]+'</span><span>'+labels[i]+'</span></button>'}).join('');
+ var views={dashboard:dashboard,students:students,teachers:teachers,classes:classes,attendance:attendance,exams:exams,reports:reports,about:about};$('#main').innerHTML=views[page]();wire();
 }
 function head(title,sub,button){return'<div class="head"><div><h2>'+title+'</h2><small>'+(sub||'')+'</small></div>'+(button||'')+'</div>'}
 function table(headers,rows){return'<div class="table-wrap"><table><thead><tr>'+headers.map(function(x){return'<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
 function hasFailed(m){var marks=values(m&&m.subjects||{});return marks.some(function(n){return Number(n)<40})}
 function dashboard(){var done=values(db.marks),pass=done.filter(function(x){return !hasFailed(x)}).length;return head(w(0),'School overview')+'<div class="cards">'+[[w(1),db.students.length],[w(2),db.teachers.length],[w(3),db.classes.length],['Pass rate',done.length?Math.round(pass/done.length*100)+'%':'0%']].map(function(x){return'<div class="stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>'}).join('')+'</div><section class="panel"><h3>Recently added students</h3>'+(db.students.length?studentTable(db.students.slice(-6).reverse()):'<div class="empty">No students added yet.</div>')+'</section><div class="notice">'+w(18)+' · Each subject is marked out of 100.</div>'}
+function about(){return head(lang==='ps'?'د ښوونځي په اړه':lang==='dr'?'د مکتب درباره':'About Amla Boys School','School information')+'<section class="panel"><h3>'+esc(db.schoolName||'Amla Boys School')+'</h3><p>Offline School Management System</p><p>Manage students, teachers, classes, attendance, examinations and reports in one place.</p><p><strong>Passing mark:</strong> 40 out of 100 in each subject.</p><p><strong>Data storage:</strong> This app stores its records on this device. Create regular backups to protect your school data.</p><p><strong>Created by:</strong> Zabihullah Omid</p></section>'}
 function photoCell(person,type){return'<td><img class="person-photo" src="'+(person.photo||'')+'" '+(person.photo?'':'style="display:none"')+' alt="Photo"><br><input class="photo-input" type="file" accept="image/*" data-person-photo="'+type+':'+person.id+'"></td>'}
 function studentTable(a){return table(['Photo',w(9),w(7),w(8),w(10),'Actions'],a.map(function(s){return'<tr class="detail-row" data-student-row="'+s.id+'">'+photoCell(s,'student')+'<td>'+esc(s.roll)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.father)+'</td><td>'+esc(s.grade)+'</td><td><button class="mini" data-edit="'+s.id+'">'+w(15)+'</button> <button class="mini danger" type="button" data-delstudent="'+s.id+'">Delete</button></td></tr>'}))}
 function students(){return head(w(1),db.students.length+' total','<button class="btn" id="showS">+ Add student</button>')+'<section class="panel hidden" id="sform"><form id="studentForm"><div class="formgrid">'+[['name',7],['father',8],['roll',9],['grade',10],['phone',11]].map(function(a){var n=a[0],k=a[1];return'<div class="field"><label>'+w(k)+'</label>'+(n==='grade'?'<select name="grade">'+db.classes.map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</select>':'<input name="'+n+'" '+(n==='roll'||n==='phone'?'type="text" inputmode="numeric" pattern="[0-9]*" data-digits-only':'')+' '+(['name','father','roll'].indexOf(n)>=0?'required':'')+'></div>')}).join('')+'<div class="field"><label>Student photo (optional)</label><input class="photo-input" type="file" name="photo" accept="image/*"></div></div><div class="actions"><button class="btn">'+w(13)+'</button></div></form></section><section class="panel"><input id="search" placeholder="Search students"><div id="st">'+studentTable(db.students)+'</div></section>'}
