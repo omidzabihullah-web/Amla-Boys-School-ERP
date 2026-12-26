@@ -93,27 +93,70 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .admin-section .row>*{min-width:0;flex:1 1 100%}
  .panel{padding:12px}
 }
+
+/* Refined public login experience */
+.login-shell{max-width:520px;margin:34px auto 24px;padding:0 16px}
+.login-brand{text-align:center;padding:10px 12px 22px}
+.login-emblem{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#247bc4,#07366c);color:#fff;font-size:31px;font-weight:800;box-shadow:0 10px 24px #0b4a9a2b}
+.login-brand h2{font-size:25px;color:#102f57;margin:0 0 7px}
+.login-brand p{margin:0;color:#718198;font-size:13px;line-height:1.55}
+.login-card{background:#fff;border:1px solid #e1e9f3;border-radius:20px;padding:22px;box-shadow:0 14px 38px #173d7010}
+.login-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:#f0f4f9;border-radius:12px;margin-bottom:20px}
+.login-tabs button{background:transparent;color:#63758b;padding:11px 8px;border-radius:9px}
+.login-tabs button.active{background:#fff;color:#0d4d8c;box-shadow:0 2px 8px #173d7014}
+.login-form h3{font-size:19px;color:#17395f;margin:0 0 6px}
+.login-form .muted{margin:0 0 16px}
+.login-form label{font-weight:700;color:#405873;margin-top:14px}
+.login-form input{padding:13px 14px;border-color:#d9e3ef;background:#fbfdff;border-radius:10px;outline:none}
+.login-form input:focus{border-color:#3986ca;box-shadow:0 0 0 3px #3986ca1a}
+.login-primary{width:100%;padding:13px;margin-top:16px;border-radius:10px;background:linear-gradient(100deg,#1769b2,#0a4a88);font-size:15px}
+.login-hint{display:flex;gap:9px;align-items:flex-start;margin-top:17px;padding:12px;border-radius:11px;background:#f3f7fc;color:#62768e;font-size:12px;line-height:1.5}
+.login-hint b{color:#315d86}
+@media(max-width:600px){.login-shell{margin:18px auto;padding:0 12px}.login-brand{padding:8px 8px 17px}.login-emblem{width:56px;height:56px;border-radius:17px;font-size:27px}.login-brand h2{font-size:22px}.login-card{padding:17px;border-radius:16px}}
+
 </style>
 </head>
 <body>
 <header><div class="mark">A</div><div><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
 <main>
-<section id="loginPanel" class="panel">
-<h2>Sign in</h2>
-<p class="muted">Students: enter your Student ID and individual password. Administrator: use your registered email.</p>
-<label for="loginId">Student ID / Admin email</label><input id="loginId" autocomplete="username" placeholder="Student ID or admin email">
-<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
-<div class="row" style="margin-top:16px"><button id="loginBtn">Sign in</button></div>
-<div id="loginMsg" class="notice hidden" role="status"></div>
-<hr>
-<h2>New student? Create an account</h2>
-<p class="muted">Enter your name and اساس ګڼه exactly as recorded by the school, then choose your own password.</p>
-<label for="registerName">Student full name / د زده کوونکي بشپړ نوم</label><input id="registerName" autocomplete="name" maxlength="100">
-<label for="registerStudentId">اساس ګڼه</label><input id="registerStudentId" autocomplete="off" maxlength="40">
-<label for="registerPassword">Create password</label><input id="registerPassword" type="password" autocomplete="new-password">
-<label for="registerPasswordConfirm">Confirm password</label><input id="registerPasswordConfirm" type="password" autocomplete="new-password">
-<div class="row" style="margin-top:12px"><button id="registerBtn">Create student account</button></div>
-<div id="registerMsg" class="notice hidden" role="status"></div>
+<section id="loginPanel" class="login-shell">
+<div class="login-brand">
+ <div class="login-emblem">A</div>
+ <h2>Amla Boys School</h2>
+ <p>Student Portal<br>د زده کوونکو د پایلو او ښوونځي معلوماتو پورټل</p>
+</div>
+<div class="login-card">
+ <div class="login-tabs" role="tablist" aria-label="Account access">
+  <button type="button" id="loginTab" class="active" role="tab" aria-selected="true">Sign in</button>
+  <button type="button" id="registerTab" role="tab" aria-selected="false">Create account</button>
+ </div>
+ <div id="signinForm" class="login-form">
+  <h3>Welcome back</h3>
+  <p class="muted">Sign in to view your school results and information.</p>
+  <label for="loginId">Student ID / Admin email</label>
+  <input id="loginId" autocomplete="username" placeholder="Enter your Student ID or email">
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password">
+  <button id="loginBtn" class="login-primary">Sign in to portal</button>
+  <div id="loginMsg" class="notice hidden" role="status"></div>
+  <div class="login-hint"><span>ℹ️</span><span><b>Students:</b> use your اساس ګڼه and personal password. <b>Administrator:</b> use your registered email.</span></div>
+ </div>
+ <div id="registerForm" class="login-form hidden">
+  <h3>Create your student account</h3>
+  <p class="muted">Use the same details recorded in the school's official student list.</p>
+  <label for="registerName">Student full name / د زده کوونکي بشپړ نوم</label>
+  <input id="registerName" autocomplete="name" maxlength="100" placeholder="Enter your full name">
+  <label for="registerStudentId">اساس ګڼه</label>
+  <input id="registerStudentId" autocomplete="off" maxlength="40" placeholder="Enter your student ID">
+  <label for="registerPassword">Create password</label>
+  <input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+  <label for="registerPasswordConfirm">Confirm password</label>
+  <input id="registerPasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter your password again">
+  <button id="registerBtn" class="login-primary">Create student account</button>
+  <div id="registerMsg" class="notice hidden" role="status"></div>
+  <div class="login-hint"><span>🔒</span><span>Your name and اساس ګڼه must match the official school record before registration can be completed.</span></div>
+ </div>
+</div>
 </section>
 
 <section id="adminPanel" class="panel hidden">
@@ -208,6 +251,25 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <section id="announcementsPanel" class="panel hidden"><h2>School announcements</h2><div id="announcements"></div></section>
 </main>
 <footer>Amla Boys School ERP · Online publication portal</footer>
+
+
+<script>
+(()=> {
+ const signIn=document.getElementById("signinForm"), register=document.getElementById("registerForm");
+ const signTab=document.getElementById("loginTab"), regTab=document.getElementById("registerTab");
+ function selectTab(which){
+  const isRegister=which==="register";
+  signIn.classList.toggle("hidden",isRegister);
+  register.classList.toggle("hidden",!isRegister);
+  signTab.classList.toggle("active",!isRegister);
+  regTab.classList.toggle("active",isRegister);
+  signTab.setAttribute("aria-selected",String(!isRegister));
+  regTab.setAttribute("aria-selected",String(isRegister));
+ }
+ signTab.addEventListener("click",()=>selectTab("signin"));
+ regTab.addEventListener("click",()=>selectTab("register"));
+})();
+</script>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
