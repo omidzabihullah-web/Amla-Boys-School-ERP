@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+    function activeAdmin() {
+      return signedIn()
+        && userDoc(request.auth.uid).data.role == 'admin'
+        && userDoc(request.auth.uid).data.approved == true
+        && userDoc(request.auth.uid).data.active == true;
+    }
+    function activeStudent() {
+      return signedIn()
+        && userDoc(request.auth.uid).data.role == 'student'
+        && userDoc(request.auth.uid).data.approved == true
+        && userDoc(request.auth.uid).data.active == true;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || activeAdmin());
+      allow create, update, delete: if activeAdmin();
+    }
+    match /studentIdIndex/{studentId} {
+      allow read, write: if activeAdmin();
+    }
+    match /results/{resultId} {
+      allow create, update, delete: if activeAdmin();
+      allow read: if activeAdmin()
+        || (activeStudent()
+          && resource.data.ownerUid == request.auth.uid
+          && resource.data.published == true);
+    }
+    match /announcements/{announcementId} {
+      allow read: if activeAdmin()
+        || (signedIn() && resource.data.published == true);
+      allow create, update, delete: if activeAdmin();
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
