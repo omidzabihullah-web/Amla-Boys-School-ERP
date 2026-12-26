@@ -117,6 +117,16 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 @media(max-width:600px){.login-shell{margin:18px auto;padding:0 12px}.login-brand{padding:8px 8px 17px}.login-emblem{width:56px;height:56px;border-radius:17px;font-size:27px}.login-brand h2{font-size:22px}.login-card{padding:17px;border-radius:16px}}
 
 
+/* Separate settings screens */
+.settings-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.settings-option{position:relative;text-align:left;background:#fff;color:#17395f;border:1px solid #dce6f1;padding:16px;border-radius:12px;min-height:82px;display:flex;flex-direction:column;gap:6px}
+.settings-option strong{font-size:15px}.settings-option span:not(.settings-arrow){font-size:12px;color:#6c7f95;font-weight:400}
+.settings-arrow{position:absolute;right:15px;top:27px;font-size:25px;color:#3979b8}
+.settings-signout-option{border-color:#efcaca}.settings-signout-option strong{color:#a52c35}
+.settings-back{margin:0 0 12px}.settings-page{margin-top:0}
+body.dark .settings-option{background:#182333;color:#e5edf7;border-color:#2b3a4e}
+body.dark .settings-option span:not(.settings-arrow){color:#a8b6c8}
+@media(max-width:520px){.settings-menu{grid-template-columns:1fr}.settings-option{min-height:72px}.fund-history-actions>*{flex:1 1 100%}}
 /* Students directory and student detail popup */
 .student-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
 .student-directory button.student-card{text-align:left;background:var(--panel,#fff);color:var(--ink,#18324d);border:1px solid var(--line,#dce5ee);border-radius:12px;padding:14px;box-shadow:0 2px 8px #17324d0a}
@@ -225,6 +235,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
  <a class="side-link" href="#" data-view="teachersView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.5a4 4 0 0 1 0 7.5M18 14a5 5 0 0 1 4 5v2"/></svg></span> Teachers</a>
  <a class="side-link" href="#" data-view="attendanceView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18m-13 6 2 2 5-5"/></svg></span> Attendance</a>
  <a class="side-link" href="#" data-view="fundView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 14h3m7-2v4"/></svg></span> School Fund</a>
+ <a class="side-link" href="#" data-view="studentsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 11a4 4 0 1 0 0-8M18 14a5 5 0 0 1 4 5v2"/></svg></span> Students</a>
  <a class="side-link" href="#" data-view="resultsSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v6h5M9 14h7m-7 4h7"/></svg></span> Examination</a>
  <a class="side-link" href="#" data-view="announcementSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2zM9 16l2 5h4l-2-6M21 9a5 5 0 0 1 0 5"/></svg></span> Announcements</a>
  <a class="side-link" href="#" data-view="schoolInfoSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg></span> School Information</a>
@@ -312,52 +323,55 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <div class="row" style="margin-top:12px"><button id="saveFundEntry">Save transaction</button></div>
 <div id="fundMsg" class="notice hidden" role="status"></div>
 <hr>
-<div class="row"><h3>Transaction history</h3><button type="button" class="secondary" id="refreshFund">Refresh</button></div>
+<div class="row fund-history-actions"><h3>Transaction history</h3><button type="button" class="secondary" id="refreshFund">Refresh</button><button type="button" class="danger" id="clearFundHistory">Delete all history</button></div>
 <div id="fundHistory" class="tablewrap">Loading transactions…</div>
 </section>
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
 <section class="admin-section hidden" id="settingsView">
- <div class="row"><div><h2>Settings</h2><p class="muted">Manage your administrator session and review portal information.</p></div><span class="pill">Administrator controls</span></div>
-  <div class="notice" id="languageSettingsCard">
-  <h3 style="margin-top:0">Language / ژبه / زبان</h3>
-  <p class="muted">Choose the language used throughout the portal.</p>
-  <label for="portalLanguage">Portal language</label>
-  <select id="portalLanguage" aria-label="Portal language">
-   <option value="en">English</option>
-   <option value="ps">پښتو</option>
-   <option value="fa">دری</option>
-  </select>
-  <p class="muted" id="languageStatus">Your language choice is saved on this device.</p>
+ <div class="row"><div><h2>Settings</h2><p class="muted">Choose a setting to open its own screen.</p></div><span class="pill">Administrator controls</span></div>
+ <div id="settingsMenu" class="settings-menu">
+  <button type="button" class="settings-option" data-settings-page="languageSettingsPage"><strong>Language</strong><span>Choose English, Pashto or Dari</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option" data-settings-page="appearanceSettingsPage"><strong>Appearance</strong><span>Change light or dark mode</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option" data-settings-page="accountSettingsPage"><strong>Account information</strong><span>View administrator account and session</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option" data-settings-page="securitySettingsPage"><strong>Security and policy</strong><span>Review account safety guidance</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option" data-settings-page="portalSettingsPage"><strong>Portal information</strong><span>Application and developer details</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option settings-signout-option" data-settings-page="signoutSettingsPage"><strong>Sign out</strong><span>End the administrator session</span><span class="settings-arrow">›</span></button>
  </div>
- <div class="notice theme-settings-card">
-  <div class="row" style="align-items:center">
-   <div><h3 style="margin:0 0 4px">Appearance</h3><p class="muted" style="margin:0">Choose a comfortable display theme for the portal.</p></div>
-   <button type="button" class="secondary" id="darkModeToggle" aria-pressed="false" aria-label="Enable dark mode">🌙 Enable dark mode</button>
+ <div id="settingsPages" class="hidden">
+  <button type="button" class="secondary settings-back" id="settingsBack">← Back to Settings</button>
+  <div class="notice settings-page hidden" id="languageSettingsPage">
+   <h3>Language</h3><p class="muted">Choose the language used throughout the portal.</p>
+   <label for="portalLanguage">Portal language</label>
+   <select id="portalLanguage" aria-label="Portal language"><option value="en">English</option><option value="ps">پښتو</option><option value="fa">دری</option></select>
+   <p class="muted" id="languageStatus">Your language choice is saved on this device.</p>
   </div>
-  <p class="muted" id="themeStatus" style="margin:9px 0 0">Light mode is active. Your choice will be saved on this device.</p>
- </div>
-<div class="notice">
-  <h3 style="margin-top:0">Account information</h3>
-  <div class="row"><span class="muted">Signed-in account</span><strong id="settingsAccountEmail">Loading…</strong></div>
-  <div class="row"><span class="muted">Account role</span><strong>Administrator</strong></div>
-  <div class="row"><span class="muted">Session status</span><strong id="settingsSessionStatus">Active</strong></div>
- </div>
- <div class="notice">
-  <h3 style="margin-top:0">Security and privacy</h3>
-  <ul><li>Never share your administrator password with anyone.</li><li>Use a strong password that is not used on other websites.</li><li>Always sign out after using a shared phone or computer.</li><li>Only publish verified school information and examination results.</li></ul>
- </div>
- <div class="notice">
-  <h3 style="margin-top:0">Portal information</h3>
-  <div class="row"><span class="muted">Application</span><strong>Amla Boys School Online Portal</strong></div>
-  <div class="row"><span class="muted">Developer</span><strong>Zabihullah Omid</strong></div>
-  <div class="row"><span class="muted">Examination records</span><strong>As published from Excel</strong></div>
- </div>
- <div class="notice" style="border:1px solid #f0c7c7;background:#fff8f8">
-  <h3 style="margin-top:0;color:#9b3030">Sign out</h3>
-  <p class="muted">End your administrator session on this device. You will need to sign in again to access the admin panel.</p>
-  <button type="button" class="danger" id="logoutAdmin">Sign out of administrator account</button>
+  <div class="notice settings-page hidden" id="appearanceSettingsPage">
+   <h3>Appearance</h3><p class="muted">Choose a comfortable display theme for the portal.</p>
+   <button type="button" class="secondary" id="darkModeToggle" aria-pressed="false" aria-label="Enable dark mode">🌙 Enable dark mode</button>
+   <p class="muted" id="themeStatus">Light mode is active. Your choice is saved on this device.</p>
+  </div>
+  <div class="notice settings-page hidden" id="accountSettingsPage">
+   <h3>Account information</h3>
+   <div class="row"><span class="muted">Signed-in account</span><strong id="settingsAccountEmail">Loading…</strong></div>
+   <div class="row"><span class="muted">Account role</span><strong>Administrator</strong></div>
+   <div class="row"><span class="muted">Session status</span><strong id="settingsSessionStatus">Active</strong></div>
+  </div>
+  <div class="notice settings-page hidden" id="securitySettingsPage">
+   <h3>Security and policy</h3>
+   <ul><li>Never share your administrator password with anyone.</li><li>Use a strong password that is not used on other websites.</li><li>Always sign out after using a shared phone or computer.</li><li>Only publish verified school information and examination results.</li></ul>
+  </div>
+  <div class="notice settings-page hidden" id="portalSettingsPage">
+   <h3>Portal information</h3>
+   <div class="row"><span class="muted">Application</span><strong>Amla Boys School Online Portal</strong></div>
+   <div class="row"><span class="muted">Developer</span><strong>Zabihullah Omid</strong></div>
+   <div class="row"><span class="muted">Examination records</span><strong>As published from Excel</strong></div>
+  </div>
+  <div class="notice settings-page hidden" id="signoutSettingsPage">
+   <h3>Sign out</h3><p class="muted">End your administrator session on this device. You will need to sign in again to access the admin panel.</p>
+   <button type="button" class="danger" id="logoutAdmin">Sign out of administrator account</button>
+  </div>
  </div>
 </section>
 <section class="admin-section hidden" id="aboutView">
@@ -508,6 +522,15 @@ $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
 $("#closeStudentDialog")?.addEventListener("click",()=>$("#studentDetailsDialog").close());
 $("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))$("#studentDetailsDialog").close();});
 
+document.querySelectorAll(".settings-option[data-settings-page]").forEach(button=>button.addEventListener("click",()=>{
+ const menu=$("#settingsMenu"),pages=$("#settingsPages");
+ menu.classList.add("hidden");pages.classList.remove("hidden");
+ document.querySelectorAll(".settings-page").forEach(page=>page.classList.toggle("hidden",page.id!==button.dataset.settingsPage));
+}));
+$("#settingsBack").addEventListener("click",()=>{
+ $("#settingsPages").classList.add("hidden");$("#settingsMenu").classList.remove("hidden");
+ document.querySelectorAll(".settings-page").forEach(page=>page.classList.add("hidden"));
+});
 function showAdminView(viewId){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
@@ -732,6 +755,23 @@ $("#saveFundEntry").onclick=async()=>{
  finally{btn.disabled=false;}
 };
 $("#refreshFund").onclick=loadSchoolFund;
+$("#clearFundHistory").onclick=async()=>{
+ const btn=$("#clearFundHistory");
+ if(!confirm("Delete ALL school fund transactions? This cannot be undone."))return;
+ if(!confirm("Please confirm again: permanently clear the entire fund transaction history?"))return;
+ btn.disabled=true;
+ try{
+  const snap=await getDocs(collection(db,"schoolFund"));
+  for(let i=0;i<snap.docs.length;i+=400){
+   const batch=writeBatch(db);
+   snap.docs.slice(i,i+400).forEach(item=>batch.delete(doc(db,"schoolFund",item.id)));
+   await batch.commit();
+  }
+  setMsg($("#fundMsg"),"All fund transaction history has been deleted.","success");
+  await loadSchoolFund();
+ }catch(e){setMsg($("#fundMsg"),friendly(e),"error");}
+ finally{btn.disabled=false;}
+};
 /* Student registration and login */
 function normalizedStudentId(value){
  return String(value||"").trim().toLowerCase()
