@@ -283,7 +283,7 @@ async function loadStudent(user){
 
 $("#loginBtn").onclick=async()=>{
  try{const id=$("#loginId").value.trim(),pw=$("#password").value;if(!id||!pw)throw Error("Enter your Student ID or admin email and password.");await signInWithEmailAndPassword(auth,id.includes("@")?id:internalEmail(id),pw);}
- catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
+ catch(e){console.error("Sign-in request failed",e);const code=e?.code||"unknown";setMsg($("#loginMsg"),"Sign-in request failed. Firebase error: "+code+". "+(e?.message||friendly(e)),"error");}
 };
 onAuthStateChanged(auth,async user=>{
  if(!user){show(null);return;}
