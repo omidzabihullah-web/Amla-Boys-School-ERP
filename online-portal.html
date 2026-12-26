@@ -335,7 +335,7 @@ $("#publishBtn").onclick=async()=>{
   for(const r of previewRows){
    const key=r.studentId.toLowerCase();let account=cache.get(key);
    if(!account){const idx=await getDoc(doc(db,"studentIdIndex",key));if(!idx.exists()||!idx.data().uid)throw Error("No linked account for اساس ګڼه "+r.studentId+".");account=idx.data();cache.set(key,account);}
-   batch.set(doc(collection(db,"results")),{ownerUid:account.uid,studentId:r.studentId,term:r.term,subject:r.subject,marks:r.marks,remarks:"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+   batch.set(doc(db,"results",encodeURIComponent(r.studentId+"|"+r.term+"|"+r.subject)),{ownerUid:account.uid,studentId:r.studentId,term:r.term,subject:r.subject,marks:r.marks,remarks:"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
   }
   await batch.commit();setMsg($("#adminMsg"),"Published "+previewRows.length+" result rows successfully.","success");
   $("#preview").innerHTML="";$("#resultFile").value="";previewRows=[];
