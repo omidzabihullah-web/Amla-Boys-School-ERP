@@ -109,6 +109,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .login-form label{font-weight:700;color:#405873;margin-top:14px}
 .login-form input{padding:13px 14px;border-color:#d9e3ef;background:#fbfdff;border-radius:10px;outline:none}
 .login-form input:focus{border-color:#3986ca;box-shadow:0 0 0 3px #3986ca1a}
+.password-wrap{position:relative;display:flex;align-items:center;width:100%}.password-wrap input{padding-right:52px!important}.password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:38px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:#526b86;font-size:19px;display:grid;place-items:center}.password-toggle:hover,.password-toggle:focus{background:#edf4fb;outline:2px solid #3986ca55}
 .login-primary{width:100%;padding:13px;margin-top:16px;border-radius:10px;background:linear-gradient(100deg,#1769b2,#0a4a88);font-size:15px}
 .login-hint{display:flex;gap:9px;align-items:flex-start;margin-top:17px;padding:12px;border-radius:11px;background:#f3f7fc;color:#62768e;font-size:12px;line-height:1.5}
 .login-hint b{color:#315d86}
@@ -136,7 +137,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
   <label for="loginId">Student ID / Admin email</label>
   <input id="loginId" autocomplete="username" placeholder="Enter your Student ID or email">
   <label for="password">Password</label>
-  <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password">
+  <div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="password-toggle" type="button" data-password-target="password" aria-label="Show password" aria-pressed="false">👁️</button></div>
   <button id="loginBtn" class="login-primary">Sign in to portal</button>
   <div id="loginMsg" class="notice hidden" role="status"></div>
   <div class="login-hint"><span>ℹ️</span><span><b>Students:</b> use your اساس ګڼه and personal password. <b>Administrator:</b> use your registered email.</span></div>
@@ -149,9 +150,9 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
   <label for="registerStudentId">اساس ګڼه</label>
   <input id="registerStudentId" autocomplete="off" maxlength="40" placeholder="Enter your student ID">
   <label for="registerPassword">Create password</label>
-  <input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+  <div class="password-wrap"><input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button class="password-toggle" type="button" data-password-target="registerPassword" aria-label="Show password" aria-pressed="false">👁️</button></div>
   <label for="registerPasswordConfirm">Confirm password</label>
-  <input id="registerPasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter your password again">
+  <div class="password-wrap"><input id="registerPasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter your password again"><button class="password-toggle" type="button" data-password-target="registerPasswordConfirm" aria-label="Show password" aria-pressed="false">👁️</button></div>
   <button id="registerBtn" class="login-primary">Create student account</button>
   <div id="registerMsg" class="notice hidden" role="status"></div>
   <div class="login-hint"><span>🔒</span><span>Your name and اساس ګڼه must match the official school record before registration can be completed.</span></div>
@@ -244,7 +245,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
 <section id="studentPanel" class="panel hidden">
 <div class="row"><div><h2>Student dashboard</h2><span class="pill">Student account</span></div><button class="secondary" id="logoutStudent">Sign out</button></div>
-<div id="studentInfo" class="muted"></div><div class="notice"><b>Change your password</b><label for="currentStudentPassword">Current password</label><input id="currentStudentPassword" type="password" autocomplete="current-password"><label for="newStudentPassword">New password (at least 8 characters)</label><input id="newStudentPassword" type="password" autocomplete="new-password"><button id="changeStudentPassword" type="button" style="margin-top:10px">Update password</button><div id="passwordChangeMsg" class="muted"></div></div>
+<div id="studentInfo" class="muted"></div><div class="notice"><b>Change your password</b><label for="currentStudentPassword">Current password</label><div class="password-wrap"><input id="currentStudentPassword" type="password" autocomplete="current-password"><button class="password-toggle" type="button" data-password-target="currentStudentPassword" aria-label="Show password" aria-pressed="false">👁️</button></div><label for="newStudentPassword">New password (at least 8 characters)</label><div class="password-wrap"><input id="newStudentPassword" type="password" autocomplete="new-password"><button class="password-toggle" type="button" data-password-target="newStudentPassword" aria-label="Show password" aria-pressed="false">👁️</button></div><button id="changeStudentPassword" type="button" style="margin-top:10px">Update password</button><div id="passwordChangeMsg" class="muted"></div></div>
 <hr><h2>My results</h2><div id="studentResults"></div>
 <hr><h2>School information</h2><div id="studentInformation"></div>
 </section>
