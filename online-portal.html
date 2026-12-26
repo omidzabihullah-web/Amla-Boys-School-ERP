@@ -231,7 +231,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </div>
 </div>
 <section class="admin-section" id="resultsSection">
-<div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div><span class="pill">Marks out of 100 · Pass mark 40</span></div>
+<div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div></div>
 <div class="notice">Import finalized school Excel results. اساس ګڼه is read from H (grades 1–9), L (grades 10–11), and the exact Grade 12 worksheet لیست  (name E, ID L). Grade 12 annual totals are coursework /40 plus final exam /60. Preview and validate before publishing.</div>
 <label for="resultTerm">Examination / term name</label><input id="resultTerm" maxlength="80" placeholder="کلنۍ ازموینه ۱۴۰۴">
 <label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 (H)</option><option value="7-9">Grades 7–9 (H)</option><option value="10-11">Grades 10–11 (L)</option><option value="12">Grade 12 (لیست: E / L; annual marks)</option></select>
@@ -654,7 +654,7 @@ async function loadStudentWorkspace(user,profile){
    const section=document.createElement("section");section.className="notice";
    const heading=document.createElement("b");heading.textContent=term;section.append(heading);
    const table=document.createElement("table"),body=document.createElement("tbody");
-   items.forEach(x=>{const tr=document.createElement("tr");[x.subject,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
+   items.forEach(x=>{const tr=document.createElement("tr");[x.subject,x.marks].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
    table.append(body);section.append(table);resultsBox.append(section);
   });
  }
