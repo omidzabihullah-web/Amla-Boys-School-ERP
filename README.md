@@ -6,7 +6,7 @@ Firebase-backed student portal and Android app for Amla Boys School.
 - Capacitor Android APK packages `online-portal.html`, not the old offline-only page.
 - Firebase sign-in for approved active administrators and students.
 - Students see only their own published result records.
-- Excel result imports with preview. اساس ګڼه columns: grades 1–6 H; grades 7–9 H; grades 10–11 L; grade 12 I.
+- Excel result imports with preview. اساس ګڼه columns: grades 1–9 H; grades 10–11 L; Grade 12 reads the official `لیست ` worksheet (name E, اساس ګڼه L).
 - Marks validation from 0 to 100; pass threshold 40.
 - Student result summary shows subject marks, pass/fail and arithmetic mean for each term.
 - Admin announcements support Excel, Word, PDF, JPG and PNG attachments, maximum 10 MB each.
@@ -38,9 +38,13 @@ After updating the app, deploy the updated `firestore.rules` from this branch in
 GitHub Actions → **Build Amla Boys School ERP APK** → latest successful run → download artifact **Amla-Boys-School-ERP-APK**. The app requires internet and the Firebase setup above.
 
 ## Workbook assumptions and limitations
-The importer reads the first worksheet and looks for اساس ګڼه in the expected column within the first 35 rows. It imports numeric subject columns and skips common total/result/percentage headings. Inspect the preview carefully; workbooks with different layouts or extra summary columns may need a tailored mapping before official use.
+- Grades 1–11 use the existing first-worksheet importer and their configured اساس ګڼه columns.
+- Grade 12 uses **عمومي زده‌کړو د 12 ټولګي جدول - 1404 جدید.xlsx**. The importer selects the exact worksheet name **لیست ** (including its trailing space), reads student name from column E and اساس ګڼه from column L on the same row, with headings on row 2 and student records beginning on row 4.
+- Grade 12 subject headings are read from V:AO (20 subjects). Continuous/coursework marks are read from V:AO and final examination marks from AV:BO. The annual total for each subject is coursework (maximum 40) plus final examination (maximum 60), validated to a total maximum of 100. Repeated elective headings receive unique numbered labels.
+- The Grade 12 importer does not read the presentation sheets **د نتایجو جدول** or **د کلني نمرو لنډيز**; it reads the source student list so each name, اساس ګڼه and mark set stay on the same student row.
+- The preview shows the first 100 subject rows. Publishing uses stable result IDs and batches writes in groups of 400, so larger class workbooks can be imported without exceeding Firestore's 500-write batch limit. Students must already have linked student accounts.
 
-The displayed term average is an unweighted arithmetic mean of imported subject marks. Weighted annual grades, attendance, grade promotion rules and subject-specific maximum marks have not been configured.
+The displayed term average is an unweighted arithmetic mean of imported subject marks. Weighted annual grades beyond the workbook's own 40+60 calculation, attendance, grade promotion rules and subject-specific maximum marks have not been configured.
 
 ## Attachment privacy
 Storage download-token URLs are bearer links. Anyone with a URL may be able to open its attachment. Do not circulate these links outside the intended audience. Stronger privacy requires authenticated SDK downloads rather than download-token URLs.
