@@ -119,7 +119,6 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
  <div class="sidebar-brand"><span class="sidebar-logo">A</span><div><b>Amla Boys</b><small>School ERP</small></div></div>
  <div class="sidebar-label">MAIN MENU</div>
  <a class="side-link active" href="#" data-view="dashboardHome"><span>⌂</span> Dashboard</a>
- <a class="side-link" href="#" data-view="studentAccountsView"><span>♟</span> Student Accounts</a>
  <a class="side-link" href="#" data-view="teachersView"><span>♙</span> Teachers</a>
  <a class="side-link" href="#" data-view="attendanceView"><span>✓</span> Attendance</a>
  <a class="side-link" href="#" data-view="feesView"><span>◉</span> Fees</a>
@@ -172,15 +171,6 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 <h2>Manage published school information</h2>
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
-</section>
-<section class="admin-section hidden" id="studentAccountsView">
-<h2>Bulk student accounts</h2>
-<p class="muted">Upload one Excel workbook for a grade. Include columns for اساس ګڼه (student ID), student name, grade and optionally class/section. Review the preview before creating accounts.</p>
-<label for="accountsGrade">Grade</label><select id="accountsGrade"><option value="">Select grade</option><option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6">Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option><option value="12">Grade 12</option></select>
-<label for="accountsFile">Student list (.xlsx or .xls)</label><input id="accountsFile" type="file" accept=".xlsx,.xls">
-<div class="row" style="margin-top:12px"><button id="accountsPreviewBtn">Preview student list</button><button id="accountsCreateBtn" disabled>Create accounts</button></div>
-<div id="accountsPreview" class="tablewrap"></div><div id="accountsMsg" class="notice hidden" role="status"></div>
-<div id="accountsCredentials" class="hidden"><h3>New student login cards</h3><p class="muted">Print these cards and give each student only their own credentials. Passwords are shown once here.</p><div id="accountsCards" class="tablewrap"></div><button type="button" id="printAccounts" class="secondary">Print login cards</button></div>
 </section>
 <section class="admin-section module-placeholder hidden" id="studentsView"><h2>Students</h2><p>Student records and enrollment management are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
@@ -379,133 +369,7 @@ async function loadAdminPublishedInformation(){
 }
 $("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
 
-// Bulk account creation: workbook preview in browser, secure account creation on server.
-let accountRows=[];
-const accountNorm=s=>String(s??"").trim().toLowerCase().replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
-$("#accountsPreviewBtn").onclick=async()=>{
- try{
-  const file=$("#accountsFile").files[0],grade=$("#accountsGrade").value;
-  if(!file||!grade)throw Error("Choose a grade and Excel workbook.");
-  if(file.size>10*1024*1024)throw Error("Maximum workbook size is 10 MB.");
-  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
-  const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
-  if(!matrix.length)throw Error("The first worksheet is empty.");
-  const norm=s=>String(s??"").toLowerCase().replace(/[\s_\-]/g,"");
-  let head=-1,cols={id:-1,name:-1,grade:-1,section:-1};
-  const aliases={id:["اساسګڼه","اساسشمېره","اساسشماره","studentid","id"],name:["نوم","نومولقب","نوم اوتخلص","studentname","name"],grade:["ټولګی","صنف","grade","class"],section:["برخه","څانګه","section"]};
-  for(let r=0;r<Math.min(matrix.length,15);r++){
-   const row=matrix[r]||[],found={id:-1,name:-1,grade:-1,section:-1};
-   row.forEach((v,i)=>{const n=norm(v);for(const k of Object.keys(aliases))if(aliases[k].some(a=>norm(a)===n))found[k]=i;});
-   if(found.id>=0&&found.name>=0){head=r;cols=found;break;}
-  }
-  if(head<0)throw Error("Could not detect headers. The first worksheet needs columns for اساس ګڼه and student name.");
-  const seen=new Set(),staged=[];
-  for(let r=head+1;r<matrix.length;r++){
-   const row=matrix[r]||[],id=accountNorm(row[cols.id]),name=String(row[cols.name]??"").trim();
-   if(!id&&!name)continue;if(!id||!name)throw Error("Row "+(r+1)+": both اساس ګڼه and student name are required.");
-   if(seen.has(id))throw Error("Duplicate اساس ګڼه in workbook: "+id);seen.add(id);
-   const gradeValue=cols.grade>=0?String(row[cols.grade]??"").trim():grade;
-   const section=cols.section>=0?String(row[cols.section]??"").trim():"";
-   staged.push({studentId:id,name,grade:gradeValue||grade,section});
-  }
-  if(!staged.length)throw Error("No student records found.");
-  if(staged.length>400)throw Error("Please import no more than 400 students at a time.");
-  accountRows=staged;
-  const table=document.createElement("table");table.innerHTML="<thead><tr><th>اساس ګڼه</th><th>Student name</th><th>Grade</th><th>Section</th></tr></thead>";
-  const body=document.createElement("tbody");staged.slice(0,100).forEach(x=>{const tr=document.createElement("tr");[x.studentId,x.name,x.grade,x.section].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});body.append(tr);});table.append(body);
-  $("#accountsPreview").replaceChildren(table);$("#accountsCreateBtn").disabled=false;
-  setMsg($("#accountsMsg"),staged.length+" student records validated. Preview shows up to 100.", "success");
- }catch(e){accountRows=[];$("#accountsCreateBtn").disabled=true;setMsg($("#accountsMsg"),friendly(e),"error");}
-};
-$("#accountsCreateBtn").onclick=async()=>{
- if(!accountRows.length)return;
- if(!confirm("Create individual login accounts for "+accountRows.length+" students? Existing accounts will be skipped."))return;
- const btn=$("#accountsCreateBtn");btn.disabled=true;
- try{
-  const call=await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js");
-  const functions=call.getFunctions(app,"us-central1");
-  const create=call.httpsCallable(functions,"bulkCreateStudentAccounts",{timeout:540000});
-  const result=await create({students:accountRows});
-  const data=result.data||{},created=data.created||[],skipped=data.skipped||[];
-  const cards=$("#accountsCards");cards.innerHTML="";
-  const table=document.createElement("table");table.innerHTML="<thead><tr><th>اساس ګڼه</th><th>Name</th><th>Grade</th><th>Login ID</th><th>Temporary password</th></tr></thead>";
-  const body=document.createElement("tbody");
-  created.forEach(x=>{const tr=document.createElement("tr");[x.studentId,x.name,x.grade,x.loginId,x.temporaryPassword].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
-  table.append(body);cards.replaceChildren(table);$("#accountsCredentials").classList.remove("hidden");
-  setMsg($("#accountsMsg"),"Created "+created.length+" accounts. Skipped "+skipped.length+" existing accounts. Save or print the passwords now; they will not be shown again.", "success");
-  accountRows=[];
- }catch(e){console.error(e);setMsg($("#accountsMsg"),friendly(e),"error");}
- finally{btn.disabled=!accountRows.length;}
-};
-$("#printAccounts").onclick=()=>{const w=window.open("","_blank");if(!w) return alert("Allow pop-ups to print the login cards.");w.document.write("<html><head><title>Amla Boys School student login cards</title><style>body{font:14px Arial;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #888;padding:8px;text-align:left}h2{color:#07366c}</style></head><body><h2>Amla Boys School — Student Login Cards</h2>"+$("#accountsCards").innerHTML+"</body></html>");w.document.close();w.print();};
 
-
-async function loadStudentInformation(){
- const box=$("#studentInformation");box.innerHTML="";
- const s=await getDocs(query(collection(db,"announcements"),where("published","==",true))),items=[];
- s.forEach(d=>{const x=d.data();if(x.kind==="spreadsheet")items.push(x);});
- items.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- if(!items.length){box.textContent="No additional information published.";return;}
- items.forEach(x=>{
-  const card=document.createElement("article"),h=document.createElement("h3"),p=document.createElement("p"),w=document.createElement("div");
-  card.className="notice";h.textContent=x.title||"School information";p.textContent="Worksheet: "+(x.sheetName||"");
-  w.className="tablewrap";w.append(makeExcelTable(x.headers||[],x.rows||[]));card.append(h,p,w);box.append(card);
- });
-}
-async function loadStudent(user){
- const u=await getDoc(doc(db,"users",user.uid));
- if(!u.exists()||u.data().role!=="student"||u.data().approved!==true||u.data().active!==true){
-  await signOut(auth);throw Error("This student account is not approved or active. Contact the school administrator.");
- }
- const profile=u.data();$("#studentInfo").textContent="Student ID: "+(profile.studentId||"");
- const s=await getDocs(query(collection(db,"results"),where("ownerUid","==",user.uid),where("published","==",true))),rows=[];
- s.forEach(d=>rows.push(d.data()));
- const grouped={};rows.forEach(r=>(grouped[r.term||"Results"]??=[]).push(r));
- const root=$("#studentResults");root.innerHTML="";
- if(!rows.length)root.textContent="No results have been published for your account yet.";
- Object.keys(grouped).sort().forEach(term=>{
-  const termRows=grouped[term],h=document.createElement("h3");h.textContent=term;root.append(h);
-  const total=termRows.reduce((sum,r)=>sum+Number(r.marks||0),0),average=total/termRows.length,failed=termRows.filter(r=>Number(r.marks)<40).length;
-  const summary=document.createElement("p");summary.className="notice";
-  summary.textContent="Subjects: "+termRows.length+" · Average: "+average.toFixed(2)+" / 100 · "+(failed?"Failed subjects: "+failed:"All subjects passed");
-  root.append(summary);
-  const t=document.createElement("table");t.innerHTML="<thead><tr><th>Subject</th><th>Marks / 100</th><th>Status</th></tr></thead>";
-  const b=document.createElement("tbody");
-  termRows.forEach(r=>{const tr=document.createElement("tr");[r.subject,r.marks,Number(r.marks)>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});b.append(tr);});
-  t.append(b);root.append(t);
- });
- await loadStudentInformation();
-}
-
-$("#loginBtn").onclick=async()=>{
- try{const id=$("#loginId").value.trim(),pw=$("#password").value;if(!id||!pw)throw Error("Enter your Student ID or admin email and password.");await signInWithEmailAndPassword(auth,id.includes("@")?id:internalEmail(id),pw);}
- catch(e){console.error("Sign-in request failed",e);const code=e?.code||"unknown";setMsg($("#loginMsg"),"Sign-in request failed. Firebase error: "+code+". "+(e?.message||friendly(e)),"error");}
-};
-onAuthStateChanged(auth,async user=>{
- if(!user){show(null);return;}
- let stage="reading your school account profile";
- try{
-  const s=await getDoc(doc(db,"users",user.uid));
-  if(!s.exists())throw Error("This account is not registered in the school portal.");
-  const d=s.data();
-  if(d.approved!==true||d.active!==true)throw Error("This account is not approved or active. Contact the school administrator.");
-  if(d.role==="admin"){
-   show("admin");stage="loading the administrator's published school information";
-   await loadAdminPublishedInformation();
-  }else if(d.role==="student"){
-   show("student");stage="loading your student profile and published results";
-   await loadStudent(user);
-  }else throw Error("This account has no portal role.");
-  stage="loading published school announcements";
-  await loadAnnouncements();
- }catch(e){
-  console.error("Portal startup failed at: "+stage,e);
-  const code=e?.code||"unknown";
-  setMsg($("#loginMsg"),"Sign-in succeeded, but the portal could not finish "+stage+". Firebase error: "+code+". "+friendly(e),"error");
-  await signOut(auth);
- }
-});
-async function logout(){await signOut(auth);$("#password").value="";hide($("#loginMsg"));}
 $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
 
 $("#changeStudentPassword").onclick=async()=>{
