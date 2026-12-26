@@ -148,9 +148,9 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 </div>
 <section class="admin-section" id="resultsSection">
 <div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div><span class="pill">Marks out of 100 · Pass mark 40</span></div>
-<div class="notice">Import finalized school Excel results. اساس ګڼه is read from column H (grades 1–9), L (grades 10–11), or I (grade 12). Preview and validate before publishing. Marks are out of 100.</div>
+<div class="notice">Import finalized school Excel results. اساس ګڼه is read from H (grades 1–9), L (grades 10–11), and the exact Grade 12 worksheet لیست  (name E, ID L). Grade 12 annual totals are coursework /40 plus final exam /60. Preview and validate before publishing.</div>
 <label for="resultTerm">Examination / term name</label><input id="resultTerm" maxlength="80" placeholder="کلنۍ ازموینه ۱۴۰۴">
-<label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 (H)</option><option value="7-9">Grades 7–9 (H)</option><option value="10-11">Grades 10–11 (L)</option><option value="12">Grade 12 (I)</option></select>
+<label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 (H)</option><option value="7-9">Grades 7–9 (H)</option><option value="10-11">Grades 10–11 (L)</option><option value="12">Grade 12 (لیست: E / L; annual marks)</option></select>
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
@@ -531,43 +531,118 @@ $("#previewBtn").onclick=async()=>{
   if(!f||!term)throw Error("Choose the Excel workbook and enter the examination name.");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
-  const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
-  const idCol=group==="10-11"?11:group==="12"?8:7;let header=-1;
-  for(let i=0;i<Math.min(matrix.length,35);i++){const v=String(matrix[i]?.[idCol]??"").replace(/\s/g,"");if(v.includes("اساس")){header=i;break;}}
-  if(header<0)throw Error("اساس ګڼه heading not found in the selected column. Check the workbook group.");
-  const subjects=[];for(let c=0;c<(matrix[header]||[]).length;c++){if(c===idCol)continue;const name=String(matrix[header][c]??"").trim();if(name)subjects.push({col:c,name});}
-  if(!subjects.length)throw Error("No subject headings found in the detected heading row.");
-  const staged=[],seen=new Set();
-  for(let r=header+1;r<matrix.length;r++){const row=matrix[r]||[],id=String(row[idCol]??"").trim();if(!id)continue;
-   for(const s of subjects){const raw=String(row[s.col]??"").trim();if(!raw)continue;const marks=Number(raw.replace(/,/g,""));
-    if(!Number.isFinite(marks)||marks<0||marks>100)throw Error("Invalid marks for "+id+" in "+s.name+": "+raw);
-    const key=id+"|"+s.name;if(seen.has(key))throw Error("Duplicate student/subject entry: "+key);seen.add(key);staged.push({studentId:id,term,subject:s.name,marks});
+  let staged=[];
+  if(group==="12"){
+   const sheetName="لیست ";
+   const sheet=wb.Sheets[sheetName];
+   if(!sheet)throw Error('The exact Grade 12 worksheet "لیست " (including its trailing space) was not found. Available sheets: '+wb.SheetNames.join(", "));
+   const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:true});
+   const header=matrix[1]||[];
+   const nameCol=4,idCol=11,continuousStart=21,annualStart=47,subjectCount=20;
+   if(!String(header[nameCol]??"").trim().includes("نوم")||!String(header[idCol]??"").includes("اساس"))
+    throw Error('The "لیست " worksheet does not match the expected Grade 12 layout (name in E2, اساس ګڼه in L2).');
+   const counts=new Map();
+   const subjects=Array.from({length:subjectCount},(_,i)=>{
+    const base=String(header[continuousStart+i]??"").trim();
+    const annual=String(header[annualStart+i]??"").trim();
+    if(!base||!annual||base!==annual)throw Error("Subject heading mismatch between columns V:AO and AV:BO at subject position "+(i+1)+".");
+    const count=(counts.get(base)||0)+1;counts.set(base,count);
+    return {name:count===1?base:base+" ("+count+")",continuousCol:continuousStart+i,annualCol:annualStart+i};
+   });
+   const seenStudents=new Set();
+   const hasValue=v=>v!==null&&v!==undefined&&String(v).trim()!=="";
+   const toMark=(value,label)=>{
+    const text=String(value??"").trim().replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"");
+    const n=Number(text);
+    if(!text||!Number.isFinite(n))throw Error("Invalid numeric mark for "+label+": "+String(value));
+    return n;
+   };
+   let studentsWithMarks=0,studentsWithoutMarks=0;
+   for(let r=3;r<matrix.length;r++){
+    const row=matrix[r]||[],studentName=String(row[nameCol]??"").trim(),id=normalizedStudentId(row[idCol]);
+    if(!studentName&&!id)continue;
+    if(!studentName||!id)throw Error("Incomplete student name or اساس ګڼه on worksheet row "+(r+1)+". Both must be read from the same row of لیست .");
+    if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Invalid اساس ګڼه on worksheet row "+(r+1)+": "+id);
+    if(seenStudents.has(id))throw Error("Duplicate student ID in لیست : "+id);
+    seenStudents.add(id);
+    let studentMarks=0;
+    for(const subject of subjects){
+     const continuousRaw=row[subject.continuousCol],annualRaw=row[subject.annualCol];
+     const hasContinuous=hasValue(continuousRaw),hasAnnual=hasValue(annualRaw);
+     if(!hasContinuous&&!hasAnnual)continue;
+     if(!hasContinuous||!hasAnnual)throw Error("Incomplete annual marks for "+studentName+" ("+id+"), subject "+subject.name+". Both the /40 and /60 marks are required.");
+     const continuousMarks=toMark(continuousRaw,studentName+" / "+subject.name+" coursework");
+     const annualExamMarks=toMark(annualRaw,studentName+" / "+subject.name+" final exam");
+     if(continuousMarks<0||continuousMarks>40)throw Error("Coursework mark must be from 0 to 40 for "+studentName+" / "+subject.name+".");
+     if(annualExamMarks<0||annualExamMarks>60)throw Error("Final examination mark must be from 0 to 60 for "+studentName+" / "+subject.name+".");
+     staged.push({studentId:id,studentName,term,subject:subject.name,continuousMarks,annualExamMarks,marks:continuousMarks+annualExamMarks});
+     studentMarks++;
+    }
+    if(studentMarks)studentsWithMarks++;else studentsWithoutMarks++;
    }
+   if(!staged.length)throw Error("No annual subject marks found in لیست . Check columns V:AO and AV:BO.");
+   if(staged.length>10000)throw Error("This import contains more than 10,000 subject marks. Split the workbook into smaller imports.");
+   previewRows=staged;
+   const t=document.createElement("table"),headEl=document.createElement("thead"),hr=document.createElement("tr");
+   ["Student name","اساس ګڼه","Term","Subject","Coursework /40","Final exam /60","Total /100","Status"].forEach(k=>{const th=document.createElement("th");th.textContent=k;hr.append(th);});
+   headEl.append(hr);t.append(headEl);
+   const body=document.createElement("tbody");
+   previewRows.slice(0,100).forEach(x=>{const tr=document.createElement("tr");[x.studentName,x.studentId,x.term,x.subject,x.continuousMarks,x.annualExamMarks,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
+   t.append(body);$("#preview").replaceChildren(t);$("#publishBtn").disabled=false;
+   const omitted=studentsWithoutMarks?"; "+studentsWithoutMarks+" listed students had no marks and were skipped":"";
+   setMsg($("#adminMsg"),staged.length+" annual subject marks from "+studentsWithMarks+" students validated using لیست  (E=name, L=ID; V:AO + AV:BO). Preview shows up to 100 rows"+omitted+".", "success");
+  }else{
+   const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+   const idCol=group==="10-11"?11:7;let header=-1;
+   for(let i=0;i<Math.min(matrix.length,35);i++){const v=String(matrix[i]?.[idCol]??"").replace(/\s/g,"");if(v.includes("اساس")){header=i;break;}}
+   if(header<0)throw Error("اساس ګڼه heading not found in the selected column. Check the workbook group.");
+   const subjects=[];for(let c=0;c<(matrix[header]||[]).length;c++){if(c===idCol)continue;const name=String(matrix[header][c]??"").trim();if(name)subjects.push({col:c,name});}
+   if(!subjects.length)throw Error("No subject headings found in the detected heading row.");
+   const seen=new Set();
+   for(let r=header+1;r<matrix.length;r++){const row=matrix[r]||[],id=String(row[idCol]??"").trim();if(!id)continue;
+    for(const s of subjects){const raw=String(row[s.col]??"").trim();if(!raw)continue;const marks=Number(raw.replace(/,/g,""));
+     if(!Number.isFinite(marks)||marks<0||marks>100)throw Error("Invalid marks for "+id+" in "+s.name+": "+raw);
+     const key=id+"|"+s.name;if(seen.has(key))throw Error("Duplicate student/subject entry: "+key);seen.add(key);staged.push({studentId:id,term,subject:s.name,marks});
+    }
+   }
+   if(!staged.length)throw Error("No student marks found below اساس ګڼه.");
+   if(staged.length>10000)throw Error("This import contains more than 10,000 subject marks. Split the workbook into smaller imports.");
+   previewRows=staged;const t=document.createElement("table"),headEl=document.createElement("thead"),hr=document.createElement("tr");
+   ["اساس ګڼه","Term","Subject","Marks","Status"].forEach(k=>{const th=document.createElement("th");th.textContent=k;hr.append(th);});headEl.append(hr);t.append(headEl);
+   const body=document.createElement("tbody");previewRows.slice(0,100).forEach(x=>{const tr=document.createElement("tr");[x.studentId,x.term,x.subject,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});t.append(body);
+   $("#preview").replaceChildren(t);$("#publishBtn").disabled=false;setMsg($("#adminMsg"),previewRows.length+" subject marks validated. Preview shows up to 100 rows. Student IDs must be linked to accounts.","success");
   }
-  if(!staged.length)throw Error("No student marks found below اساس ګڼه.");
-  if(staged.length>450)throw Error("Split this workbook into imports of 450 subject rows or fewer.");
-  previewRows=staged;const t=document.createElement("table"),headEl=document.createElement("thead"),hr=document.createElement("tr");
-  ["اساس ګڼه","Term","Subject","Marks","Status"].forEach(k=>{const th=document.createElement("th");th.textContent=k;hr.append(th);});headEl.append(hr);t.append(headEl);
-  const body=document.createElement("tbody");previewRows.slice(0,100).forEach(x=>{const tr=document.createElement("tr");[x.studentId,x.term,x.subject,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
-  t.append(body);$("#preview").replaceChildren(t);$("#publishBtn").disabled=false;setMsg($("#adminMsg"),previewRows.length+" subject marks validated. Preview shows up to 100 rows. Student IDs must be linked to accounts.","success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;setMsg($("#adminMsg"),friendly(e),"error");}
 };
 $("#publishBtn").onclick=async()=>{
  if(!previewRows.length)return;
- if(previewRows.length>450){setMsg($("#adminMsg"),"Split this CSV into files of 450 rows or fewer.","error");return;}
  if(!confirm("Publish "+previewRows.length+" finalized result rows?"))return;
  const btn=$("#publishBtn");btn.disabled=true;
+ let committed=0;
  try{
-  const batch=writeBatch(db);
-  const cache=new Map();
+  const accountCache=new Map(),resolved=[];
   for(const r of previewRows){
-   const key=r.studentId.toLowerCase();let account=cache.get(key);
-   if(!account){const idx=await getDoc(doc(db,"studentIdIndex",key));if(!idx.exists()||!idx.data().uid)throw Error("No linked account for اساس ګڼه "+r.studentId+".");account=idx.data();cache.set(key,account);}
-   batch.set(doc(db,"results",encodeURIComponent(r.studentId+"|"+r.term+"|"+r.subject)),{ownerUid:account.uid,studentId:r.studentId,term:r.term,subject:r.subject,marks:r.marks,remarks:"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+   const key=normalizedStudentId(r.studentId);let account=accountCache.get(key);
+   if(!account){const idx=await getDoc(doc(db,"studentIdIndex",key));if(!idx.exists()||!idx.data().uid)throw Error("No linked student account for اساس ګڼه "+r.studentId+".");account=idx.data();accountCache.set(key,account);}
+   resolved.push({...r,ownerUid:account.uid});
   }
-  await batch.commit();setMsg($("#adminMsg"),"Published "+previewRows.length+" result rows successfully.","success");
+  for(let i=0;i<resolved.length;i+=400){
+   const batch=writeBatch(db);
+   resolved.slice(i,i+400).forEach(r=>{
+    const data={ownerUid:r.ownerUid,studentId:r.studentId,term:r.term,subject:r.subject,marks:r.marks,remarks:"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid};
+    if(r.studentName)data.studentName=r.studentName;
+    if(Number.isFinite(r.continuousMarks))data.continuousMarks=r.continuousMarks;
+    if(Number.isFinite(r.annualExamMarks))data.annualExamMarks=r.annualExamMarks;
+    batch.set(doc(db,"results",encodeURIComponent(r.studentId+"|"+r.term+"|"+r.subject)),data);
+   });
+   await batch.commit();committed+=Math.min(400,resolved.length-i);
+  }
+  setMsg($("#adminMsg"),"Published "+committed+" result rows successfully.","success");
   $("#preview").innerHTML="";$("#resultFile").value="";previewRows=[];
- }catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
+ }catch(e){
+  const detail=committed?" Published "+committed+" rows before the error; retrying is safe because result document IDs are stable.":"";
+  setMsg($("#adminMsg"),friendly(e)+detail,"error");
+ }
  finally{btn.disabled=!!previewRows.length;}
 };
 $("#postAnnouncement").onclick=async()=>{
