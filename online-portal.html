@@ -116,6 +116,33 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .login-hint b{color:#315d86}
 @media(max-width:600px){.login-shell{margin:18px auto;padding:0 12px}.login-brand{padding:8px 8px 17px}.login-emblem{width:56px;height:56px;border-radius:17px;font-size:27px}.login-brand h2{font-size:22px}.login-card{padding:17px;border-radius:16px}}
 
+
+/* Functional dark theme */
+body.dark{--bg:#101722;--ink:#e5edf7;--muted:#a8b6c8;--line:#2c3a4d;background:var(--bg);color:var(--ink);color-scheme:dark}
+body.dark header,body.dark .panel,body.dark .login-card,body.dark .admin-section,body.dark .shortcut,body.dark dialog{background:#182333!important;color:#e5edf7;border-color:#2b3a4e!important}
+body.dark header h1,body.dark .login-brand h2,body.dark .login-form h3,body.dark .admin-section h2,body.dark .shortcut b{color:#e5edf7}
+body.dark header small,body.dark .login-brand p,body.dark .login-form label,body.dark label{color:#b4c2d4}
+body.dark input,body.dark select,body.dark textarea{background:#111c2a!important;color:#e5edf7!important;border-color:#394b61!important}
+body.dark input::placeholder,body.dark textarea::placeholder{color:#8798ad}
+body.dark .notice{background:#1c3047!important;color:#c7d9ef!important;border-color:#344d69!important}
+body.dark .notice.error{background:#3a2027!important;color:#ffc5cb!important;border-color:#70404a!important}
+body.dark .notice.success{background:#1c382c!important;color:#b9edcf!important;border-color:#315e48!important}
+body.dark th{background:#223247!important;color:#d6e3f2!important}
+body.dark td{color:#dce6f2;border-color:#2c3a4d!important}
+body.dark .pill,body.dark #adminPanel .pill{background:#243c59!important;color:#cfe3ff!important}
+body.dark button.secondary{background:#2a3d55!important;color:#e2edfa!important}
+body.dark .login-tabs{background:#111c2a}
+body.dark .login-tabs button{color:#b8c6d8}
+body.dark .login-tabs button.active{background:#2a3e57;color:#fff}
+body.dark .admin-hero{background:linear-gradient(110deg,#102b50,#174d83)}
+body.dark .admin-top{background:linear-gradient(100deg,#174b7e,#1c5d91)}
+body.dark hr{border-color:#344257}
+body.dark footer{color:#9aaac0}
+body.dark .theme-settings-card{background:#1d3046!important}
+body.dark .admin-section .notice[style*="fff8f8"]{background:#39252b!important;border-color:#69404a!important}
+body.dark .admin-section .notice[style*="fff8f8"] h3{color:#ffb8c0!important}
+body.dark .danger{background:#a92e39!important;color:#fff!important}
+
 </style>
 </head>
 <body>
@@ -258,7 +285,14 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
 <section class="admin-section hidden" id="settingsView">
  <div class="row"><div><h2>Settings</h2><p class="muted">Manage your administrator session and review portal information.</p></div><span class="pill">Administrator controls</span></div>
- <div class="notice">
+  <div class="notice theme-settings-card">
+  <div class="row" style="align-items:center">
+   <div><h3 style="margin:0 0 4px">Appearance</h3><p class="muted" style="margin:0">Choose a comfortable display theme for the portal.</p></div>
+   <button type="button" class="secondary" id="darkModeToggle" aria-pressed="false" aria-label="Enable dark mode">🌙 Enable dark mode</button>
+  </div>
+  <p class="muted" id="themeStatus" style="margin:9px 0 0">Light mode is active. Your choice will be saved on this device.</p>
+ </div>
+<div class="notice">
   <h3 style="margin-top:0">Account information</h3>
   <div class="row"><span class="muted">Signed-in account</span><strong id="settingsAccountEmail">Loading…</strong></div>
   <div class="row"><span class="muted">Account role</span><strong>Administrator</strong></div>
@@ -907,6 +941,31 @@ $("#publishExcelBtn").onclick=async()=>{
  }catch(e){setMsg($("#excelMsg"),friendly(e),"error");}
  finally{btn.disabled=false;}
 };
+
+ // Apply and persist the selected appearance on this device.
+ const darkModeToggle=document.getElementById("darkModeToggle");
+ const themeStatus=document.getElementById("themeStatus");
+ function applyTheme(mode){
+  const dark=mode==="dark";
+  document.body.classList.toggle("dark",dark);
+  if(darkModeToggle){
+   darkModeToggle.setAttribute("aria-pressed",String(dark));
+   darkModeToggle.setAttribute("aria-label",dark?"Disable dark mode":"Enable dark mode");
+   darkModeToggle.textContent=dark?"☀️ Enable light mode":"🌙 Enable dark mode";
+  }
+  if(themeStatus)themeStatus.textContent=dark?"Dark mode is active. Your choice is saved on this device.":"Light mode is active. Your choice is saved on this device.";
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",dark?"#101722":"#123b70");
+ }
+ let savedTheme="light";
+ try{savedTheme=localStorage.getItem("amlaPortalTheme")||"light"}catch(e){}
+ applyTheme(savedTheme);
+ if(darkModeToggle)darkModeToggle.addEventListener("click",()=>{
+  const next=document.body.classList.contains("dark")?"light":"dark";
+  applyTheme(next);
+  try{localStorage.setItem("amlaPortalTheme",next)}catch(e){}
+ });
+
 </script>
 </body>
 </html>
