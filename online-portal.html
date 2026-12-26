@@ -199,7 +199,7 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 
 <section id="studentPanel" class="panel hidden">
 <div class="row"><div><h2>Student dashboard</h2><span class="pill">Student account</span></div><button class="secondary" id="logoutStudent">Sign out</button></div>
-<div id="studentInfo" class="muted"></div>
+<div id="studentInfo" class="muted"></div><div class="notice"><b>Change your password</b><label for="currentStudentPassword">Current password</label><input id="currentStudentPassword" type="password" autocomplete="current-password"><label for="newStudentPassword">New password (at least 8 characters)</label><input id="newStudentPassword" type="password" autocomplete="new-password"><button id="changeStudentPassword" type="button" style="margin-top:10px">Update password</button><div id="passwordChangeMsg" class="muted"></div></div>
 <hr><h2>My results</h2><div id="studentResults"></div>
 <hr><h2>School information</h2><div id="studentInformation"></div>
 </section>
@@ -209,7 +209,7 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
@@ -248,7 +248,7 @@ function friendly(e){
  return e?.message||"Something went wrong.";
 }
 function internalEmail(id){
- id=String(id||"").trim().toLowerCase();
+ id=String(id||"").trim().toLowerCase().replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
  if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Student ID must use letters, numbers, dots, underscores or hyphens (1–40 characters).");
  return id+"@students.amla.school";
 }
@@ -507,6 +507,20 @@ onAuthStateChanged(auth,async user=>{
 });
 async function logout(){await signOut(auth);$("#password").value="";hide($("#loginMsg"));}
 $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
+
+$("#changeStudentPassword").onclick=async()=>{
+ const current=$("#currentStudentPassword").value,next=$("#newStudentPassword").value,box=$("#passwordChangeMsg");
+ try{
+  if(!current||next.length<8)throw Error("Enter your current password and a new password with at least 8 characters.");
+  const user=auth.currentUser;if(!user)throw Error("Please sign in again.");
+  const credential=EmailAuthProvider.credential(user.email,current);
+  await reauthenticateWithCredential(user,credential);
+  await updatePassword(user,next);
+  box.textContent="Password updated successfully.";
+  $("#currentStudentPassword").value="";$("#newStudentPassword").value="";
+ }catch(e){box.textContent=friendly(e);}
+};
+
 
 $("#previewBtn").onclick=async()=>{
  try{
