@@ -56,6 +56,25 @@ service cloud.firestore {
           && resource.data.ownerUid == request.auth.uid
           && resource.data.published == true);
     }
+    match /schoolFund/{transactionId} {
+      // School fund records are private to approved, active administrators.
+      allow read: if activeAdmin();
+      allow create: if activeAdmin()
+        && request.resource.data.keys().hasAll([
+          'type', 'amount', 'category', 'date', 'description', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.type in ['income', 'expense']
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.category is string
+        && request.resource.data.category.size() > 0
+        && request.resource.data.category.size() <= 100
+        && request.resource.data.date is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if activeAdmin();
+    }
     match /announcements/{announcementId} {
       allow read: if activeAdmin()
         || (signedIn() && resource.data.published == true);
