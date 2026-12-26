@@ -143,6 +143,17 @@ body.dark .admin-section .notice[style*="fff8f8"]{background:#39252b!important;b
 body.dark .admin-section .notice[style*="fff8f8"] h3{color:#ffb8c0!important}
 body.dark .danger{background:#a92e39!important;color:#fff!important}
 
+
+/* RTL support for Pashto and Dari */
+html[dir="rtl"] body{direction:rtl;text-align:right}
+html[dir="rtl"] .admin-layout{direction:rtl}
+html[dir="rtl"] .admin-sidebar{direction:rtl}
+html[dir="rtl"] .side-link{direction:rtl}
+html[dir="rtl"] .admin-section .notice .row strong{text-align:left}
+html[dir="rtl"] th,html[dir="rtl"] td{text-align:right}
+html[dir="rtl"] .password-wrap input{padding-right:14px!important;padding-left:52px!important}
+html[dir="rtl"] .password-toggle{right:auto;left:7px}
+html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </style>
 </head>
 <body>
@@ -285,7 +296,18 @@ body.dark .danger{background:#a92e39!important;color:#fff!important}
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
 <section class="admin-section hidden" id="settingsView">
  <div class="row"><div><h2>Settings</h2><p class="muted">Manage your administrator session and review portal information.</p></div><span class="pill">Administrator controls</span></div>
-  <div class="notice theme-settings-card">
+  <div class="notice" id="languageSettingsCard">
+  <h3 style="margin-top:0">Language / ژبه / زبان</h3>
+  <p class="muted">Choose the language used throughout the portal.</p>
+  <label for="portalLanguage">Portal language</label>
+  <select id="portalLanguage" aria-label="Portal language">
+   <option value="en">English</option>
+   <option value="ps">پښتو</option>
+   <option value="fa">دری</option>
+  </select>
+  <p class="muted" id="languageStatus">Your language choice is saved on this device.</p>
+ </div>
+ <div class="notice theme-settings-card">
   <div class="row" style="align-items:center">
    <div><h3 style="margin:0 0 4px">Appearance</h3><p class="muted" style="margin:0">Choose a comfortable display theme for the portal.</p></div>
    <button type="button" class="secondary" id="darkModeToggle" aria-pressed="false" aria-label="Enable dark mode">🌙 Enable dark mode</button>
@@ -965,6 +987,107 @@ $("#publishExcelBtn").onclick=async()=>{
   applyTheme(next);
   try{localStorage.setItem("amlaPortalTheme",next)}catch(e){}
  });
+
+
+ // Portal language selector. Translations are applied to static and newly-created UI text.
+ const portalLanguage=document.getElementById("portalLanguage");
+ const languageStatus=document.getElementById("languageStatus");
+ const translations={
+  ps:{
+   "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
+   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
+   "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
+   "Student ID / Admin email":"د زده کوونکي پېژندشمېره / د مدیر برېښنالیک","Enter your Student ID or email":"د زده کوونکي پېژندشمېره یا برېښنالیک ولیکئ","Password":"پټ نوم","Enter your password":"خپل پټ نوم ولیکئ","Sign in to portal":"پورټل ته ننوتل",
+   "Students:":"زده کوونکي:","use your اساس ګڼه and personal password.":"خپله اساس ګڼه او شخصي پټ نوم وکاروئ.","Administrator:":"مدیر:","use your registered email.":"خپل ثبت شوی برېښنالیک وکاروئ.",
+   "Create your student account":"د زده کوونکي حساب جوړ کړئ","Use the same details recorded in the school's official student list.":"هغه معلومات وکاروئ چې د ښوونځي په رسمي نوملړ کې ثبت دي.",
+   "Student full name / د زده کوونکي بشپړ نوم":"د زده کوونکي بشپړ نوم","Enter your full name":"خپل بشپړ نوم ولیکئ","Create password":"پټ نوم جوړ کړئ","At least 8 characters":"لږ تر لږه ۸ توري","Confirm password":"پټ نوم تایید کړئ","Enter your password again":"خپل پټ نوم بیا ولیکئ","Create student account":"د زده کوونکي حساب جوړول",
+   "Your name and اساس ګڼه must match the official school record before registration can be completed.":"ستاسو نوم او اساس ګڼه باید د ښوونځي له رسمي ثبت سره سمون ولري.",
+   "School dashboard":"د ښوونځي ډشبورډ","Administrator workspace":"د مدیر کاري برخه","Welcome to Amla Boys School management portal.":"د املاء هلکانو ښوونځي مدیریتي پورټل ته ښه راغلاست.",
+   "Welcome, Administrator":"ښه راغلاست، مدیر","Manage examination results, publish school announcements and share important school information from one place.":"د ازموینو پایلې اداره کړئ، خبرتیاوې خپرې کړئ او د ښوونځي مهم معلومات له همدې ځایه شریک کړئ.",
+   "Examination Results":"د ازموینو پایلې","Import, preview and publish marks":"نمرې واردې، وګورئ او خپرې کړئ","Notify students and share files":"زده کوونکو ته خبر ورکړئ او فایلونه شریک کړئ","Publish finalized results and school updates":"وروستۍ پایلې او د ښوونځي تازه معلومات خپاره کړئ",
+   "Examination results":"د ازموینو پایلې","Import finalized results and review them before publishing.":"وروستۍ پایلې واردې کړئ او له خپرولو مخکې یې وګورئ.",
+   "Examination / term name":"د ازموینې / دورې نوم","Workbook group":"د اکسل فایل ډله","Finalized results Excel workbook":"د پایلو وروستی اکسل فایل","Preview Excel results":"د اکسل پایلې وګورئ","Publish results":"پایلې خپرې کړئ",
+   "Post a school announcement":"د ښوونځي خبرتیا خپره کړئ","Title":"سرلیک","Message":"پیغام","Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمې (Excel، Word، PDF، JPG/PNG؛ هر یو تر ۱۰ MB پورې)","Publish announcement":"خبرتیا خپرول",
+   "Publish general school information":"د ښوونځي عمومي معلومات خپاره کړئ","Information title":"د معلوماتو سرلیک","Enter information title":"د معلوماتو سرلیک ولیکئ","Excel workbook":"اکسل فایل","Choose worksheet":"کاري پاڼه وټاکئ","Preview worksheet":"کاري پاڼه وګورئ","Publish information":"معلومات خپاره کړئ",
+   "Manage published school information":"د ښوونځي خپاره شوي معلومات اداره کړئ","Student accounts and official roster":"د زده کوونکو حسابونه او رسمي نوملړ","Official student list (.xlsx or .xls)":"د زده کوونکو رسمي نوملړ (.xlsx یا .xls)","Import / update student list":"د زده کوونکو نوملړ واردول / تازه کول",
+   "Settings":"امستنې","Manage your administrator session and review portal information.":"خپل د مدیر حساب اداره او د پورټل معلومات وګورئ.","Appearance":"بڼه","Choose a comfortable display theme for the portal.":"د پورټل لپاره د ښودلو مناسبه بڼه وټاکئ.",
+   "Enable dark mode":"تیاره بڼه فعاله کړئ","Enable light mode":"روښانه بڼه فعاله کړئ","Light mode is active. Your choice is saved on this device.":"روښانه بڼه فعاله ده. ستاسو ټاکنه په همدې وسیله کې خوندي کېږي.","Dark mode is active. Your choice is saved on this device.":"تیاره بڼه فعاله ده. ستاسو ټاکنه په همدې وسیله کې خوندي کېږي.",
+   "Account information":"د حساب معلومات","Signed-in account":"ننوتلی حساب","Account role":"د حساب دنده","Administrator":"مدیر","Session status":"د ناستې حالت","Active":"فعال",
+   "Security and privacy":"امنیت او محرمیت","Never share your administrator password with anyone.":"خپل د مدیر پټ نوم له هېچا سره مه شریکوئ.","Use a strong password that is not used on other websites.":"قوي پټ نوم وکاروئ چې په نورو وېبپاڼو کې مو نه وي کارولی.","Always sign out after using a shared phone or computer.":"له ګډ ټیلیفون یا کمپیوټر څخه تر کار وروسته ووځئ.","Only publish verified school information and examination results.":"یوازې تایید شوي د ښوونځي معلومات او د ازموینو پایلې خپرې کړئ.",
+   "Portal information":"د پورټل معلومات","Application":"غوښتنلیک","Developer":"جوړوونکی","Marks scale":"د نمرو کچه","Sign out":"وتل","End your administrator session on this device. You will need to sign in again to access the admin panel.":"په دې وسیله کې د مدیر له حسابه ووځئ. د مدیر برخې ته د بیا ننوتلو لپاره باید بیا ننوځئ.","Sign out of administrator account":"د مدیر له حسابه وتل",
+   "About this portal":"د دې پورټل په اړه","A digital service for Amla Boys School.":"د املاء هلکانو ښوونځي ډیجیټلي خدمت.","What this portal provides":"دا پورټل څه خدمات وړاندې کوي","Student account registration and secure sign-in.":"د زده کوونکو حساب جوړول او خوندي ننوتل.","Access to published examination results and academic records.":"خپرو شویو پایلو او تعلیمي اسنادو ته لاسرسی.","School announcements, notices and shared information.":"د ښوونځي خبرتیاوې او شریک شوي معلومات.","Administrative tools for publishing results and school updates.":"د پایلو او تازه معلوماتو د خپرولو مدیریتي وسایل.","Academic grading":"تعلیمي درجه بندي","Examination marks are recorded out of 100. The passing mark is 40 out of 100.":"د ازموینې نمرې له ۱۰۰ څخه حسابېږي. د بریا نمره ۴۰ ده.","Developed by":"جوړوونکی","Language / ژبه / زبان":"ژبه","Portal language":"د پورټل ژبه","Choose the language used throughout the portal.":"د پورټل د ټولو برخو لپاره ژبه وټاکئ.","Your language choice is saved on this device.":"ستاسو د ژبې ټاکنه په همدې وسیله کې خوندي کېږي."
+  },
+  fa:{
+   "Online Student Results & School Information Portal":"درگاه آنلاین نتایج شاگردان و معلومات مکتب",
+   "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
+   "Student Portal":"درگاه شاگردان","Sign in":"ورود","Create account":"ایجاد حساب","Welcome back":"خوش آمدید","Sign in to view your school results and information.":"برای دیدن نتایج و معلومات مکتب وارد شوید.",
+   "Student ID / Admin email":"شماره شاگرد / ایمیل مدیر","Enter your Student ID or email":"شماره شاگرد یا ایمیل خود را وارد کنید","Password":"رمز عبور","Enter your password":"رمز عبور خود را وارد کنید","Sign in to portal":"ورود به درگاه",
+   "Students:":"شاگردان:","use your اساس ګڼه and personal password.":"از اساس ګڼه و رمز عبور شخصی خود استفاده کنید.","Administrator:":"مدیر:","use your registered email.":"از ایمیل ثبت‌شده خود استفاده کنید.",
+   "Create your student account":"حساب شاگردی خود را ایجاد کنید","Use the same details recorded in the school's official student list.":"همان معلوماتی را وارد کنید که در فهرست رسمی مکتب ثبت شده است.",
+   "Student full name / د زده کوونکي بشپړ نوم":"نام مکمل شاگرد","Enter your full name":"نام مکمل خود را وارد کنید","Create password":"ایجاد رمز عبور","At least 8 characters":"حداقل ۸ حرف","Confirm password":"تأیید رمز عبور","Enter your password again":"رمز عبور خود را دوباره وارد کنید","Create student account":"ایجاد حساب شاگرد",
+   "Your name and اساس ګڼه must match the official school record before registration can be completed.":"نام و اساس ګڼه شما باید با ثبت رسمی مکتب مطابقت داشته باشد.",
+   "School dashboard":"داشبورد مکتب","Administrator workspace":"بخش کاری مدیر","Welcome to Amla Boys School management portal.":"به درگاه مدیریتی مکتب املاء خوش آمدید.",
+   "Welcome, Administrator":"خوش آمدید، مدیر","Manage examination results, publish school announcements and share important school information from one place.":"نتایج امتحانات را مدیریت کنید، اطلاعیه‌ها را نشر کنید و معلومات مهم مکتب را از یک بخش شریک سازید.",
+   "Examination Results":"نتایج امتحانات","Import, preview and publish marks":"نمرات را وارد، بررسی و نشر کنید","Notify students and share files":"به شاگردان اطلاع دهید و فایل‌ها را شریک سازید",
+   "Examination results":"نتایج امتحانات","Import finalized results and review them before publishing.":"نتایج نهایی را وارد و پیش از نشر بررسی کنید.",
+   "Examination / term name":"نام امتحان / دوره","Workbook group":"گروپ فایل اکسل","Finalized results Excel workbook":"فایل اکسل نتایج نهایی","Preview Excel results":"مشاهده نتایج اکسل","Publish results":"نشر نتایج",
+   "Post a school announcement":"نشر اطلاعیه مکتب","Title":"عنوان","Message":"پیام","Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمه‌ها (Excel، Word، PDF، JPG/PNG؛ هرکدام تا ۱۰ MB)","Publish announcement":"نشر اطلاعیه",
+   "Publish general school information":"نشر معلومات عمومی مکتب","Information title":"عنوان معلومات","Enter information title":"عنوان معلومات را وارد کنید","Excel workbook":"فایل اکسل","Choose worksheet":"انتخاب صفحه کاری","Preview worksheet":"مشاهده صفحه کاری","Publish information":"نشر معلومات",
+   "Manage published school information":"مدیریت معلومات نشرشده مکتب","Student accounts and official roster":"حساب‌های شاگردان و فهرست رسمی","Official student list (.xlsx or .xls)":"فهرست رسمی شاگردان (.xlsx یا .xls)","Import / update student list":"وارد کردن / به‌روزرسانی فهرست شاگردان",
+   "Settings":"تنظیمات","Manage your administrator session and review portal information.":"نشست مدیر را مدیریت و معلومات درگاه را بررسی کنید.","Appearance":"ظاهر","Choose a comfortable display theme for the portal.":"نمایش دلخواه درگاه را انتخاب کنید.",
+   "Enable dark mode":"فعال‌سازی حالت تاریک","Enable light mode":"فعال‌سازی حالت روشن","Light mode is active. Your choice is saved on this device.":"حالت روشن فعال است. انتخاب شما در همین دستگاه ذخیره می‌شود.","Dark mode is active. Your choice is saved on this device.":"حالت تاریک فعال است. انتخاب شما در همین دستگاه ذخیره می‌شود.",
+   "Account information":"معلومات حساب","Signed-in account":"حساب واردشده","Account role":"نقش حساب","Administrator":"مدیر","Session status":"وضعیت نشست","Active":"فعال",
+   "Security and privacy":"امنیت و محرمیت","Never share your administrator password with anyone.":"رمز عبور مدیر را با هیچ‌کس شریک نسازید.","Use a strong password that is not used on other websites.":"از رمز عبور قوی و غیرتکراری استفاده کنید.","Always sign out after using a shared phone or computer.":"پس از استفاده از تلفن یا کمپیوتر مشترک خارج شوید.","Only publish verified school information and examination results.":"تنها معلومات تأییدشده مکتب و نتایج امتحانات را نشر کنید.",
+   "Portal information":"معلومات درگاه","Application":"برنامه","Developer":"سازنده","Marks scale":"مقیاس نمرات","Sign out":"خروج","End your administrator session on this device. You will need to sign in again to access the admin panel.":"از حساب مدیر در این دستگاه خارج شوید. برای دسترسی دوباره باید وارد شوید.","Sign out of administrator account":"خروج از حساب مدیر",
+   "About this portal":"درباره این درگاه","A digital service for Amla Boys School.":"خدمات دیجیتالی برای مکتب املاء.","What this portal provides":"خدمات این درگاه","Student account registration and secure sign-in.":"ثبت حساب شاگرد و ورود امن.","Access to published examination results and academic records.":"دسترسی به نتایج نشرشده و سوابق تعلیمی.","School announcements, notices and shared information.":"اطلاعیه‌ها و معلومات شریک‌شده مکتب.","Administrative tools for publishing results and school updates.":"ابزارهای مدیریتی برای نشر نتایج و معلومات تازه.","Academic grading":"درجه‌بندی تعلیمی","Examination marks are recorded out of 100. The passing mark is 40 out of 100.":"نمرات امتحان از ۱۰۰ محاسبه می‌شود. حد کامیابی ۴۰ از ۱۰۰ است.","Developed by":"ساخته‌شده توسط","Language / ژبه / زبان":"زبان","Portal language":"زبان درگاه","Choose the language used throughout the portal.":"زبان مورد استفاده در تمام بخش‌های درگاه را انتخاب کنید.","Your language choice is saved on this device.":"انتخاب زبان شما در همین دستگاه ذخیره می‌شود."
+  }
+ };
+ const languageOriginals=new WeakMap();
+ function translatePortal(lang){
+  const dict=translations[lang]||{};
+  document.documentElement.lang=lang==="ps"?"ps":lang==="fa"?"fa":"en";
+  document.documentElement.dir=lang==="en"?"ltr":"rtl";
+  document.body.dir=document.documentElement.dir;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  let node;
+  while((node=walker.nextNode())){
+   if(!languageOriginals.has(node))languageOriginals.set(node,node.nodeValue);
+   const original=languageOriginals.get(node),trimmed=original.trim();
+   if(!trimmed)continue;
+   const translated=lang==="en"?trimmed:(dict[trimmed]||trimmed);
+   node.nodeValue=original.replace(trimmed,translated);
+  }
+  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
+   ["placeholder","aria-label","title"].forEach(attr=>{
+    if(!el.hasAttribute(attr))return;
+    const key="data-original-"+attr;
+    if(!el.hasAttribute(key))el.setAttribute(key,el.getAttribute(attr));
+    const original=el.getAttribute(key);
+    el.setAttribute(attr,lang==="en"?original:(dict[original]||original));
+   });
+  });
+  if(languageStatus)languageStatus.textContent=lang==="en"?"Your language choice is saved on this device.":(dict["Your language choice is saved on this device."]||"");
+  if(portalLanguage)portalLanguage.value=lang;
+ }
+ let currentPortalLanguage="en";
+ try{currentPortalLanguage=localStorage.getItem("amlaPortalLanguage")||"en"}catch(e){}
+ translatePortal(currentPortalLanguage);
+ if(portalLanguage)portalLanguage.addEventListener("change",()=>{
+  currentPortalLanguage=portalLanguage.value;
+  try{localStorage.setItem("amlaPortalLanguage",currentPortalLanguage)}catch(e){}
+  translatePortal(currentPortalLanguage);
+ });
+ // Re-translate newly rendered messages, tables, and panels after app actions.
+ let languageObserverTimer=null;
+ const languageObserver=new MutationObserver(()=>{
+  if(languageObserverTimer)return;
+  languageObserverTimer=setTimeout(()=>{
+   languageObserverTimer=null;
+   const active=portalLanguage?.value||currentPortalLanguage;
+   if(active!=="en")translatePortal(active);
+  },0);
+ });
+ languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
 
 </script>
 </body>
