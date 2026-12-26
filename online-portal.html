@@ -105,6 +105,15 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
 <div class="row" style="margin-top:16px"><button id="loginBtn">Sign in</button></div>
 <div id="loginMsg" class="notice hidden" role="status"></div>
+<hr>
+<h2>New student? Create an account</h2>
+<p class="muted">Enter your name and اساس ګڼه exactly as recorded by the school, then choose your own password.</p>
+<label for="registerName">Student full name / د زده کوونکي بشپړ نوم</label><input id="registerName" autocomplete="name" maxlength="100">
+<label for="registerStudentId">اساس ګڼه</label><input id="registerStudentId" autocomplete="off" maxlength="40">
+<label for="registerPassword">Create password</label><input id="registerPassword" type="password" autocomplete="new-password">
+<label for="registerPasswordConfirm">Confirm password</label><input id="registerPasswordConfirm" type="password" autocomplete="new-password">
+<div class="row" style="margin-top:12px"><button id="registerBtn">Create student account</button></div>
+<div id="registerMsg" class="notice hidden" role="status"></div>
 </section>
 
 <section id="adminPanel" class="panel hidden">
@@ -168,7 +177,14 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
 </section>
-<section class="admin-section module-placeholder hidden" id="studentsView"><h2>Students</h2><p>Student records and enrollment management are not yet implemented.</p></section>
+<section class="admin-section hidden" id="studentsView">
+<h2>Student accounts and official roster</h2>
+<p class="muted">Upload an Excel workbook containing the official student list. Required headings: student name, اساس ګڼه, grade and section. Students can register only when their name and اساس ګڼه match this list.</p>
+<label for="rosterFile">Official student list (.xlsx or .xls)</label><input id="rosterFile" type="file" accept=".xlsx,.xls">
+<div class="row" style="margin-top:12px"><button id="importRosterBtn">Import / update student list</button></div>
+<div id="rosterMsg" class="notice hidden" role="status"></div>
+<div id="rosterSummary" class="muted"></div>
+</section>
 <section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="feesView"><h2>Fees</h2><p>Fee collection and payment records are not yet implemented.</p></section>
@@ -195,7 +211,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
@@ -365,6 +381,127 @@ async function loadAdminPublishedInformation(){
 }
 $("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
 
+
+
+/* Student registration and login */
+function normalizedStudentId(value){
+ return String(value||"").trim().toLowerCase()
+  .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+}
+function normalizedStudentName(value){return String(value||"").trim().replace(/\\s+/g," ").toLocaleLowerCase();}
+function studentEmail(id){return internalEmail(id);}
+async function loadStudentWorkspace(user,profile){
+ $("#studentInfo").textContent=(profile.fullName||"Student")+" · اساس ګڼه: "+profile.studentId+" · Grade: "+(profile.grade||"—")+" · Section: "+(profile.section||"—");
+ const resultsBox=$("#studentResults");resultsBox.textContent="Loading your results…";
+ const rs=await getDocs(query(collection(db,"results"),where("ownerUid","==",user.uid),where("published","==",true)));
+ resultsBox.innerHTML="";
+ if(rs.empty)resultsBox.textContent="No published results yet.";
+ else{
+  const grouped=new Map();
+  rs.forEach(s=>{const x=s.data();const key=x.term||"Examination";if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
+  grouped.forEach((items,term)=>{
+   const section=document.createElement("section");section.className="notice";
+   const heading=document.createElement("b");heading.textContent=term;section.append(heading);
+   const table=document.createElement("table"),body=document.createElement("tbody");
+   items.forEach(x=>{const tr=document.createElement("tr");[x.subject,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
+   table.append(body);section.append(table);resultsBox.append(section);
+  });
+ }
+ const info=$("#studentInformation");info.innerHTML="";
+ const announcements=await getDocs(query(collection(db,"announcements"),where("published","==",true)));
+ announcements.forEach(s=>{const x=s.data();if(x.kind!=="spreadsheet")return;const wrap=document.createElement("div");wrap.className="notice";const h=document.createElement("b");h.textContent=x.title||"School information";wrap.append(h,makeExcelTable(x.headers||[],x.rows||[]));info.append(wrap);});
+ if(!info.children.length)info.textContent="No school information published yet.";
+ await loadAnnouncements();
+}
+async function activateSignedInUser(user){
+ const snap=await getDoc(doc(db,"users",user.uid));
+ if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
+ const profile=snap.data();
+ if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();}
+ else if(profile.role==="student"){show("student");await loadStudentWorkspace(user,profile);}
+ else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
+}
+$("#loginBtn").onclick=async()=>{
+ const raw=$("#loginId").value.trim(),password=$("#password").value;
+ try{
+  if(!raw||!password)throw Error("Enter your student ID or administrator email and password.");
+  const email=raw.includes("@")?raw:studentEmail(raw);
+  const credential=await signInWithEmailAndPassword(auth,email,password);
+  await activateSignedInUser(credential.user);
+ }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
+};
+$("#registerBtn").onclick=async()=>{
+ const fullName=$("#registerName").value.trim(),rawId=$("#registerStudentId").value.trim();
+ const password=$("#registerPassword").value,confirmPassword=$("#registerPasswordConfirm").value;
+ const btn=$("#registerBtn");btn.disabled=true;
+ try{
+  if(!fullName||!rawId||!password||!confirmPassword)throw Error("Complete all four fields.");
+  if(password.length<8)throw Error("Choose a password with at least 8 characters.");
+  if(password!==confirmPassword)throw Error("The passwords do not match.");
+  const id=normalizedStudentId(rawId);
+  if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Check the اساس ګڼه. Use letters, numbers, dots, underscores or hyphens.");
+  const rosterSnap=await getDoc(doc(db,"studentRoster",id));
+  if(!rosterSnap.exists())throw Error("This اساس ګڼه is not in the school's uploaded student list. Please contact the school office.");
+  const roster=rosterSnap.data();
+  if(normalizedStudentName(fullName)!==normalizedStudentName(roster.fullName))throw Error("The name and اساس ګڼه do not match the official school list.");
+  const email=studentEmail(id);
+  const credential=await createUserWithEmailAndPassword(auth,email,password);
+  const batch=writeBatch(db);
+  batch.set(doc(db,"studentIdIndex",id),{uid:credential.user.uid,studentName:roster.fullName});
+  batch.set(doc(db,"users",credential.user.uid),{
+   role:"student",approved:true,active:true,studentId:id,fullName:roster.fullName,
+   grade:roster.grade||"",section:roster.section||"",createdAt:serverTimestamp()
+  });
+  await batch.commit();
+  $("#loginId").value=rawId;$("#password").value=password;
+  setMsg($("#registerMsg"),"Your account was created. You can now sign in with your اساس ګڼه and password.","success");
+  $("#registerPassword").value="";$("#registerPasswordConfirm").value="";
+ }catch(e){
+  let message=friendly(e);
+  if(e.code==="auth/email-already-in-use")message="An account already exists for this اساس ګڼه. Please sign in or contact the school administrator.";
+  setMsg($("#registerMsg"),message,"error");
+ }finally{btn.disabled=false;}
+};
+async function logout(){try{await signOut(auth);show(null);}catch(e){setMsg($("#loginMsg"),friendly(e),"error");}}
+onAuthStateChanged(auth,async user=>{
+ if(!user){show(null);return;}
+ try{await activateSignedInUser(user);}catch(e){show(null);setMsg($("#loginMsg"),friendly(e),"error");}
+});
+/* Administrator-only roster import. Expected column headings may be English or Pashto. */
+$("#importRosterBtn").onclick=async()=>{
+ const file=$("#rosterFile").files[0],btn=$("#importRosterBtn");btn.disabled=true;
+ try{
+  if(!file)throw Error("Choose the official student Excel workbook first.");
+  if(file.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+  let headerIndex=-1,cols={name:-1,id:-1,grade:-1,section:-1};
+  const findHeader=(v)=>{const x=String(v||"").trim().toLowerCase().replace(/\\s/g,"");if(["name","studentname","fullname","نوم","دزدهکوونکي نوم","دزدهکوونکينوم"].includes(x))return"name";if(["studentid","اساسګڼه","اساسشمېره","اساسشمیره"].includes(x))return"id";if(["grade","class","ټولګی","ټولګي","صنف"].includes(x))return"grade";if(["section","شعبه","بخش"].includes(x))return"section";return"";};
+  for(let r=0;r<Math.min(matrix.length,20);r++){const map={name:-1,id:-1,grade:-1,section:-1};(matrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});if(map.name>=0&&map.id>=0&&map.grade>=0){headerIndex=r;cols=map;break;}}
+  if(headerIndex<0)throw Error("Could not find headings for student name, اساس ګڼه and grade in the first 20 rows. Add clear column headings.");
+  const records=[],seen=new Set();
+  for(let r=headerIndex+1;r<matrix.length;r++){
+   const row=matrix[r]||[],fullName=String(row[cols.name]||"").trim(),id=normalizedStudentId(row[cols.id]),grade=String(row[cols.grade]||"").trim(),section=cols.section>=0?String(row[cols.section]||"").trim():"";
+   if(!fullName&&!id&&!grade)continue;
+   if(!fullName||!id||!grade)throw Error("Incomplete student data at Excel row "+(r+1)+".");
+   if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Invalid اساس ګڼه at Excel row "+(r+1)+".");
+   if(seen.has(id))throw Error("Duplicate اساس ګڼه in workbook: "+id);
+   seen.add(id);records.push({id,fullName,grade,section});
+  }
+  if(!records.length)throw Error("No student records found.");
+  if(!confirm("Import or update "+records.length+" student records? Existing student IDs will be updated."))return;
+  for(let i=0;i<records.length;i+=400){
+   const batch=writeBatch(db);
+   records.slice(i,i+400).forEach(x=>batch.set(doc(db,"studentRoster",x.id),{fullName:x.fullName,grade:x.grade,section:x.section,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid}));
+   await batch.commit();
+  }
+  $("#rosterSummary").textContent=records.length+" student records are now available for registration.";
+  setMsg($("#rosterMsg"),"Official student list imported successfully.","success");
+ }catch(e){setMsg($("#rosterMsg"),friendly(e),"error");}
+ finally{btn.disabled=false;}
+};
 
 $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
 
