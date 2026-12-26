@@ -268,10 +268,14 @@ async function loadStudent(user){
  const root=$("#studentResults");root.innerHTML="";
  if(!rows.length)root.textContent="No results have been published for your account yet.";
  Object.keys(grouped).sort().forEach(term=>{
-  const h=document.createElement("h3");h.textContent=term;root.append(h);
-  const t=document.createElement("table");t.innerHTML="<thead><tr><th>Subject</th><th>Marks</th><th>Remarks</th></tr></thead>";
+  const termRows=grouped[term],h=document.createElement("h3");h.textContent=term;root.append(h);
+  const total=termRows.reduce((sum,r)=>sum+Number(r.marks||0),0),average=total/termRows.length,failed=termRows.filter(r=>Number(r.marks)<40).length;
+  const summary=document.createElement("p");summary.className="notice";
+  summary.textContent="Subjects: "+termRows.length+" · Average: "+average.toFixed(2)+" / 100 · "+(failed?"Failed subjects: "+failed:"All subjects passed");
+  root.append(summary);
+  const t=document.createElement("table");t.innerHTML="<thead><tr><th>Subject</th><th>Marks / 100</th><th>Status</th></tr></thead>";
   const b=document.createElement("tbody");
-  grouped[term].forEach(r=>{const tr=document.createElement("tr");[r.subject,r.marks,r.remarks||""].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});b.append(tr);});
+  termRows.forEach(r=>{const tr=document.createElement("tr");[r.subject,r.marks,Number(r.marks)>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});b.append(tr);});
   t.append(b);root.append(t);
  });
  await loadStudentInformation();
