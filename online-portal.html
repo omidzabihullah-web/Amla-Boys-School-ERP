@@ -661,7 +661,7 @@ async function loadStudentWorkspace(user,profile){
     infoTable.append(infoBody);section.append(infoTable);
     const subjectTitle=document.createElement("h4");subjectTitle.textContent="Subject marks — as recorded in Excel";section.append(subjectTitle);
     const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
-    const splitGrade12=x.grade&&String(x.grade).includes("12")&&x.examType==="annual"&&(x.subjects||[]).some(mark=>"continuousMarks" in mark||"annualExamMarks" in mark);
+    const splitGrade12=x.splitMarks===true;
     (splitGrade12?["Subject","Coursework marks","Final exam marks"]:["Subject","Marks recorded in Excel"]).forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);table.append(thead);
     const body=document.createElement("tbody");
     (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");const values=splitGrade12?[mark.subject,mark.continuousMarks,mark.annualExamMarks]:[mark.subject,mark.marks];values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
@@ -856,7 +856,7 @@ function buildStudentExamRecord(matrix,group,term,examType){
   const hasAny=marks.length||Object.values(attendance).some(v=>String(v??"").trim()!=="")||String(officialResult??"").trim()!==""||String(remarks??"").trim()!=="";
   if(!hasAny)continue;
   records.push({
-   studentId:id,studentName:fullName,term,examType,grade:gradeText,
+   studentId:id,studentName:fullName,term,examType,grade:gradeText,splitMarks:group==="12"&&examType==="annual",
    studentInfo:{
     fullName,firstName,surname,
     fatherName:excelCell(row,fatherIndex),
@@ -925,7 +925,7 @@ $("#publishBtn").onclick=async()=>{
     const recordId=encodeURIComponent(r.studentId+"|"+r.examType+"|"+r.term);
     batch.set(doc(db,"results",recordId),{
      ownerUid:r.ownerUid,studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
-     grade:r.grade,term:r.term,examType:r.examType,subjects:r.subjects,
+     grade:r.grade,splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
      officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
     });
