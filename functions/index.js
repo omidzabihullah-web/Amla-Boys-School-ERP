@@ -49,8 +49,8 @@ exports.bulkCreateStudentAccounts=onCall({region:"us-central1",timeoutSeconds:54
     const email=studentId+"@students.amla.school";
     let userRecord;
     try{
-      userRecord=await auth.createUser({email,password:temporaryPassword(),displayName:name,disabled:false});
       const password=temporaryPassword();
+      userRecord=await auth.createUser({email,password,displayName:name,disabled:false});
       // Set a fresh temporary password whose value is returned exactly once to the admin.
       await auth.updateUser(userRecord.uid,{password});
       const batch=db.batch();
