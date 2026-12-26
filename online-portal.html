@@ -41,7 +41,34 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .sidebar-bottom{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 10px 4px;display:grid;gap:5px}
 .sidebar-bottom small{color:#9bb8dc;letter-spacing:1px;font-size:9px}.sidebar-bottom span{font-size:12px;color:#fff}
 .admin-content{min-width:0}
-@media(max-width:760px){.admin-layout{grid-template-columns:1fr;gap:14px}.admin-sidebar{position:static;min-height:0;border-radius:18px;padding:14px}.sidebar-brand{padding-bottom:12px}.sidebar-label,.sidebar-bottom{display:none}.admin-sidebar{display:block}.side-link{display:inline-flex;padding:10px 11px;margin:5px 3px 0 0;font-size:12px}.side-link span{font-size:16px}.admin-content{width:100%}}
+/* Keep the navigation as a true left rail, including on phones */
+.admin-layout{grid-template-columns:230px minmax(0,1fr);gap:18px;width:100%}
+.admin-sidebar{width:230px;min-width:0;min-height:calc(100vh - 130px);border-radius:20px 20px 20px 20px;padding:20px 13px}
+.admin-content{min-width:0;width:100%}
+.admin-top{background:linear-gradient(100deg,#1264ae,#247bc4);color:#fff;border-radius:15px;padding:18px 22px}
+.admin-top h2,.admin-top .muted{color:#fff}
+.admin-top .pill{background:#ffffff24;color:#fff}
+.admin-top button{background:#fff;color:#124d86}
+.admin-hero{margin-top:16px}
+@media(max-width:760px){
+ .admin-layout{grid-template-columns:116px minmax(0,1fr);gap:9px;align-items:stretch}
+ .admin-sidebar{position:static;width:116px;min-height:calc(100vh - 120px);padding:12px 7px;border-radius:15px;display:flex}
+ .sidebar-brand{display:block;text-align:center;padding:2px 0 12px}
+ .sidebar-logo{margin:0 auto 7px;width:36px;height:36px}
+ .sidebar-brand b{font-size:11px}.sidebar-brand small{font-size:9px}
+ .sidebar-label{display:block;font-size:8px;padding:15px 4px 7px;letter-spacing:.6px}
+ .side-link{display:flex;width:100%;padding:10px 5px;gap:5px;margin:3px 0;font-size:9px;line-height:1.2;white-space:normal;flex-direction:column;text-align:center}
+ .side-link span{font-size:17px;width:auto}
+ .sidebar-bottom{display:grid;padding:12px 3px 2px;text-align:center}
+ .sidebar-bottom small{font-size:7px}.sidebar-bottom span{font-size:8px}
+ .admin-top{padding:13px 10px;gap:8px}.admin-top h2{font-size:18px}
+ .admin-top .muted{font-size:10px}
+ .admin-content .admin-shortcuts{grid-template-columns:1fr}
+ .admin-content .admin-section{padding:12px}
+ .admin-content .admin-hero{padding:14px}
+ .admin-content .admin-hero h3{font-size:16px}
+ .admin-content .admin-hero p{font-size:11px}
+}
 
 /* Professional administrator dashboard */
 :root{--navy:#071f49;--accent:#1769e8;--surface:#fff;--soft:#edf3ff}
