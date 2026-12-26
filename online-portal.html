@@ -26,6 +26,23 @@ th{background:#f4f7fb;color:#51667f}.tablewrap{overflow:auto}
 hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
+
+/* Rounded left navigation dashboard */
+.admin-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+.admin-sidebar{background:linear-gradient(180deg,#073b7a 0%,#062653 100%);color:#fff;border-radius:22px;padding:22px 14px;min-height:calc(100vh - 170px);display:flex;flex-direction:column;box-shadow:0 14px 32px #0626532b;position:sticky;top:16px}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:3px 9px 25px;border-bottom:1px solid #ffffff24}
+.sidebar-logo{width:43px;height:43px;border-radius:13px;background:#fff;color:#0a4c96;display:grid;place-items:center;font-size:23px;font-weight:800}
+.sidebar-brand b{display:block;font-size:15px}.sidebar-brand small{display:block;color:#c5d8f2;margin-top:4px;font-size:11px}
+.sidebar-label{font-size:10px;letter-spacing:1.4px;color:#9bb8dc;font-weight:700;padding:24px 11px 10px}
+.side-link{display:flex;align-items:center;gap:13px;color:#e7f0ff;text-decoration:none;padding:13px 12px;border-radius:12px;font-size:13px;font-weight:600;margin:3px 0;transition:background .15s}
+.side-link span{width:22px;text-align:center;font-size:19px;color:#c8ddfb}
+.side-link:hover,.side-link.active{background:#1769b2;color:#fff;box-shadow:0 5px 14px #001b3b35}
+.side-link.active span{color:#fff}
+.sidebar-bottom{margin-top:auto;border-top:1px solid #ffffff24;padding:18px 10px 4px;display:grid;gap:5px}
+.sidebar-bottom small{color:#9bb8dc;letter-spacing:1px;font-size:9px}.sidebar-bottom span{font-size:12px;color:#fff}
+.admin-content{min-width:0}
+@media(max-width:760px){.admin-layout{grid-template-columns:1fr;gap:14px}.admin-sidebar{position:static;min-height:0;border-radius:18px;padding:14px}.sidebar-brand{padding-bottom:12px}.sidebar-label,.sidebar-bottom{display:none}.admin-sidebar{display:block}.side-link{display:inline-flex;padding:10px 11px;margin:5px 3px 0 0;font-size:12px}.side-link span{font-size:16px}.admin-content{width:100%}}
+
 /* Professional administrator dashboard */
 :root{--navy:#071f49;--accent:#1769e8;--surface:#fff;--soft:#edf3ff}
 body{background:linear-gradient(135deg,#f4f7ff,#edf2fb);font-family:Inter,Arial,sans-serif}
@@ -70,7 +87,19 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 </section>
 
 <section id="adminPanel" class="panel hidden">
-<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
+<div class="admin-layout">
+<aside class="admin-sidebar">
+ <div class="sidebar-brand"><span class="sidebar-logo">A</span><div><b>Amla Boys</b><small>School ERP</small></div></div>
+ <div class="sidebar-label">MAIN MENU</div>
+ <a class="side-link active" href="#dashboardHome"><span>⌂</span> Dashboard</a>
+ <a class="side-link" href="#resultsSection"><span>▤</span> Examination Results</a>
+ <a class="side-link" href="#announcementSection"><span>♢</span> Announcements</a>
+ <a class="side-link" href="#schoolInfoSection"><span>▣</span> School Information</a>
+ <a class="side-link" href="#manageInfoSection"><span>▦</span> Published Records</a>
+ <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
+</aside>
+<div class="admin-content">
+<div class="admin-top" id="dashboardHome"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
 <div class="admin-hero"><h3>Welcome, Administrator</h3><p>Manage examination results, publish school announcements and share important school information from one place.</p></div>
 <div class="admin-shortcuts">
  <a class="shortcut" href="#resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
@@ -109,6 +138,7 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
 </section>
+</div></div>
 <dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
  <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
  <div id="publishedPreviewBody" class="tablewrap"></div>
