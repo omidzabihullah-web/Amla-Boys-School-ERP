@@ -25,7 +25,14 @@ Project ID: `amla-biys-school-erp`.
 
 ## Student account creation
 
-The project does not deploy Firebase Cloud Functions or require a paid Firebase plan for its current features. Student accounts must be provisioned through a free, secure workflow; do not enable billing or deploy paid server functions for this project.
+- An administrator signs in and opens **Students** in the sidebar.
+- Upload the official Excel roster. Required column headings: student name (Name / Full Name / نوم), اساس ګڼه, and grade (Grade / Class / ټولګی). Section is optional.
+- Students register from the sign-in screen using their full name, اساس ګڼه, and a password they choose (minimum 8 characters).
+- The app checks the name and ID against the official roster and creates a student account. Student sign-in uses اساس ګڼه and the chosen password.
+- The roster is not a secret. Exact-ID lookup is available for registration; listing and changing the roster are administrator-only.
+- Registration uses Firebase Authentication and Firestore client transactions/rules. It does not deploy Cloud Functions or require Firebase Blaze billing.
+
+After updating the app, deploy the updated `firestore.rules` from this branch in Firebase Console → Firestore Database → Rules. The registration flow will not work with the old rules.
 
 ## Build
 GitHub Actions → **Build Amla Boys School ERP APK** → latest successful run → download artifact **Amla-Boys-School-ERP-APK**. The app requires internet and the Firebase setup above.
