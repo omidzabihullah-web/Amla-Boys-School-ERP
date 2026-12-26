@@ -1,10 +1,11 @@
-
 name: Build Amla Boys School ERP APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - feature/excel-results-importer
 
 permissions:
   contents: read
@@ -12,53 +13,40 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Prepare ERP web app
+      - name: Prepare Firebase portal for Android
         run: |
           mkdir -p www
-
-          if [ -f index.html ]; then
-            cp index.html www/
-            [ ! -f manifest.webmanifest ] || cp manifest.webmanifest www/
-            [ ! -f sw.js ] || cp sw.js www/
-
-          elif [ -f Amla_Boys_School_ERP_Source.zip ]; then
-            unzip -q Amla_Boys_School_ERP_Source.zip
-            cp amla_erp/index.html www/
-            [ ! -f amla_erp/manifest.webmanifest ] || cp amla_erp/manifest.webmanifest www/
-            [ ! -f amla_erp/sw.js ] || cp amla_erp/sw.js www/
-
-          else
-            echo "ERROR: No index.html or source ZIP found."
+          if [ ! -f online-portal.html ]; then
+            echo "ERROR: online-portal.html is missing."
             exit 1
           fi
-
-      - name: Add offline Excel library
+          cp online-portal.html www/index.html
+      - name: Check portal JavaScript syntax
         run: |
-          curl -fL \
-            https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js \
-            -o www/xlsx.full.min.js
-
-          test -s www/xlsx.full.min.js
-
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("www/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if not scripts:
+              raise SystemExit("No module script found in online-portal.html")
+          Path("/tmp/amla-portal-check.mjs").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/amla-portal-check.mjs
       - name: Create Capacitor project files
         run: |
           cat > package.json <<'JSON'
@@ -75,7 +63,6 @@ jobs:
             }
           }
           JSON
-
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "af.amla.boysschool.erp",
@@ -84,22 +71,17 @@ jobs:
             "bundledWebRuntime": false
           }
           JSON
-
       - name: Install dependencies
         run: npm install
-
       - name: Create Android project
         run: npx cap add android
-
       - name: Sync web app into Android
         run: npx cap sync android
-
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
