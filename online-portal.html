@@ -41,6 +41,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .sidebar-bottom{margin-top:auto;border-top:1px solid #ffffff24;padding:11px 7px 2px;display:grid;gap:3px}
 .sidebar-bottom small{color:#9bb8dc;letter-spacing:.7px;font-size:8px}.sidebar-bottom span{font-size:10px;color:#fff}
 .admin-content{min-width:0;width:100%}
+ .admin-section .notice{margin:12px 0}.admin-section .notice .row{align-items:center;gap:12px;padding:5px 0}.admin-section .notice .row strong{overflow-wrap:anywhere;text-align:right}.admin-section .notice ul{margin:9px 0 0;padding-left:20px;line-height:1.8}.danger{background:#b83232!important;color:#fff!important;border:1px solid #a52626!important}.danger:hover{background:#922525!important}
 .admin-home{min-height:calc(100vh - 112px);display:flex;flex-direction:column;gap:12px}
 .admin-top{background:linear-gradient(100deg,#1264ae,#247bc4);color:#fff;border-radius:13px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .admin-top h2{font-size:22px;color:#fff;margin:0 0 4px}
@@ -182,7 +183,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 </aside>
 <div class="admin-content">
 <div class="admin-home" id="dashboardHome">
-<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
+<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div></div>
 <div class="admin-hero"><h3>Welcome, Administrator</h3><p>Manage examination results, publish school announcements and share important school information from one place.</p></div>
 <div class="admin-shortcuts">
  <a class="shortcut" href="#resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
@@ -255,7 +256,30 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
-<section class="admin-section module-placeholder hidden" id="settingsView"><h2>Settings</h2><p>School settings are not yet implemented.</p></section>
+<section class="admin-section hidden" id="settingsView">
+ <div class="row"><div><h2>Settings</h2><p class="muted">Manage your administrator session and review portal information.</p></div><span class="pill">Administrator controls</span></div>
+ <div class="notice">
+  <h3 style="margin-top:0">Account information</h3>
+  <div class="row"><span class="muted">Signed-in account</span><strong id="settingsAccountEmail">Loading…</strong></div>
+  <div class="row"><span class="muted">Account role</span><strong>Administrator</strong></div>
+  <div class="row"><span class="muted">Session status</span><strong id="settingsSessionStatus">Active</strong></div>
+ </div>
+ <div class="notice">
+  <h3 style="margin-top:0">Security and privacy</h3>
+  <ul><li>Never share your administrator password with anyone.</li><li>Use a strong password that is not used on other websites.</li><li>Always sign out after using a shared phone or computer.</li><li>Only publish verified school information and examination results.</li></ul>
+ </div>
+ <div class="notice">
+  <h3 style="margin-top:0">Portal information</h3>
+  <div class="row"><span class="muted">Application</span><strong>Amla Boys School Online Portal</strong></div>
+  <div class="row"><span class="muted">Developer</span><strong>Zabihullah Omid</strong></div>
+  <div class="row"><span class="muted">Marks scale</span><strong>100 · Pass mark 40</strong></div>
+ </div>
+ <div class="notice" style="border:1px solid #f0c7c7;background:#fff8f8">
+  <h3 style="margin-top:0;color:#9b3030">Sign out</h3>
+  <p class="muted">End your administrator session on this device. You will need to sign in again to access the admin panel.</p>
+  <button type="button" class="danger" id="logoutAdmin">Sign out of administrator account</button>
+ </div>
+</section>
 <section class="admin-section hidden" id="aboutView">
  <div class="row"><div><h2>About this portal</h2><p class="muted">A digital service for Amla Boys School.</p></div><span class="pill">Online Portal</span></div>
  <div class="admin-hero"><h3>Amla Boys School Online Portal</h3><p>Connecting students and school administration through a simple, secure online platform for academic results and important school information.</p></div>
@@ -379,6 +403,11 @@ function parseCSV(text){
  });
 }
 function show(role){
+  if(role==="admin"){
+   const user=auth.currentUser;
+   $("#settingsAccountEmail").textContent=user?.email||"Administrator account";
+   $("#settingsSessionStatus").textContent=user?"Active":"Not signed in";
+  }
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
  $("#studentPanel").classList.toggle("hidden",role!=="student");
