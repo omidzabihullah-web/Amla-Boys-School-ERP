@@ -287,12 +287,27 @@ $("#loginBtn").onclick=async()=>{
 };
 onAuthStateChanged(auth,async user=>{
  if(!user){show(null);return;}
+ let stage="reading your school account profile";
  try{
-  const s=await getDoc(doc(db,"users",user.uid));if(!s.exists())throw Error("This account is not registered in the school portal.");
-  const d=s.data();if(d.approved!==true||d.active!==true)throw Error("This account is not approved or active. Contact the school administrator.");
-  if(d.role==="admin"){show("admin");await loadAdminPublishedInformation();}else if(d.role==="student"){show("student");await loadStudent(user);}else throw Error("This account has no portal role.");
+  const s=await getDoc(doc(db,"users",user.uid));
+  if(!s.exists())throw Error("This account is not registered in the school portal.");
+  const d=s.data();
+  if(d.approved!==true||d.active!==true)throw Error("This account is not approved or active. Contact the school administrator.");
+  if(d.role==="admin"){
+   show("admin");stage="loading the administrator's published school information";
+   await loadAdminPublishedInformation();
+  }else if(d.role==="student"){
+   show("student");stage="loading your student profile and published results";
+   await loadStudent(user);
+  }else throw Error("This account has no portal role.");
+  stage="loading published school announcements";
   await loadAnnouncements();
- }catch(e){console.error(e);setMsg($("#loginMsg"),friendly(e),"error");await signOut(auth);}
+ }catch(e){
+  console.error("Portal startup failed at: "+stage,e);
+  const code=e?.code||"unknown";
+  setMsg($("#loginMsg"),"Sign-in succeeded, but the portal could not finish "+stage+". Firebase error: "+code+". "+friendly(e),"error");
+  await signOut(auth);
+ }
 });
 async function logout(){await signOut(auth);$("#password").value="";hide($("#loginMsg"));}
 $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
