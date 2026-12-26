@@ -46,12 +46,12 @@ jobs:
           import re
           from pathlib import Path
           html = Path("www/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          scripts = re.findall(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, re.S)
           if not scripts:
-              raise SystemExit("No module script found in online-portal.html")
-          Path("/tmp/amla-portal-check.mjs").write_text("\n".join(scripts), encoding="utf-8")
+              raise SystemExit("No inline application script found in index.html")
+          Path("/tmp/amla-erp-check.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
-          node --check /tmp/amla-portal-check.mjs
+          node --check /tmp/amla-erp-check.js
 
       - name: Create Capacitor project files
         run: |
