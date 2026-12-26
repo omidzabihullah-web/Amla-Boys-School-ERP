@@ -177,6 +177,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  <a class="side-link" href="#" data-view="libraryView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5zM4 5h16M8 7v13"/></svg></span> Library</a>
  <a class="side-link" href="#" data-view="reportsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9v-7"/></svg></span> Reports</a>
  <a class="side-link" href="#" data-view="settingsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.7-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 2z"/></svg></span> Settings</a>
+  <a class="side-link" href="#" data-view="aboutView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span> About</a>
  <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
 </aside>
 <div class="admin-content">
@@ -255,6 +256,14 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="settingsView"><h2>Settings</h2><p>School settings are not yet implemented.</p></section>
+<section class="admin-section hidden" id="aboutView">
+ <div class="row"><div><h2>About this portal</h2><p class="muted">A digital service for Amla Boys School.</p></div><span class="pill">Online Portal</span></div>
+ <div class="admin-hero"><h3>Amla Boys School Online Portal</h3><p>Connecting students and school administration through a simple, secure online platform for academic results and important school information.</p></div>
+ <div class="notice"><b>What this portal provides</b><ul><li>Student account registration and secure sign-in.</li><li>Access to published examination results and academic records.</li><li>School announcements, notices and shared information.</li><li>Administrative tools for publishing results and school updates.</li></ul></div>
+ <div class="notice"><b>Academic grading</b><p>Examination marks are recorded out of 100. The passing mark is 40 out of 100.</p></div>
+ <div class="notice"><b>Developed by</b><h3 style="margin:6px 0 2px">Zabihullah Omid</h3><p class="muted">Developer of Amla Boys School Online Portal APK.</p></div>
+ <p class="muted">This portal is intended for official school information and student academic records. Please keep your account password private and sign out when using a shared device.</p>
+</section>
 </div></div>
 <dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
  <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
@@ -270,7 +279,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 </section>
 <section id="announcementsPanel" class="panel hidden"><h2>School announcements</h2><div id="announcements"></div></section>
 </main>
-<footer>Amla Boys School ERP · Online publication portal</footer>
+<footer>Amla Boys School Online Portal · APK created by <strong>Zabihullah Omid</strong></footer>
 
 
 <script>
@@ -322,7 +331,7 @@ const firebaseConfig={
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
 function showAdminView(viewId){
- const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView"];
+ const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
