@@ -118,11 +118,19 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 <aside class="admin-sidebar">
  <div class="sidebar-brand"><span class="sidebar-logo">A</span><div><b>Amla Boys</b><small>School ERP</small></div></div>
  <div class="sidebar-label">MAIN MENU</div>
- <a class="side-link active" href="#dashboardHome"><span>⌂</span> Dashboard</a>
- <a class="side-link" href="#resultsSection"><span>▤</span> Examination Results</a>
- <a class="side-link" href="#announcementSection"><span>♢</span> Announcements</a>
- <a class="side-link" href="#schoolInfoSection"><span>▣</span> School Information</a>
- <a class="side-link" href="#manageInfoSection"><span>▦</span> Published Records</a>
+ <a class="side-link active" href="#" data-view="dashboardHome"><span>⌂</span> Dashboard</a>
+ <a class="side-link" href="#" data-view="studentsView"><span>♟</span> Students</a>
+ <a class="side-link" href="#" data-view="teachersView"><span>♙</span> Teachers</a>
+ <a class="side-link" href="#" data-view="attendanceView"><span>✓</span> Attendance</a>
+ <a class="side-link" href="#" data-view="feesView"><span>◉</span> Fees</a>
+ <a class="side-link" href="#" data-view="resultsSection"><span>▤</span> Examination</a>
+ <a class="side-link" href="#" data-view="announcementSection"><span>♢</span> Announcements</a>
+ <a class="side-link" href="#" data-view="schoolInfoSection"><span>▣</span> School Information</a>
+ <a class="side-link" href="#" data-view="manageInfoSection"><span>▦</span> Published Records</a>
+ <a class="side-link" href="#" data-view="timetableView"><span>▦</span> Timetable</a>
+ <a class="side-link" href="#" data-view="libraryView"><span>▤</span> Library</a>
+ <a class="side-link" href="#" data-view="reportsView"><span>▥</span> Reports</a>
+ <a class="side-link" href="#" data-view="settingsView"><span>⚙</span> Settings</a>
  <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
 </aside>
 <div class="admin-content">
@@ -165,6 +173,14 @@ main{max-width:1320px;margin:24px auto;padding:0 18px}
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
 </section>
+<section class="admin-section module-placeholder hidden" id="studentsView"><h2>Students</h2><p>Student records and enrollment management are not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="feesView"><h2>Fees</h2><p>Fee collection and payment records are not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="settingsView"><h2>Settings</h2><p>School settings are not yet implemented.</p></section>
 </div></div>
 <dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
  <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
@@ -199,6 +215,17 @@ const firebaseConfig={
  measurementId:"G-7RC6FW1DXR"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+function showAdminView(viewId){
+ const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","feesView","timetableView","libraryView","reportsView","settingsView"];
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
+ document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
+}
+document.addEventListener("click",e=>{
+ const link=e.target.closest(".admin-sidebar .side-link[data-view]");
+ if(!link)return;
+ e.preventDefault();
+ showAdminView(link.dataset.view);
+});
 let previewRows=[],excelWorkbook=null,excelRows=null,excelHeaders=null;
 
 const setMsg=(el,msg,kind="notice")=>{el.className="notice "+kind;el.textContent=msg;el.classList.remove("hidden");};
