@@ -790,98 +790,159 @@ $("#changeStudentPassword").onclick=async()=>{
 };
 
 
+
 function excelCell(row,index){return row&&row[index]!==undefined?row[index]:"";}
 function excelText(value){return value===null||value===undefined?"":String(value).trim();}
 function excelColumn(index){let n=index+1,out="";while(n){let r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}return out;}
 const importerProfiles={
- "1-6":{name:"Grades 1–6",id:7,first:10,last:29,annualFirst:36,attendanceFirst:30,annualAttendanceFirst:56,remarks:62,midResult:63,annualResult:64,grade:1},
- "7-9":{name:"Grades 7–9",id:7,first:10,last:29,annualFirst:36,attendanceFirst:30,annualAttendanceFirst:56,remarks:62,midResult:63,annualResult:64,grade:1},
- "10-11":{name:"Grades 10–11",id:11,first:21,last:40,annualFirst:47,attendanceFirst:41,annualAttendanceFirst:67,remarks:73,midResult:74,annualResult:75,grade:1},
- "12":{name:"Grade 12",id:11,first:21,last:40,annualFirst:47,attendanceFirst:41,annualAttendanceFirst:67,remarks:129,midResult:130,annualResult:131,grade:1}
+ "1-6":{name:"Grades 1–6",listId:7},
+ "7-9":{name:"Grades 7–9",listId:7},
+ "10-11":{name:"Grades 10–11",listId:11},
+ "12":{name:"Grade 12",listId:11}
 };
-function readAttendance(row,start){
- return {
-  schoolDays:excelCell(row,start),
-  present:excelCell(row,start+1),
-  absent:excelCell(row,start+2),
-  sick:excelCell(row,start+3),
-  leave:excelCell(row,start+4)
- };
+function normalSheetName(value){return String(value||"").replace(/\s+/g,"").replace(/[ي]/g,"ی").replace(/[ك]/g,"ک");}
+function findResultsSheet(workbook){
+ const names=workbook.SheetNames||[];
+ const found=names.find(n=>["دنتایجوجدول","دنتایجوجدول","دنتایجوجدول"].includes(normalSheetName(n))||normalSheetName(n).includes("نتایجو")&&normalSheetName(n).includes("جدول"));
+ if(!found)throw Error('The workbook does not contain the required "د نتایجو جدول" results worksheet. Available sheets: '+names.join(", "));
+ return found;
 }
-function buildStudentExamRecord(matrix,group,term,examType){
- const p=importerProfiles[group],header=matrix[1]||[];
- const nameIndex=4,surnameIndex=(group==="10-11"||group==="12")?5:-1;
- const fatherIndex=(group==="10-11"||group==="12")?6:5;
- const grandfatherIndex=(group==="10-11"||group==="12")?7:6;
- const gradeText=excelText(excelCell(matrix[3]||[],1));
- const subjectStart=examType==="annual"?p.annualFirst:p.first;
- const attendanceStart=examType==="annual"?p.annualAttendanceFirst:p.attendanceFirst;
- const resultIndex=examType==="annual"?p.annualResult:p.midResult;
- const subjects=[];
- for(let c=p.first;c<=p.last;c++){
-  const heading=excelText(header[c]);
-  if(!heading)continue;
-  const count=subjects.filter(x=>x.name===heading).length;
-  subjects.push({name:count?heading+" ("+(count+1)+")":heading,col:c});
+function listStudentIds(matrix,idColumn){
+ const ids=new Set();
+ for(let r=0;r<matrix.length;r++){
+  const id=normalizedStudentId(excelCell(matrix[r],idColumn));
+  if(id&&/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))ids.add(id);
  }
- if(!subjects.length)throw Error("No subject headings were found in the expected subject columns for "+p.name+".");
- const records=[],seen=new Set();
- for(let r=3;r<matrix.length;r++){
+ return ids;
+}
+function findLabelRow(matrix,needles,limitColumn){
+ for(let r=0;r<matrix.length;r++){
+  for(let c=0;c<Math.min(limitColumn,matrix[r]?.length||0);c++){
+   const label=excelText(matrix[r][c]).replace(/\s+/g,"");
+   if(label&&needles.some(n=>label.includes(n)))return {row:r,column:c,label};
+  }
+ }
+ return null;
+}
+function findExamHeader(matrix,firstStudentColumn){
+ for(let r=0;r<matrix.length;r++){
   const row=matrix[r]||[];
-  const id=normalizedStudentId(excelCell(row,p.id));
-  const firstName=excelText(excelCell(row,nameIndex));
-  const surname=surnameIndex>=0?excelText(excelCell(row,surnameIndex)):"";
-  const fullName=[firstName,surname].filter(Boolean).join(" ").trim();
-  if(!id&&!fullName)continue;
-  if(!id||!fullName)throw Error("Missing student ID or name on Excel row "+(r+1)+".");
-  if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Invalid student ID on Excel row "+(r+1)+": "+id);
-  if(seen.has(id))throw Error("Duplicate student ID in the student list: "+id);
-  seen.add(id);
-  const marks=[];
-  for(const subject of subjects){
-   const value=excelCell(row,subject.col);
-   if(group==="12"&&examType==="annual"){
-    const coursework=excelCell(row,subject.col);
-    const finalExam=excelCell(row,subject.col+(p.annualFirst-p.first));
-    if(String(coursework??"").trim()===""&&String(finalExam??"").trim()==="")continue;
-    marks.push({subject:subject.name,continuousMarks:coursework,annualExamMarks:finalExam});
-   }else{
-    if(value===null||value===undefined||String(value).trim()==="")continue;
-    marks.push({subject:subject.name,marks:value});
+  const a=excelText(row[firstStudentColumn]).replace(/\s+/g,"");
+  const b=excelText(row[firstStudentColumn+1]).replace(/\s+/g,"");
+  const c=excelText(row[firstStudentColumn+2]).replace(/\s+/g,"");
+  if((a.includes("څلورنیم")||a.includes("چهارنیم")||a.toLowerCase().includes("midterm"))&&
+     (b.includes("کلنۍ")||b.includes("کلني")||b.toLowerCase().includes("annual"))&&
+     (c.includes("وروستۍپایله")||c.includes("پایله")||c.toLowerCase().includes("final")))return r;
+ }
+ return -1;
+}
+function findStudentColumns(idRow,listIds){
+ const starts=[];
+ (idRow||[]).forEach((value,index)=>{
+  const id=normalizedStudentId(value);
+  if(id&&listIds.has(id))starts.push({column:index,id});
+ });
+ return starts;
+}
+function getLabelValue(matrix,needles,studentColumn,limitColumn){
+ for(let r=0;r<matrix.length;r++){
+  for(let c=0;c<Math.min(limitColumn,matrix[r]?.length||0);c++){
+   const label=excelText(matrix[r][c]).replace(/\s+/g,"");
+   if(label&&needles.some(n=>label.includes(n))){
+    const value=excelCell(matrix[r],studentColumn);
+    if(excelText(value)!=="")return value;
    }
   }
-  const attendance=readAttendance(row,attendanceStart);
-  const officialResult=excelCell(row,resultIndex);
-  const remarks=excelCell(row,p.remarks);
-  const hasAny=marks.length||Object.values(attendance).some(v=>String(v??"").trim()!=="")||String(officialResult??"").trim()!==""||String(remarks??"").trim()!=="";
-  if(!hasAny)continue;
+ }
+ return "";
+}
+function readStudentAttendance(matrix,studentColumn,limitColumn){
+ const result={schoolDays:"",present:"",absent:"",sick:"",leave:""};
+ const terms=[
+  ["schoolDays",["ښوونیزکالورځې","دښوونځيورځې","ټولېورځې","schooldays"]],
+  ["present",["حاضر","حاضري","present"]],
+  ["absent",["غیرحاضر","غایب","absent"]],
+  ["sick",["ناروغ","sick"]],
+  ["leave",["رخصت","معذرت","leave"]]
+ ];
+ for(let r=0;r<matrix.length;r++){
+  const row=matrix[r]||[];
+  const labels=row.slice(0,Math.min(limitColumn,row.length)).map(v=>excelText(v).replace(/\s+/g,""));
+  for(const [key,needles] of terms){
+   if(result[key]!==""||!labels.some(label=>label&&needles.some(n=>label.includes(n))))continue;
+   result[key]=excelCell(row,studentColumn);
+  }
+ }
+ return result;
+}
+function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
+ const profile=importerProfiles[group];
+ const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
+ if(!idLabel)throw Error('Could not find the "د اساس ګڼه" field in the results worksheet.');
+ const idRow=resultMatrix[idLabel.row]||[];
+ const allowedIds=listStudentIds(listMatrix,profile.listId);
+ if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
+ const students=findStudentColumns(idRow,allowedIds);
+ if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
+ const headerRow=findExamHeader(resultMatrix,students[0].column);
+ if(headerRow<0)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
+ const labelColumn=idLabel.column>0?idLabel.column-1:0;
+ const nameNeedles=["نوم","name"];
+ const fatherNeedles=["دپلارنوم","پلارنوم","father"];
+ const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
+ const gradeValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){for(let c=0;c<students[0].column;c++){const v=excelText(resultMatrix[r]?.[c]);if(v.includes("ټولګی")||v.toLowerCase()==="grade"){const next=excelText(resultMatrix[r]?.[c+1]);if(next)return next;}}}return "";})();
+ const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
+ const records=[],seen=new Set();
+ for(const student of students){
+  const id=student.id;
+  if(seen.has(id))throw Error("Duplicate student ID in the results worksheet: "+id);
+  seen.add(id);
+  const col=student.column;
+  const fullName=excelText(getLabelValue(resultMatrix,nameNeedles,col,col));
+  if(!fullName)throw Error("Student name is missing in the results worksheet for ID "+id+".");
+  const fatherName=getLabelValue(resultMatrix,fatherNeedles,col,col);
+  const grandfatherName=getLabelValue(resultMatrix,grandfatherNeedles,col,col);
+  const subjects=[];
+  for(let r=headerRow+1;r<resultMatrix.length;r++){
+   const row=resultMatrix[r]||[];
+   let subject="";
+   for(let c=0;c<=labelColumn;c++){const v=excelText(row[c]);if(v){subject=v;break;}}
+   if(!subject)continue;
+   const lower=subject.replace(/\s+/g,"");
+   if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت"].some(x=>lower===x))continue;
+   const midterm=excelCell(row,col),annual=excelCell(row,col+1),official=excelCell(row,col+2);
+   if([midterm,annual,official].every(v=>excelText(v)===""))continue;
+   subjects.push({subject,marks:examType==="annual"?annual:midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
+  }
+  const attendance=readStudentAttendance(resultMatrix,col,labelColumn);
+  const officialResult=subjects.map(x=>x.officialResult).filter(v=>excelText(v)!=="").join(" · ");
+  const selectedMarks=subjects.filter(x=>excelText(x.marks)!=="");
+  const hasAttendance=Object.values(attendance).some(v=>excelText(v)!=="");
+  if(!selectedMarks.length&&!hasAttendance&&!officialResult)continue;
+  const info={
+   fullName,firstName:fullName,surname:"",
+   fatherName,grandfatherName,grade:gradeValue,
+   schoolYear:yearValue,nationalId:getLabelValue(resultMatrix,["دپېژندپاڼېګڼه","پېژندپاڼېګڼه","nationalid"],col,col),
+   address:getLabelValue(resultMatrix,["اصلياستوګنځای","اصلياستوګنځی","address"],col,col)
+  };
   records.push({
-   studentId:id,studentName:fullName,term,examType,grade:gradeText,splitMarks:group==="12"&&examType==="annual",
-   studentInfo:{
-    fullName,firstName,surname,
-    fatherName:excelCell(row,fatherIndex),
-    grandfatherName:excelCell(row,grandfatherIndex),
-    grade:gradeText,
-    schoolYear:excelCell(matrix[5]||[],1),
-    schoolYearHijri:excelCell(matrix[6]||[],1),
-    nationalId:excelCell(row,(group==="10-11"||group==="12")?12:8),
-    address:group==="12"?excelCell(row,13):""
-   },
-   subjects:marks,officialResult,attendance,remarks
+   studentId:id,studentName:fullName,term,examType,grade:gradeValue,splitMarks:false,
+   studentInfo:info,subjects:selectedMarks.map(x=>({subject:x.subject,marks:x.marks,officialResult:x.officialResult})),
+   officialResult,attendance,remarks:""
   });
  }
- if(!records.length)throw Error("No student result, attendance or official result data was found in the selected workbook.");
+ if(!records.length)throw Error("No examination marks or attendance values were found in the results worksheet. Check that Excel formulas have calculated values saved in the file.");
  if(records.length>10000)throw Error("More than 10,000 student records were found. Split the workbook into smaller class files.");
  return records;
 }
 function renderResultPreview(records){
  const table=document.createElement("table"),thead=document.createElement("thead"),head=document.createElement("tr");
- ["Student","Student ID","Grade","Examination","Academic year","Subjects with marks","Official result","Attendance"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});
+ ["Student","Student ID","Grade","Examination","Academic year","Subjects with marks","Official subject results","Attendance"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});
  thead.append(head);table.append(thead);
  const body=document.createElement("tbody");
  records.slice(0,100).forEach(x=>{
   const tr=document.createElement("tr");
-  const values=[x.studentName,x.studentId,x.grade,x.examType==="midterm"?"Midterm — چهارنيمه ازموينه":"Annual — کلنۍ ازموينه",x.term,x.subjects.length,String(x.officialResult??""),Object.entries(x.attendance).map(([k,v])=>k+": "+(v??"")).join(" · ")];
+  const values=[x.studentName,x.studentId,x.grade,x.examType==="midterm"?"Midterm — چهارنيمه ازموينه":"Annual — کلنۍ ازموينه",x.term,x.subjects.length,x.subjects.filter(s=>excelText(s.officialResult)!=="").length,Object.entries(x.attendance).map(([k,v])=>k+": "+(v??"")).join(" · ")];
   values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"—");tr.append(td);});body.append(tr);
  });
  table.append(body);$("#preview").replaceChildren(table);
@@ -892,25 +953,21 @@ $("#previewBtn").onclick=async()=>{
   if(!f||!term)throw Error("Choose the Excel workbook and enter the academic year.");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true,cellNF:false,cellText:false});
-  const sheetName=wb.SheetNames.find(n=>n.trim()==="لیست");
-  if(!sheetName)throw Error('The workbook does not contain the expected "لیست" student-list worksheet. Available sheets: '+wb.SheetNames.join(", "));
-  const sheet=wb.Sheets[sheetName];
-  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:true});
-  if(matrix.length<4)throw Error("The student-list worksheet has no student rows.");
+  const resultSheetName=findResultsSheet(wb);
+  const listSheetName=wb.SheetNames.find(n=>normalSheetName(n)==="لیست");
+  if(!listSheetName)throw Error('The workbook does not contain the required "لیست" sheet for student ID matching.');
+  const resultMatrix=XLSX.utils.sheet_to_json(wb.Sheets[resultSheetName],{header:1,defval:"",raw:true});
+  const listMatrix=XLSX.utils.sheet_to_json(wb.Sheets[listSheetName],{header:1,defval:"",raw:true});
   const profile=importerProfiles[group];
-  const header=matrix[1]||[];
-  const idHeading=excelText(header[profile.id]);
-  if(!idHeading.includes("اساس"))throw Error("The selected workbook does not match the "+profile.name+" template. Expected the student ID heading in column "+excelColumn(profile.id)+".");
-  const records=buildStudentExamRecord(matrix,group,term,examType);
+  const records=buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType);
   previewRows=records;renderResultPreview(records);$("#publishBtn").disabled=false;
-  setMsg($("#adminMsg"),"Validated "+records.length+" student records from the "+profile.name+" template. The preview shows up to 100 students. Subject marks, official result and attendance are read from the selected Excel examination columns; the portal does not calculate them.","success");
+  setMsg($("#adminMsg"),"Validated "+records.length+" student records from the "+profile.name+" results worksheet. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. The portal does not calculate marks or pass/fail.", "success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;$("#preview").replaceChildren();setMsg($("#adminMsg"),friendly(e),"error");}
 };
 $("#publishBtn").onclick=async()=>{
  if(!previewRows.length)return;
  if(!confirm("Publish "+previewRows.length+" student examination records?"))return;
- const btn=$("#publishBtn");btn.disabled=true;
- let committed=0;
+ const btn=$("#publishBtn");btn.disabled=true;let committed=0;
  try{
   const resolved=[];
   for(const r of previewRows){
