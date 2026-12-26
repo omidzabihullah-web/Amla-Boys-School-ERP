@@ -117,6 +117,23 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 @media(max-width:600px){.login-shell{margin:18px auto;padding:0 12px}.login-brand{padding:8px 8px 17px}.login-emblem{width:56px;height:56px;border-radius:17px;font-size:27px}.login-brand h2{font-size:22px}.login-card{padding:17px;border-radius:16px}}
 
 
+/* Students directory and student detail popup */
+.student-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}
+.student-directory button.student-card{text-align:left;background:var(--panel,#fff);color:var(--ink,#18324d);border:1px solid var(--line,#dce5ee);border-radius:12px;padding:14px;box-shadow:0 2px 8px #17324d0a}
+.student-card strong{display:block;font-size:16px;margin-bottom:5px}
+.student-card span{display:block;color:var(--muted,#62768e);font-size:13px;margin-top:3px}
+.student-details-dialog{width:min(760px,calc(100% - 24px));max-height:85vh;overflow:auto;border:0;border-radius:16px;padding:22px;background:var(--panel,#fff);color:var(--ink,#18324d);box-shadow:0 18px 60px #0005}
+.student-details-dialog::backdrop{background:#07152599}
+.student-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line,#dce5ee);padding-bottom:12px;margin-bottom:14px}
+.student-dialog-head h2{margin:0}
+.student-dialog-head p{margin:5px 0 0}
+.student-details-dialog table{width:100%;border-collapse:collapse;margin:10px 0 18px}
+.student-details-dialog th,.student-details-dialog td{padding:8px;border:1px solid var(--line,#dce5ee);text-align:left;overflow-wrap:anywhere}
+.student-details-dialog h3{margin:18px 0 8px}
+body.dark .student-directory button.student-card{background:#182333;color:#e5edf7;border-color:#2b3a4e}
+body.dark .student-details-dialog{background:#182333;color:#e5edf7}
+@media(max-width:520px){.student-details-dialog{padding:15px}.student-directory{grid-template-columns:1fr}}
+
 /* Functional dark theme */
 body.dark{--bg:#101722;--ink:#e5edf7;--muted:#a8b6c8;--line:#2c3a4d;background:var(--bg);color:var(--ink);color-scheme:dark}
 body.dark header,body.dark .panel,body.dark .login-card,body.dark .admin-section,body.dark .shortcut,body.dark dialog{background:#182333!important;color:#e5edf7;border-color:#2b3a4e!important}
@@ -263,12 +280,18 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
 </section>
 <section class="admin-section hidden" id="studentsView">
-<h2>Student accounts and official roster</h2>
-<p class="muted">Upload an Excel workbook containing the official student list. Required headings: student name, اساس ګڼه, grade and section. Students can register only when their name and اساس ګڼه match this list.</p>
+<h2>Students</h2>
+<p class="muted">Students are automatically listed from published examination records. Select a student to view their official information, attendance and examination history.</p>
+<div class="row"><input id="studentSearch" type="search" placeholder="Search by student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
+<div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
+<div id="studentsDirectory" class="student-directory">Loading published student records…</div>
+<hr>
+<details><summary>Legacy roster import (optional)</summary>
+<p class="muted">Use this only when you need to add students for account registration before publishing their first results.</p>
 <label for="rosterFile">Official student list (.xlsx or .xls)</label><input id="rosterFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="importRosterBtn">Import / update student list</button></div>
-<div id="rosterMsg" class="notice hidden" role="status"></div>
-<div id="rosterSummary" class="muted"></div>
+<div id="rosterMsg" class="notice hidden" role="status"></div><div id="rosterSummary" class="muted"></div>
+</details>
 </section>
 <section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
@@ -346,6 +369,10 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
  <p class="muted">This portal is intended for official school information and student academic records. Please keep your account password private and sign out when using a shared device.</p>
 </section>
 </div></div>
+<dialog id="studentDetailsDialog" class="student-details-dialog">
+<div class="student-dialog-head"><div><h2 id="studentDialogName">Student details</h2><p id="studentDialogSubtitle" class="muted"></p></div><button type="button" class="secondary" id="closeStudentDialog" aria-label="Close student details">✕</button></div>
+<div id="studentDialogBody"></div>
+</dialog>
 <dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
  <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
  <div id="publishedPreviewBody" class="tablewrap"></div>
@@ -411,9 +438,80 @@ const firebaseConfig={
  measurementId:"G-7RC6FW1DXR"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+let adminStudentRecords=[];
+function studentText(value){return value===null||value===undefined?"":String(value).trim();}
+function renderStudentDirectory(){
+ const box=$("#studentsDirectory"),q=studentText($("#studentSearch").value).toLocaleLowerCase();
+ box.innerHTML="";
+ const filtered=adminStudentRecords.filter(x=>(x.name+" "+x.id+" "+x.grade).toLocaleLowerCase().includes(q));
+ $("#studentsSummary").textContent=filtered.length+" student(s) shown · "+adminStudentRecords.length+" student(s) found in published results";
+ if(!filtered.length){box.textContent=adminStudentRecords.length?"No students match your search.":"No published student results found yet. Publish a results workbook to add students here.";return;}
+ filtered.forEach(student=>{
+  const button=document.createElement("button");button.type="button";button.className="student-card";
+  const name=document.createElement("strong");name.textContent=student.name||"Unnamed student";
+  const id=document.createElement("span");id.textContent="Student ID: "+student.id;
+  const grade=document.createElement("span");grade.textContent="Grade: "+(student.grade||"—")+" · "+student.exams.length+" examination record(s)";
+  button.append(name,id,grade);button.onclick=()=>openStudentDetails(student);box.append(button);
+ });
+}
+function appendInfoTable(container,rows){
+ const table=document.createElement("table"),body=document.createElement("tbody");
+ rows.filter(([k,v])=>studentText(v)!=="").forEach(([k,v])=>{const tr=document.createElement("tr"),th=document.createElement("th"),td=document.createElement("td");th.textContent=k;td.textContent=String(v);tr.append(th,td);body.append(tr);});
+ table.append(body);container.append(table);
+}
+function openStudentDetails(student){
+ $("#studentDialogName").textContent=student.name||"Student";
+ $("#studentDialogSubtitle").textContent="Student ID: "+student.id+" · Grade: "+(student.grade||"—");
+ const body=$("#studentDialogBody");body.innerHTML="";
+ const info=student.info||{};
+ const heading=document.createElement("h3");heading.textContent="Student information";body.append(heading);
+ appendInfoTable(body,[["Student name",info.fullName||student.name],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Student ID",student.id],["Grade",info.grade||student.grade],["Section",info.section],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]]);
+ const examHeading=document.createElement("h3");examHeading.textContent="Examination history";body.append(examHeading);
+ student.exams.sort((a,b)=>(a.examType==="midterm"?0:1)-(b.examType==="midterm"?0:1)||String(b.term||"").localeCompare(String(a.term||"")));
+ student.exams.forEach(exam=>{
+  const section=document.createElement("section");section.className="notice";
+  const title=document.createElement("h4");title.textContent=(exam.examType==="midterm"?"Midterm — چهارنيمه ازموينه":"Annual — کلنۍ ازموينه")+" · "+(exam.term||"");section.append(title);
+  const subjectTable=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
+  ["Subject","Marks recorded in Excel","Official subject result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);subjectTable.append(thead);
+  const tbody=document.createElement("tbody");
+  (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.marks,mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
+  subjectTable.append(tbody);section.append(subjectTable);
+  if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
+  const a=exam.attendance||{};appendInfoTable(section,[["School days",a.schoolDays],["Present",a.present],["Absent",a.absent],["Sick",a.sick],["Leave",a.leave]]);
+  if(studentText(exam.remarks)){const p=document.createElement("p");p.textContent="School remarks: "+exam.remarks;section.append(p);}
+  body.append(section);
+ });
+ const dialog=$("#studentDetailsDialog");if(!dialog.open)dialog.showModal();
+}
+async function loadAdminStudents(){
+ const box=$("#studentsDirectory");if(!box)return;
+ box.textContent="Loading published student records…";
+ try{
+  const snap=await getDocs(collection(db,"results"));
+  const map=new Map();
+  snap.forEach(docSnap=>{
+   const x=docSnap.data();if(x.published!==true||!x.studentId)return;
+   const id=normalizedStudentId(x.studentId);if(!id)return;
+   if(!map.has(id))map.set(id,{id,name:x.studentName||x.studentInfo?.fullName||"",grade:x.grade||x.studentInfo?.grade||"",info:x.studentInfo||{},exams:[]});
+   const student=map.get(id);
+   if(!student.name)student.name=x.studentName||x.studentInfo?.fullName||"";
+   if(!student.grade)student.grade=x.grade||x.studentInfo?.grade||"";
+   if(Object.keys(student.info).length===0&&x.studentInfo)student.info=x.studentInfo;
+   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||""});
+  });
+  adminStudentRecords=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  renderStudentDirectory();
+ }catch(e){box.textContent="Could not load students: "+friendly(e);}
+}
+$("#studentSearch")?.addEventListener("input",renderStudentDirectory);
+$("#refreshStudents")?.addEventListener("click",loadAdminStudents);
+$("#closeStudentDialog")?.addEventListener("click",()=>$("#studentDetailsDialog").close());
+$("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))$("#studentDetailsDialog").close();});
+
 function showAdminView(viewId){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
+ if(viewId==="studentsView")loadAdminStudents();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
 document.addEventListener("click",e=>{
