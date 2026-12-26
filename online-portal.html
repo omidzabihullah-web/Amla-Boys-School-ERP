@@ -389,7 +389,7 @@ function normalizedStudentId(value){
   .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
   .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
 }
-function normalizedStudentName(value){return String(value||"").trim().replace(/\\s+/g," ").toLocaleLowerCase();}
+function normalizedStudentName(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();}
 function studentEmail(id){return internalEmail(id);}
 async function loadStudentWorkspace(user,profile){
  $("#studentInfo").textContent=(profile.fullName||"Student")+" · اساس ګڼه: "+profile.studentId+" · Grade: "+(profile.grade||"—")+" · Section: "+(profile.section||"—");
@@ -414,6 +414,7 @@ async function loadStudentWorkspace(user,profile){
  if(!info.children.length)info.textContent="No school information published yet.";
  await loadAnnouncements();
 }
+let registrationInProgress=false;
 async function activateSignedInUser(user){
  const snap=await getDoc(doc(db,"users",user.uid));
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
@@ -447,6 +448,7 @@ $("#registerBtn").onclick=async()=>{
   const roster=rosterSnap.data();
   if(normalizedStudentName(fullName)!==normalizedStudentName(roster.fullName))throw Error("The name and اساس ګڼه do not match the official school list.");
   const email=studentEmail(id);
+  registrationInProgress=true;
   const credential=await createUserWithEmailAndPassword(auth,email,password);
   const batch=writeBatch(db);
   batch.set(doc(db,"studentIdIndex",id),{uid:credential.user.uid,studentName:roster.fullName});
@@ -455,10 +457,13 @@ $("#registerBtn").onclick=async()=>{
    grade:roster.grade||"",section:roster.section||"",createdAt:serverTimestamp()
   });
   await batch.commit();
+  registrationInProgress=false;
+  await activateSignedInUser(credential.user);
   $("#loginId").value=rawId;$("#password").value=password;
   setMsg($("#registerMsg"),"Your account was created. You can now sign in with your اساس ګڼه and password.","success");
   $("#registerPassword").value="";$("#registerPasswordConfirm").value="";
  }catch(e){
+  registrationInProgress=false;
   let message=friendly(e);
   if(e.code==="auth/email-already-in-use")message="An account already exists for this اساس ګڼه. Please sign in or contact the school administrator.";
   setMsg($("#registerMsg"),message,"error");
@@ -466,6 +471,7 @@ $("#registerBtn").onclick=async()=>{
 };
 async function logout(){try{await signOut(auth);show(null);}catch(e){setMsg($("#loginMsg"),friendly(e),"error");}}
 onAuthStateChanged(auth,async user=>{
+ if(registrationInProgress)return;
  if(!user){show(null);return;}
  try{await activateSignedInUser(user);}catch(e){show(null);setMsg($("#loginMsg"),friendly(e),"error");}
 });
@@ -478,7 +484,7 @@ $("#importRosterBtn").onclick=async()=>{
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
   const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
   let headerIndex=-1,cols={name:-1,id:-1,grade:-1,section:-1};
-  const findHeader=(v)=>{const x=String(v||"").trim().toLowerCase().replace(/\\s/g,"");if(["name","studentname","fullname","نوم","دزدهکوونکي نوم","دزدهکوونکينوم"].includes(x))return"name";if(["studentid","اساسګڼه","اساسشمېره","اساسشمیره"].includes(x))return"id";if(["grade","class","ټولګی","ټولګي","صنف"].includes(x))return"grade";if(["section","شعبه","بخش"].includes(x))return"section";return"";};
+  const findHeader=(v)=>{const x=String(v||"").trim().toLowerCase().replace(/\s/g,"");if(["name","studentname","fullname","نوم","دزدهکوونکي نوم","دزدهکوونکينوم"].includes(x))return"name";if(["studentid","اساسګڼه","اساسشمېره","اساسشمیره"].includes(x))return"id";if(["grade","class","ټولګی","ټولګي","صنف"].includes(x))return"grade";if(["section","شعبه","بخش"].includes(x))return"section";return"";};
   for(let r=0;r<Math.min(matrix.length,20);r++){const map={name:-1,id:-1,grade:-1,section:-1};(matrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});if(map.name>=0&&map.id>=0&&map.grade>=0){headerIndex=r;cols=map;break;}}
   if(headerIndex<0)throw Error("Could not find headings for student name, اساس ګڼه and grade in the first 20 rows. Add clear column headings.");
   const records=[],seen=new Set();
