@@ -1,0 +1,38 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function userRecord() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+    function activeAdmin() {
+      return signedIn()
+        && userRecord().role == 'admin'
+        && userRecord().approved == true
+        && userRecord().active == true;
+    }
+    function activeUser() {
+      return signedIn()
+        && userRecord().approved == true
+        && userRecord().active == true;
+    }
+
+    match /announcements/{adminUid}/{fileName} {
+      allow read: if activeUser();
+      allow create, update: if activeAdmin()
+        && request.auth.uid == adminUid
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches(
+          'application/(vnd.openxmlformats-officedocument.spreadsheetml.sheet|vnd.ms-excel|msword|vnd.openxmlformats-officedocument.wordprocessingml.document|pdf)'
+        ) || (
+          activeAdmin()
+          && request.auth.uid == adminUid
+          && request.resource.size <= 10 * 1024 * 1024
+          && request.resource.contentType.matches('image/(jpeg|png)')
+        );
+      allow delete: if activeAdmin() && request.auth.uid == adminUid;
+    }
+  }
+}
