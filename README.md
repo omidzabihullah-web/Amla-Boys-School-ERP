@@ -5,8 +5,6 @@ Firebase-backed student portal and Android app for Amla Boys School.
 ## Development branch features
 - Capacitor Android APK packages `online-portal.html`, not the old offline-only page.
 - Firebase sign-in for approved active administrators and students.
-- Admin-only bulk student account creation from an Excel workbook (up to 400 students per upload), with duplicate detection, automatic student ID linking, and one-time temporary password cards.
-- Students can change their password after signing in.
 - Students see only their own published result records.
 - Excel result imports with preview. اساس ګڼه columns: grades 1–6 H; grades 7–9 H; grades 10–11 L; grade 12 I.
 - Marks validation from 0 to 100; pass threshold 40.
@@ -25,17 +23,9 @@ Project ID: `amla-biys-school-erp`.
 6. Bootstrap the first administrator securely in Firebase Console. The rules intentionally prevent users from granting themselves admin access.
 7. Test with one admin and two test students before importing official records.
 
-## Bulk student account setup
+## Student account creation
 
-1. Install Firebase CLI and sign in with an account that has permission to deploy Cloud Functions.
-2. Confirm the Firebase project selected is `amla-biys-school-erp` (`firebase use amla-biys-school-erp`).
-3. Deploy the callable function: `firebase deploy --only functions:bulkCreateStudentAccounts`.
-4. Cloud Functions deployment may require the Firebase project to use the Blaze billing plan. Review expected costs and configure budget alerts before enabling it.
-5. Build and install the newest APK/portal after the feature branch workflow succeeds.
-6. In the administrator sidebar, open **Student Accounts**, choose the grade, upload the Excel workbook, preview the detected records, and create accounts. The first worksheet must contain headers for اساس ګڼه and student name; grade and section columns are optional. If no grade column exists, the selected grade is used.
-7. Print or securely distribute the generated login cards. Temporary passwords are shown only in the creation response; students should change them after signing in. Do not post the cards publicly or send the entire list to students.
-
-The server function checks the signed-in user's active administrator profile and uses the Firebase Admin SDK, so student accounts are never created by exposing administrator credentials in the APK. Student IDs must normalize to letters/numbers/dots/underscores/hyphens (1–40 characters); keep IDs stored as text in Excel to preserve leading zeroes. Existing linked IDs are skipped. Review any reported errors and re-import only after correcting them.
+The project does not deploy Firebase Cloud Functions or require a paid Firebase plan for its current features. Student accounts must be provisioned through a free, secure workflow; do not enable billing or deploy paid server functions for this project.
 
 ## Build
 GitHub Actions → **Build Amla Boys School ERP APK** → latest successful run → download artifact **Amla-Boys-School-ERP-APK**. The app requires internet and the Firebase setup above.
