@@ -661,9 +661,10 @@ async function loadStudentWorkspace(user,profile){
     infoTable.append(infoBody);section.append(infoTable);
     const subjectTitle=document.createElement("h4");subjectTitle.textContent="Subject marks — as recorded in Excel";section.append(subjectTitle);
     const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
-    ["Subject","Marks recorded in Excel"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);table.append(thead);
+    const splitGrade12=x.grade&&String(x.grade).includes("12")&&x.examType==="annual"&&(x.subjects||[]).some(mark=>"continuousMarks" in mark||"annualExamMarks" in mark);
+    (splitGrade12?["Subject","Coursework marks","Final exam marks"]:["Subject","Marks recorded in Excel"]).forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);table.append(thead);
     const body=document.createElement("tbody");
-    (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.marks].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
+    (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");const values=splitGrade12?[mark.subject,mark.continuousMarks,mark.annualExamMarks]:[mark.subject,mark.marks];values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
     table.append(body);section.append(table);
     const result=document.createElement("p");result.textContent="Official result: "+String(x.officialResult??"—");section.append(result);
     const a=x.attendance||{},attendance=document.createElement("p");attendance.textContent="Attendance — School days: "+String(a.schoolDays??"—")+" · Present: "+String(a.present??"—")+" · Absent: "+String(a.absent??"—")+" · Sick: "+String(a.sick??"—")+" · Leave: "+String(a.leave??"—");section.append(attendance);
@@ -839,8 +840,15 @@ function buildStudentExamRecord(matrix,group,term,examType){
   const marks=[];
   for(const subject of subjects){
    const value=excelCell(row,subject.col);
-   if(value===null||value===undefined||String(value).trim()==="")continue;
-   marks.push({subject:subject.name,marks:value});
+   if(group==="12"&&examType==="annual"){
+    const coursework=excelCell(row,subject.col);
+    const finalExam=excelCell(row,subject.col+(p.annualFirst-p.first));
+    if(String(coursework??"").trim()===""&&String(finalExam??"").trim()==="")continue;
+    marks.push({subject:subject.name,continuousMarks:coursework,annualExamMarks:finalExam});
+   }else{
+    if(value===null||value===undefined||String(value).trim()==="")continue;
+    marks.push({subject:subject.name,marks:value});
+   }
   }
   const attendance=readAttendance(row,attendanceStart);
   const officialResult=excelCell(row,resultIndex);
