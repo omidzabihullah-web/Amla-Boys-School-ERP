@@ -34,11 +34,11 @@ jobs:
       - name: Prepare Firebase portal for Android
         run: |
           mkdir -p www
-          if [ ! -f online-portal.html ]; then
-            echo "ERROR: online-portal.html is missing."
+          if [ ! -f index.html ]; then
+            echo "ERROR: index.html is missing."
             exit 1
           fi
-          cp online-portal.html www/index.html
+          cp index.html www/index.html
 
       - name: Check portal JavaScript syntax
         run: |
