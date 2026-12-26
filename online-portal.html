@@ -270,6 +270,19 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  signTab.addEventListener("click",()=>selectTab("signin"));
  regTab.addEventListener("click",()=>selectTab("register"));
 })();
+
+// Password visibility controls
+ document.querySelectorAll('[data-password-target]').forEach(function(button){
+  button.addEventListener('click',function(){
+   var input=document.getElementById(button.getAttribute('data-password-target'));
+   if(!input)return;
+   var showing=input.type==='password';
+   input.type=showing?'text':'password';
+   button.setAttribute('aria-label',showing?'Hide password':'Show password');
+   button.setAttribute('aria-pressed',String(showing));
+   button.textContent=showing?'🙈':'👁️';
+  });
+ });
 </script>
 
 <script type="module">
