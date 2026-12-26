@@ -17,12 +17,37 @@ service cloud.firestore {
         && userDoc(request.auth.uid).data.approved == true
         && userDoc(request.auth.uid).data.active == true;
     }
+    match /studentRoster/{studentId} {
+      // Public exact-ID lookup is needed for self-registration. Listing remains admin-only.
+      allow get: if true;
+      allow list, create, update, delete: if activeAdmin();
+    }
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || activeAdmin());
-      allow create, update, delete: if activeAdmin();
+      allow create: if activeAdmin() || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'student'
+        && request.resource.data.approved == true
+        && request.resource.data.active == true
+        && exists(/databases/$(database)/documents/studentRoster/$(request.resource.data.studentId))
+        && get(/databases/$(database)/documents/studentRoster/$(request.resource.data.studentId)).data.fullName == request.resource.data.fullName
+        && getAfter(/databases/$(database)/documents/studentIdIndex/$(request.resource.data.studentId)).data.uid == request.auth.uid
+      );
+      allow update, delete: if activeAdmin();
     }
     match /studentIdIndex/{studentId} {
-      allow read, write: if activeAdmin();
+      allow read: if activeAdmin()
+        || (activeStudent() && resource.data.uid == request.auth.uid);
+      allow create: if activeAdmin() || (
+        signedIn()
+        && !exists(/databases/$(database)/documents/studentIdIndex/$(studentId))
+        && exists(/databases/$(database)/documents/studentRoster/$(studentId))
+        && get(/databases/$(database)/documents/studentRoster/$(studentId)).data.fullName == request.resource.data.studentName
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentId == studentId
+      );
+      allow update, delete: if activeAdmin();
     }
     match /results/{resultId} {
       allow create, update, delete: if activeAdmin();
