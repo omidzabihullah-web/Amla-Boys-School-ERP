@@ -374,6 +374,18 @@ function show(role){
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
  $("#studentPanel").classList.toggle("hidden",role!=="student");
  $("#announcementsPanel").classList.toggle("hidden",!role);
+ // Clear sign-in credentials whenever the user returns to the signed-out screen.
+ if(!role){
+  $("#loginId").value="";
+  $("#password").value="";
+  $("#password").type="password";
+  const toggle=document.querySelector('[data-password-target="password"]');
+  if(toggle){
+   toggle.setAttribute("aria-label","Show password");
+   toggle.setAttribute("aria-pressed","false");
+   toggle.textContent="👁️";
+  }
+ }
 }
 
 /* Excel rows are stored as objects {cells:[...]} because Firestore rejects nested arrays. */
