@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build Amla Boys School ERP
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -28,25 +29,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Prepare Firebase portal for Android
+      - name: Verify preinstalled Android SDK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Prepare ERP dashboard for Android
+        run: |
+          set -e
+          test -s index.html
           mkdir -p www
-          if [ ! -f index.html ]; then
-            echo "ERROR: index.html is missing."
-            exit 1
-          fi
           cp index.html www/index.html
 
-      - name: Check portal JavaScript syntax
+      - name: Check ERP JavaScript syntax
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
           html = Path("www/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r'<script(?![^>]*\\bsrc=)[^>]*>(.*?)</script>', html, re.S)
+          scripts = re.findall(r'<script(?![^>]*src=)[^>]*>(.*?)</script>', html, re.S)
           if not scripts:
               raise SystemExit("No inline application script found in index.html")
           Path("/tmp/amla-erp-check.js").write_text("\n".join(scripts), encoding="utf-8")
@@ -60,6 +65,9 @@ jobs:
             "name": "amla-boys-school-erp",
             "version": "1.0.0",
             "private": true,
+            "scripts": {
+              "build:android": "cap sync android"
+            },
             "dependencies": {
               "@capacitor/android": "6.2.0",
               "@capacitor/core": "6.2.0"
@@ -84,7 +92,7 @@ jobs:
       - name: Create Android project
         run: npx cap add android
 
-      - name: Sync web app into Android
+      - name: Sync ERP into Android
         run: npx cap sync android
 
       - name: Build debug APK
@@ -99,3 +107,4 @@ jobs:
           name: Amla-Boys-School-ERP-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
