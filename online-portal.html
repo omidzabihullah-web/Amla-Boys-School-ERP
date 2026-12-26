@@ -1055,7 +1055,7 @@ $("#publishExcelBtn").onclick=async()=>{
    const original=languageOriginals.get(node),trimmed=original.trim();
    if(!trimmed)continue;
    const translated=lang==="en"?trimmed:(dict[trimmed]||trimmed);
-   node.nodeValue=original.replace(trimmed,translated);
+   const nextValue=original.replace(trimmed,translated);if(node.nodeValue!==nextValue)node.nodeValue=nextValue;
   }
   document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
    ["placeholder","aria-label","title"].forEach(attr=>{
