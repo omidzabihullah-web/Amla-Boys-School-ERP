@@ -25,6 +25,35 @@ th{background:#f4f7fb;color:#51667f}.tablewrap{overflow:auto}
 .pill{display:inline-block;background:#eaf1f8;color:#214f7c;padding:4px 9px;border-radius:20px;font-size:12px}
 hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
+
+/* Professional administrator dashboard */
+:root{--navy:#071f49;--accent:#1769e8;--surface:#fff;--soft:#edf3ff}
+body{background:linear-gradient(135deg,#f4f7ff,#edf2fb);font-family:Inter,Arial,sans-serif}
+header{background:linear-gradient(105deg,#fff 0%,#eef4ff 70%,#e3edff 100%);padding:22px clamp(16px,4vw,42px);box-shadow:0 4px 18px #092b5b0c}
+.mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#1680ff,#082d69);box-shadow:0 8px 18px #1769b233}
+main{max-width:1320px;margin:24px auto;padding:0 18px}
+#adminPanel{border:0;background:transparent;box-shadow:none;padding:0}
+.admin-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.admin-top h2{font-size:28px;color:#102b59;margin:0 0 6px}
+.admin-top .muted{font-size:14px}
+.admin-hero{background:linear-gradient(110deg,#082b66,#1266c7);color:white;border-radius:20px;padding:24px 26px;margin:0 0 18px;box-shadow:0 12px 28px #0b4a9a24}
+.admin-hero h3{font-size:21px;margin:0 0 7px}.admin-hero p{margin:0;color:#e0edff;line-height:1.5}
+.admin-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.shortcut{background:#fff;border:1px solid #e1e9f7;border-radius:16px;padding:17px;box-shadow:0 5px 18px #173d700c;min-height:112px}
+.shortcut .symbol{font-size:24px;margin-bottom:9px}.shortcut b{display:block;color:#102d5d;font-size:15px}.shortcut span{display:block;color:#73839b;font-size:12px;margin-top:5px}
+.admin-section{background:#fff;border:1px solid #e1e9f5;border-radius:18px;padding:22px;margin:0 0 18px;box-shadow:0 6px 22px #173d700b;scroll-margin-top:18px}
+.admin-section h2{color:#102d5d;font-size:20px}
+.admin-section .notice{line-height:1.55}
+.admin-section label{font-weight:600}
+.admin-section input,.admin-section select,.admin-section textarea{border-radius:11px;background:#fbfdff}
+.admin-section button{border-radius:10px;box-shadow:0 4px 10px #1769b21a}
+.admin-section button.secondary{box-shadow:none}
+.admin-section hr{margin:24px 0}
+.admin-section .row{align-items:end}
+#adminPanel .pill{background:#e8f1ff;color:#1557a6;font-weight:700}
+#announcementsPanel{max-width:100%;margin-top:18px}
+@media(max-width:850px){.admin-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.admin-top h2{font-size:23px}.admin-hero{padding:20px}.admin-shortcuts{gap:9px}.shortcut{padding:13px;min-height:100px}.admin-section{padding:16px}.admin-section .row{display:flex}.admin-section .row>*{min-width:100%}}
 @media(max-width:560px){.panel{padding:16px}header{padding:15px}.row{display:block}.row button{width:100%;margin-top:8px}}
 </style>
 </head>
@@ -41,20 +70,31 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 </section>
 
 <section id="adminPanel" class="panel hidden">
-<div class="row"><div><h2>Administrator dashboard</h2><span class="pill">Admin</span></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
+<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
+<div class="admin-hero"><h3>Welcome, Administrator</h3><p>Manage examination results, publish school announcements and share important school information from one place.</p></div>
+<div class="admin-shortcuts">
+ <a class="shortcut" href="#resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
+ <a class="shortcut" href="#announcementSection" style="text-decoration:none"><div class="symbol">📢</div><b>Announcements</b><span>Notify students and share files</span></a>
+ <a class="shortcut" href="#schoolInfoSection" style="text-decoration:none"><div class="symbol">📚</div><b>School Information</b><span>Publish schedules and Excel lists</span></a>
+ <a class="shortcut" href="#manageInfoSection" style="text-decoration:none"><div class="symbol">🗂️</div><b>Published Records</b><span>Review and update shared information</span></a>
+</div>
+<section class="admin-section" id="resultsSection">
+<div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div><span class="pill">Marks out of 100 · Pass mark 40</span></div>
 <div class="notice">Import finalized school Excel results. اساس ګڼه is read from column H (grades 1–9), L (grades 10–11), or I (grade 12). Preview and validate before publishing. Marks are out of 100.</div>
 <label for="resultTerm">Examination / term name</label><input id="resultTerm" maxlength="80" placeholder="کلنۍ ازموینه ۱۴۰۴">
 <label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 (H)</option><option value="7-9">Grades 7–9 (H)</option><option value="10-11">Grades 10–11 (L)</option><option value="12">Grade 12 (I)</option></select>
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
-<hr>
+</section>
+<section class="admin-section" id="announcementSection">
 <h2>Post a school announcement</h2>
 <label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120">
 <label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
 <label for="announcementFiles">Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
-<hr>
+</section>
+<section class="admin-section" id="schoolInfoSection">
 <h2>Publish general school information</h2>
 <p class="muted">Upload Excel workbooks containing schedules, lists, notices, reports and other school information. Choose a worksheet, preview it, then publish it separately from examination results.</p>
 <label for="excelTitle">Information title</label><input id="excelTitle" maxlength="120" placeholder="Enter information title">
@@ -63,10 +103,12 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 <div class="row" style="margin-top:12px"><button id="previewExcelBtn" disabled>Preview worksheet</button><button id="publishExcelBtn" disabled>Publish information</button></div>
 <div id="excelPreview" class="tablewrap"></div><div id="excelMsg" class="notice hidden" role="status"></div>
 <p class="muted">Maximum 1,000 non-empty rows and 60 columns per worksheet. This publishes cell values as a table; Excel formatting, charts, images, merged cells and formulas are not reproduced.</p>
-<hr>
+</section>
+<section class="admin-section" id="manageInfoSection">
 <h2>Manage published school information</h2>
 <div id="adminPublishedInfo" class="muted">Loading published information…</div>
 <input id="replaceExcelFile" type="file" accept=".xlsx,.xls" class="hidden">
+</section>
 <dialog id="publishedPreview" style="width:min(95vw,900px);max-height:85vh;border:1px solid #d7e1ed;border-radius:14px;padding:20px">
  <div class="row"><h2 id="publishedPreviewTitle">Published information</h2><button type="button" class="secondary" id="closePublishedPreview">Close</button></div>
  <div id="publishedPreviewBody" class="tablewrap"></div>
