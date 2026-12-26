@@ -42,14 +42,17 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
 <section id="adminPanel" class="panel hidden">
 <div class="row"><div><h2>Administrator dashboard</h2><span class="pill">Admin</span></div><button class="secondary" id="logoutAdmin">Sign out</button></div>
-<div class="notice">Upload finalized results only. Required CSV columns: <b>studentId, term, subject, marks</b>. Optional: studentName, className, remarks.</div>
-<label for="resultFile">Finalized results CSV</label><input id="resultFile" type="file" accept=".csv,text/csv">
-<div class="row" style="margin-top:12px"><button id="previewBtn">Preview CSV</button><button id="publishBtn" disabled>Publish results</button></div>
+<div class="notice">Import finalized school Excel results. اساس ګڼه is read from column H (grades 1–9), L (grades 10–11), or I (grade 12). Preview and validate before publishing. Marks are out of 100.</div>
+<label for="resultTerm">Examination / term name</label><input id="resultTerm" maxlength="80" placeholder="کلنۍ ازموینه ۱۴۰۴">
+<label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 (H)</option><option value="7-9">Grades 7–9 (H)</option><option value="10-11">Grades 10–11 (L)</option><option value="12">Grade 12 (I)</option></select>
+<label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
+<div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
 <hr>
 <h2>Post a school announcement</h2>
 <label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120">
 <label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
+<label for="announcementFiles">Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
 <hr>
 <h2>Publish general school information</h2>
@@ -84,6 +87,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
 
 const firebaseConfig={
@@ -95,7 +99,7 @@ const firebaseConfig={
  appId:"1:567485183236:web:9f66f145bf246109fc0c51",
  measurementId:"G-7RC6FW1DXR"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
 let previewRows=[],excelWorkbook=null,excelRows=null,excelHeaders=null;
 
 const setMsg=(el,msg,kind="notice")=>{el.className="notice "+kind;el.textContent=msg;el.classList.remove("hidden");};
@@ -162,8 +166,8 @@ async function loadAnnouncements(){
   const a=d.data();if(a.kind==="spreadsheet")return;
   const el=document.createElement("article");el.className="notice";
   const h=document.createElement("b"),p=document.createElement("p");
-  h.textContent=a.title||"Announcement";p.textContent=a.body||"";
-  el.append(h,p);box.append(el);
+  h.textContent=a.title||"Announcement";p.textContent=a.body||"";el.append(h,p);
+  (a.attachments||[]).forEach(file=>{const link=document.createElement("a");link.href=file.url;link.target="_blank";link.rel="noopener";link.textContent="Attachment: "+file.name;link.style.display="block";el.append(link);});box.append(el);
  });
  if(!box.children.length)box.textContent="No announcements yet.";
 }
@@ -291,15 +295,29 @@ $("#logoutAdmin").onclick=logout;$("#logoutStudent").onclick=logout;
 
 $("#previewBtn").onclick=async()=>{
  try{
-  const f=$("#resultFile").files[0];if(!f)throw Error("Choose a CSV file first.");
-  previewRows=parseCSV(await f.text());const seen=new Set();
-  previewRows.forEach(r=>{const k=r.studentId+"|"+r.term+"|"+r.subject;if(seen.has(k))throw Error("Duplicate result row: "+k);seen.add(k);});
-  const cols=["studentId","studentName","className","term","subject","marks","remarks"],t=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
-  cols.forEach(k=>{const th=document.createElement("th");th.textContent=k;hr.append(th);});head.append(hr);t.append(head);
-  const b=document.createElement("tbody");
-  previewRows.slice(0,30).forEach(r=>{const tr=document.createElement("tr");cols.forEach(k=>{const td=document.createElement("td");td.textContent=r[k]||"";tr.append(td);});b.append(tr);});
-  t.append(b);$("#preview").replaceChildren(t);$("#publishBtn").disabled=false;
-  setMsg($("#adminMsg"),previewRows.length+" rows validated; preview shows up to 30 rows.","success");
+  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),group=$("#resultGrade").value;
+  if(!f||!term)throw Error("Choose the Excel workbook and enter the examination name.");
+  if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
+  const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
+  const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+  const idCol=group==="10-11"?11:group==="12"?8:7;let header=-1;
+  for(let i=0;i<Math.min(matrix.length,35);i++){const v=String(matrix[i]?.[idCol]??"").replace(/\s/g,"");if(v.includes("اساس")){header=i;break;}}
+  if(header<0)throw Error("اساس ګڼه heading not found in the selected column. Check the workbook group.");
+  const subjects=[];for(let c=0;c<(matrix[header]||[]).length;c++){if(c===idCol)continue;const name=String(matrix[header][c]??"").trim();if(name)subjects.push({col:c,name});}
+  if(!subjects.length)throw Error("No subject headings found in the detected heading row.");
+  const staged=[],seen=new Set();
+  for(let r=header+1;r<matrix.length;r++){const row=matrix[r]||[],id=String(row[idCol]??"").trim();if(!id)continue;
+   for(const s of subjects){const raw=String(row[s.col]??"").trim();if(!raw)continue;const marks=Number(raw.replace(/,/g,""));
+    if(!Number.isFinite(marks)||marks<0||marks>100)throw Error("Invalid marks for "+id+" in "+s.name+": "+raw);
+    const key=id+"|"+s.name;if(seen.has(key))throw Error("Duplicate student/subject entry: "+key);seen.add(key);staged.push({studentId:id,term,subject:s.name,marks});
+   }
+  }
+  if(!staged.length)throw Error("No student marks found below اساس ګڼه.");
+  if(staged.length>450)throw Error("Split this workbook into imports of 450 subject rows or fewer.");
+  previewRows=staged;const t=document.createElement("table"),headEl=document.createElement("thead"),hr=document.createElement("tr");
+  ["اساس ګڼه","Term","Subject","Marks","Status"].forEach(k=>{const th=document.createElement("th");th.textContent=k;hr.append(th);});headEl.append(hr);t.append(headEl);
+  const body=document.createElement("tbody");previewRows.slice(0,100).forEach(x=>{const tr=document.createElement("tr");[x.studentId,x.term,x.subject,x.marks,x.marks>=40?"Pass":"Fail"].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});body.append(tr);});
+  t.append(body);$("#preview").replaceChildren(t);$("#publishBtn").disabled=false;setMsg($("#adminMsg"),previewRows.length+" subject marks validated. Preview shows up to 100 rows. Student IDs must be linked to accounts.","success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;setMsg($("#adminMsg"),friendly(e),"error");}
 };
 $("#publishBtn").onclick=async()=>{
@@ -309,10 +327,11 @@ $("#publishBtn").onclick=async()=>{
  const btn=$("#publishBtn");btn.disabled=true;
  try{
   const batch=writeBatch(db);
+  const cache=new Map();
   for(const r of previewRows){
-   const idx=await getDoc(doc(db,"studentIdIndex",r.studentId.toLowerCase()));
-   if(!idx.exists()||!idx.data().uid)throw Error("No linked student account for ID "+r.studentId+".");
-   batch.set(doc(collection(db,"results")),{ownerUid:idx.data().uid,studentId:r.studentId,studentName:r.studentName||"",className:r.className||"",term:r.term,subject:r.subject,marks:r.marks,remarks:r.remarks||"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+   const key=r.studentId.toLowerCase();let account=cache.get(key);
+   if(!account){const idx=await getDoc(doc(db,"studentIdIndex",key));if(!idx.exists()||!idx.data().uid)throw Error("No linked account for اساس ګڼه "+r.studentId+".");account=idx.data();cache.set(key,account);}
+   batch.set(doc(collection(db,"results")),{ownerUid:account.uid,studentId:r.studentId,term:r.term,subject:r.subject,marks:r.marks,remarks:"",published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
   }
   await batch.commit();setMsg($("#adminMsg"),"Published "+previewRows.length+" result rows successfully.","success");
   $("#preview").innerHTML="";$("#resultFile").value="";previewRows=[];
@@ -320,12 +339,18 @@ $("#publishBtn").onclick=async()=>{
  finally{btn.disabled=!!previewRows.length;}
 };
 $("#postAnnouncement").onclick=async()=>{
- const title=$("#announcementTitle").value.trim(),body=$("#announcementBody").value.trim();
+ const title=$("#announcementTitle").value.trim(),body=$("#announcementBody").value.trim(),files=[...($("#announcementFiles").files||[])];
  if(!title||!body){setMsg($("#adminMsg"),"Enter both announcement title and message.","error");return;}
+ if(files.some(f=>f.size>10*1024*1024)){setMsg($("#adminMsg"),"Each attachment must be 10 MB or smaller.","error");return;}
  try{
-  await addDoc(collection(db,"announcements"),{title,body,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
-  $("#announcementTitle").value="";$("#announcementBody").value="";
-  setMsg($("#adminMsg"),"Announcement published.","success");await loadAnnouncements();
+  const attachments=[];
+  for(const f of files){const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100),path="announcements/"+auth.currentUser.uid+"/"+Date.now()+"_"+safe;
+   const uploaded=await uploadBytes(storageRef(storage,path),f,{contentType:f.type||"application/octet-stream"});
+   attachments.push({name:f.name,path,contentType:f.type||"application/octet-stream",size:f.size,url:await getDownloadURL(uploaded.ref)});
+  }
+  await addDoc(collection(db,"announcements"),{title,body,attachments,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+  $("#announcementTitle").value="";$("#announcementBody").value="";$("#announcementFiles").value="";
+  setMsg($("#adminMsg"),"Announcement and attachments published.","success");await loadAnnouncements();
  }catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
 };
 
