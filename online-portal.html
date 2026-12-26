@@ -168,7 +168,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  <a class="side-link active" href="#" data-view="dashboardHome"><span>⌂</span> Dashboard</a>
  <a class="side-link" href="#" data-view="teachersView"><span>♙</span> Teachers</a>
  <a class="side-link" href="#" data-view="attendanceView"><span>✓</span> Attendance</a>
- <a class="side-link" href="#" data-view="feesView"><span>◉</span> Fees</a>
+ <a class="side-link" href="#" data-view="fundView"><span>◉</span> School Fund</a>
  <a class="side-link" href="#" data-view="resultsSection"><span>▤</span> Examination</a>
  <a class="side-link" href="#" data-view="announcementSection"><span>♢</span> Announcements</a>
  <a class="side-link" href="#" data-view="schoolInfoSection"><span>▣</span> School Information</a>
@@ -231,7 +231,26 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 </section>
 <section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
-<section class="admin-section module-placeholder hidden" id="feesView"><h2>Fees</h2><p>Fee collection and payment records are not yet implemented.</p></section>
+<section class="admin-section hidden" id="fundView">
+<h2>School Fund</h2>
+<p class="muted">Record school income and expenses. All amounts are in Afghan Afghani (AFN).</p>
+<div class="row">
+ <div class="notice"><b>Total income</b><div id="fundIncomeTotal">AFN 0</div></div>
+ <div class="notice"><b>Total expenses</b><div id="fundExpenseTotal">AFN 0</div></div>
+ <div class="notice"><b>Remaining balance</b><div id="fundBalanceTotal">AFN 0</div></div>
+</div>
+<h3>Add a transaction</h3>
+<label for="fundType">Transaction type</label><select id="fundType"><option value="income">Income</option><option value="expense">Expense</option></select>
+<label for="fundAmount">Amount (AFN)</label><input id="fundAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter amount">
+<label for="fundCategory">Category / source</label><input id="fundCategory" maxlength="100" placeholder="e.g. Donation, stationery, repairs">
+<label for="fundDate">Date</label><input id="fundDate" type="date">
+<label for="fundDescription">Description</label><textarea id="fundDescription" rows="2" maxlength="500" placeholder="Optional details"></textarea>
+<div class="row" style="margin-top:12px"><button id="saveFundEntry">Save transaction</button></div>
+<div id="fundMsg" class="notice hidden" role="status"></div>
+<hr>
+<div class="row"><h3>Transaction history</h3><button type="button" class="secondary" id="refreshFund">Refresh</button></div>
+<div id="fundHistory" class="tablewrap">Loading transactions…</div>
+</section>
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
@@ -303,7 +322,7 @@ const firebaseConfig={
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
 function showAdminView(viewId){
- const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","feesView","timetableView","libraryView","reportsView","settingsView"];
+ const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
@@ -459,6 +478,55 @@ $("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
 
 
 
+/* Administrator school fund: stored separately from student fees/results. */
+const fundMoney=value=>"AFN "+Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+async function loadSchoolFund(){
+ const box=$("#fundHistory");if(!box)return;
+ box.textContent="Loading transactions…";
+ try{
+  const snap=await getDocs(collection(db,"schoolFund"));
+  const entries=snap.docs.map(d=>({id:d.id,...d.data()}));
+  entries.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
+  const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount||0),0);
+  const expense=entries.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount||0),0);
+  $("#fundIncomeTotal").textContent=fundMoney(income);
+  $("#fundExpenseTotal").textContent=fundMoney(expense);
+  $("#fundBalanceTotal").textContent=fundMoney(income-expense);
+  if(!entries.length){box.textContent="No fund transactions recorded yet.";return;}
+  const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+  ["Date","Type","Category / source","Description","Amount","Action"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});
+  head.append(hr);table.append(head);
+  const body=document.createElement("tbody");
+  entries.forEach(x=>{
+   const tr=document.createElement("tr");
+   [x.date||"",x.type==="income"?"Income":"Expense",x.category||"",x.description||"",fundMoney(x.amount)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
+   const action=document.createElement("td"),del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="Delete";
+   del.onclick=async()=>{
+    if(!confirm("Delete this fund transaction?"))return;
+    del.disabled=true;
+    try{await deleteDoc(doc(db,"schoolFund",x.id));setMsg($("#fundMsg"),"Transaction deleted.","success");await loadSchoolFund();}
+    catch(e){del.disabled=false;setMsg($("#fundMsg"),friendly(e),"error");}
+   };
+   action.append(del);tr.append(action);body.append(tr);
+  });
+  table.append(body);box.replaceChildren(table);
+ }catch(e){box.textContent=friendly(e);}
+}
+$("#saveFundEntry").onclick=async()=>{
+ const btn=$("#saveFundEntry"),type=$("#fundType").value,amount=Number($("#fundAmount").value);
+ const category=$("#fundCategory").value.trim(),date=$("#fundDate").value,description=$("#fundDescription").value.trim();
+ btn.disabled=true;
+ try{
+  if(!Number.isFinite(amount)||amount<=0)throw Error("Enter an amount greater than zero.");
+  if(!category||!date)throw Error("Enter the category/source and transaction date.");
+  if(!auth.currentUser)throw Error("Please sign in again.");
+  await addDoc(collection(db,"schoolFund"),{type,amount,category,date,description,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+  $("#fundAmount").value="";$("#fundCategory").value="";$("#fundDescription").value="";
+  setMsg($("#fundMsg"),"Fund transaction saved.","success");await loadSchoolFund();
+ }catch(e){setMsg($("#fundMsg"),friendly(e),"error");}
+ finally{btn.disabled=false;}
+};
+$("#refreshFund").onclick=loadSchoolFund;
 /* Student registration and login */
 function normalizedStudentId(value){
  return String(value||"").trim().toLowerCase()
@@ -496,7 +564,7 @@ async function activateSignedInUser(user){
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();}
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();}
  else if(profile.role==="student"){show("student");await loadStudentWorkspace(user,profile);}
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
