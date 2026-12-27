@@ -1490,7 +1490,10 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
   for(let r=headerRow+1;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
    let subject="";
-   for(let c=0;c<=labelColumn;c++){const v=excelText(row[c]);if(v){subject=v;break;}}
+   // Subject labels are in column A for Grades 1–6, but in column J
+   // for several upper-grade templates. Use the last populated label
+   // immediately to the left of each student's marks block.
+   for(let c=0;c<col;c++){const v=excelText(row[c]);if(v)subject=v;}
    if(!subject)continue;
    const lower=subject.replace(/\s+/g,"").toLowerCase();
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
