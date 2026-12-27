@@ -77,16 +77,16 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  header h1{font-size:19px}header small{font-size:10px;margin-top:2px}
  main{margin:8px auto;padding:0 8px}
  #adminPanel{padding:0}
- .admin-layout{grid-template-columns:62px minmax(0,1fr);gap:7px;align-items:stretch}
- .admin-sidebar{position:sticky;top:6px;width:62px;height:calc(100dvh - 82px);min-height:0;max-height:none;padding:8px 4px;border-radius:12px;overflow-y:auto}
- .sidebar-brand{display:block;text-align:center;padding:0 0 8px}
- .sidebar-logo{margin:0 auto 4px;width:30px;height:30px;font-size:17px}
- .sidebar-brand b{font-size:8px}.sidebar-brand small{font-size:7px}
- .sidebar-label{font-size:6px;text-align:center;padding:9px 0 4px;letter-spacing:.3px}
- .side-link{display:flex;justify-content:center;width:100%;padding:8px 2px;gap:0;margin:2px 0;font-size:0;line-height:1}
- .side-link span{font-size:17px;width:auto;flex:0 0 auto}
- .sidebar-bottom{padding:7px 1px 1px;text-align:center}
- .sidebar-bottom small{font-size:5px;letter-spacing:0}.sidebar-bottom span{font-size:6px}
+ .admin-layout{grid-template-columns:158px minmax(0,1fr);gap:8px;align-items:stretch}
+ .admin-sidebar{position:sticky;top:6px;width:158px;height:calc(100dvh - 82px);min-height:0;max-height:none;padding:8px 6px;border-radius:12px;overflow-y:auto}
+ .sidebar-brand{display:flex;align-items:center;text-align:left;gap:7px;padding:0 2px 8px}
+ .sidebar-logo{margin:0;width:28px;height:28px;flex:0 0 28px;font-size:16px}
+ .sidebar-brand b{font-size:10px}.sidebar-brand small{font-size:8px}
+ .sidebar-label{font-size:7px;text-align:left;padding:9px 5px 4px;letter-spacing:.5px}
+ .side-link{display:flex;justify-content:flex-start;width:100%;padding:8px 5px;gap:7px;margin:2px 0;font-size:10px;line-height:1.2;white-space:normal}
+ .side-link .side-icon{width:19px;height:19px;flex:0 0 19px}.side-link .side-icon svg{width:17px;height:17px}
+ .sidebar-bottom{padding:7px 4px 1px;text-align:left}
+ .sidebar-bottom small{font-size:6px;letter-spacing:0}.sidebar-bottom span{font-size:8px}
  .admin-home{min-height:calc(100dvh - 82px);gap:8px}
  .admin-top{padding:9px 9px;border-radius:10px;gap:5px;align-items:center}
  .admin-top h2{font-size:16px}.admin-top .muted{font-size:9px;line-height:1.25}
@@ -1212,11 +1212,15 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
  const gradeValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){for(let c=0;c<students[0].column;c++){const v=excelText(resultMatrix[r]?.[c]);if(v.includes("ټولګی")||v.toLowerCase()==="grade"){const next=excelText(resultMatrix[r]?.[c+1]);if(next)return next;}}}return "";})();
  const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
- const records=[],seen=new Set();
+ const records=[],seen=new Map();
  for(const student of students){
   const id=student.id;
-  if(seen.has(id))throw Error("Duplicate student ID in the results worksheet: "+id);
-  seen.add(id);
+  if(seen.has(id)){
+   const firstColumn=seen.get(id),duplicateColumn=student.column;
+   const toColumnName=n=>{let label="";while(n>=0){label=String.fromCharCode(n%26+65)+label;n=Math.floor(n/26)-1;}return label;};
+   throw Error("Duplicate اساس ګڼه detected in the results worksheet: "+id+". It appears in columns "+toColumnName(firstColumn)+" and "+toColumnName(duplicateColumn)+". Please correct the duplicate ID in the Excel sheet and upload it again.");
+  }
+  seen.set(id,student.column);
   const col=student.column;
   const fullName=excelText(getLabelValue(resultMatrix,nameNeedles,col,col));
   if(!fullName)throw Error("Student name is missing in the results worksheet for ID "+id+".");
