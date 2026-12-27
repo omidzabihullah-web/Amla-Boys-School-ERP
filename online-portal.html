@@ -594,7 +594,7 @@ async function loadAdminStudents(){
    if(x.published!==true){skippedRecords++;return;}
    publishedRecords++;
    // Accept the canonical top-level ID and older/import variants stored in studentInfo.
-   const rawId=x.studentId||x.studentInfo?.studentId||x.studentInfo?. اساسګڼه||"";
+   const rawId=x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"";
    const id=normalizedStudentId(rawId);
    if(!id){skippedRecords++;return;}
    const recordTime=x.createdAt?.seconds||0;
