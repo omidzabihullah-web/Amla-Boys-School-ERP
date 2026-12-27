@@ -322,7 +322,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </section>
 <section class="admin-section hidden" id="studentsView">
 <h2>Students</h2>
-<p class="muted">Students are automatically listed from published examination records. Select a student to view their official information, attendance and examination history.</p>
+<p class="muted">Students are listed from the official student roster and published examination records. Published results are linked by اساس ګڼه. Select a student to view their information and examination history.</p>
 <div class="row"><input id="studentSearch" type="search" placeholder="Search by student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
@@ -604,40 +604,53 @@ $("#refreshPublishedResults")?.addEventListener("click",loadPublishedResults);
 
 async function loadAdminStudents(){
  const box=$("#studentsDirectory");if(!box)return;
- box.textContent="Loading published student records…";
- $("#studentsSummary").textContent="Checking published examination records…";
+ box.textContent="Loading official student list and published examination records…";
+ $("#studentsSummary").textContent="Checking student roster and published results…";
  try{
-  // Admin reads the same published results collection used by the Results panel.
-  const snap=await getDocs(collection(db,"results"));
-  const map=new Map();let publishedRecords=0,skippedRecords=0;
-  snap.forEach(docSnap=>{
+  // Use the official roster as the source of student identities, then attach
+  // any published examination records matching each student's اساس ګڼه.
+  const [rosterSnap,resultSnap]=await Promise.all([
+   getDocs(collection(db,"studentRoster")),
+   getDocs(collection(db,"results"))
+  ]);
+  const map=new Map();
+  rosterSnap.forEach(docSnap=>{
    const x=docSnap.data()||{};
-   if(x.published!==true){skippedRecords++;return;}
+   const id=normalizedStudentId(x.studentId||docSnap.id);
+   if(!id)return;
+   map.set(id,{id,name:x.fullName||x.studentName||"",grade:x.grade||"",info:{...x,fullName:x.fullName||x.studentName||"",grade:x.grade||"",section:x.section||""},latestRecordTime:0,exams:[]});
+  });
+  let publishedRecords=0,matchedResults=0,unmatchedResults=0;
+  resultSnap.forEach(docSnap=>{
+   const x=docSnap.data()||{};
+   if(x.published!==true)return;
    publishedRecords++;
-   // Accept the canonical top-level ID and older/import variants stored in studentInfo.
-   const rawId=x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"";
-   const id=normalizedStudentId(rawId);
-   if(!id){skippedRecords++;return;}
-   const recordTime=x.createdAt?.seconds||0;
    const info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
-   if(!map.has(id))map.set(id,{id,name:x.studentName||info.fullName||"",grade:x.grade||info.grade||"",info,latestRecordTime:recordTime,exams:[]});
+   const rawId=x.studentId||info.studentId||info["اساس ګڼه"]||"";
+   const id=normalizedStudentId(rawId);
+   if(!id){unmatchedResults++;return;}
+   const recordTime=x.createdAt?.seconds||0;
+   if(!map.has(id)){
+    map.set(id,{id,name:x.studentName||info.fullName||"",grade:x.grade||info.grade||"",info,latestRecordTime:recordTime,exams:[]});
+   }
    const student=map.get(id);
    if(recordTime>=student.latestRecordTime){
     student.name=x.studentName||info.fullName||student.name;
     student.grade=x.grade||info.grade||student.grade;
-    student.info=info.fullName?info:student.info;
+    if(info.fullName||info.fatherName||info.grandfatherName)student.info={...student.info,...info};
     student.latestRecordTime=recordTime;
    }
    student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
+   matchedResults++;
   });
-  adminStudentRecords=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  adminStudentRecords=[...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   renderStudentDirectory();
-  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) found · "+publishedRecords+" published result record(s) checked";
-  if(!publishedRecords&&snap.size)$("#studentsSummary").textContent="No published result records found. "+snap.size+" unpublished record(s) are stored.";
-  else if(publishedRecords&&!adminStudentRecords.length)$("#studentsSummary").textContent=publishedRecords+" published result record(s) found, but none contained a readable student ID. Check the uploaded workbook's اساس ګڼه column.";
+  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) listed · "+rosterSnap.size+" official roster record(s) · "+matchedResults+" published examination record(s) linked";
+  if(!rosterSnap.size&&!publishedRecords)$("#studentsSummary").textContent="No official student records or published results were found. Import the official student list or publish a results workbook.";
+  else if(unmatchedResults)$("#studentsSummary").textContent+=" · "+unmatchedResults+" published result record(s) had no readable student ID.";
  }catch(e){
-  box.textContent="Could not load students: "+friendly(e);
-  $("#studentsSummary").textContent="Student records could not be read. Check the administrator's Firestore access.";
+  box.textContent="Could not load student data: "+friendly(e);
+  $("#studentsSummary").textContent="Student records could not be read. Check administrator permissions for the studentRoster and results collections.";
  }
 }
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
