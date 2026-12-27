@@ -294,7 +294,9 @@ body.signed-out>.school-header{display:none}
 <div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div></div>
 <div class="notice">Upload one finalized Excel workbook containing both Midterm (چهارنيمه ازموينه) and Annual (کلنۍ ازموينه) marks. Both examinations will be published and shown together in one student result. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
 <label for="resultTerm">Academic year</label><input id="resultTerm" maxlength="80" placeholder="۱۴۰۵">
-<label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 — Primary template</option><option value="7-9">Grades 7–9 — Middle template</option><option value="10-11">Grades 10–11 — Secondary template</option><option value="12">Grade 12 — Graduation template</option></select>
+<label for="resultTerm">Academic year</label><input id="resultTerm" maxlength="80" placeholder="۱۴۰۵">
+<label for="resultClassName">Grade / Class name (enter manually)</label><input id="resultClassName" maxlength="80" placeholder="مثلاً: اول الف" required>
+<label for="resultGrade">Excel template format</label><select id="resultGrade"><option value="1-6">Grades 1–6 — Primary template</option><option value="7-9">Grades 7–9 — Middle template</option><option value="10-11">Grades 10–11 — Secondary template</option><option value="12">Grade 12 — Graduation template</option></select>
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
@@ -1454,7 +1456,7 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
  }
  return result;
 }
-function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="combined"){
+function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType="combined"){
  const profile=importerProfiles[group];
  const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
  if(!idLabel)throw Error('Could not find the "د اساس ګڼه" field in the results worksheet.');
@@ -1470,7 +1472,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
- const gradeValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){for(let c=0;c<students[0].column;c++){const v=excelText(resultMatrix[r]?.[c]);if(v.includes("ټولګی")||v.toLowerCase()==="grade"){const next=excelText(resultMatrix[r]?.[c+1]);if(next)return next;}}}return "";})();
+ const gradeValue=String(manualGrade||"").trim();
  const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
  const records=[],seen=new Map();
  for(const student of students){
@@ -1541,8 +1543,8 @@ function renderResultPreview(records){
 }
 $("#previewBtn").onclick=async()=>{
  try{
-  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),examType="combined",group=$("#resultGrade").value;
-  if(!f||!term)throw Error("Choose the Excel workbook and enter the academic year.");
+  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),manualGrade=$("#resultClassName").value.trim(),examType="combined",group=$("#resultGrade").value;
+  if(!f||!term||!manualGrade)throw Error("Choose the Excel workbook, enter the academic year and enter the grade/class name (for example: اول الف).");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true,cellNF:false,cellText:false});
   const resultSheetName=findResultsSheet(wb);
@@ -1551,9 +1553,9 @@ $("#previewBtn").onclick=async()=>{
   const resultMatrix=XLSX.utils.sheet_to_json(wb.Sheets[resultSheetName],{header:1,defval:"",raw:true});
   const listMatrix=XLSX.utils.sheet_to_json(wb.Sheets[listSheetName],{header:1,defval:"",raw:true});
   const profile=importerProfiles[group];
-  const records=buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType);
+  const records=buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType);
   previewRows=records;renderResultPreview(records);$("#publishBtn").disabled=false;
-  setMsg($("#adminMsg"),"Validated "+records.length+" student records from the "+profile.name+" results worksheet. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. Both Midterm and Annual marks are imported from the same workbook. The portal does not calculate marks or pass/fail.", "success");
+  setMsg($("#adminMsg"),"Validated "+records.length+" student records for "+manualGrade+" using the "+profile.name+" Excel template. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. Both Midterm and Annual marks are imported from the same workbook. The portal does not calculate marks or pass/fail.", "success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;$("#preview").replaceChildren();setMsg($("#adminMsg"),friendly(e),"error");}
 };
 $("#publishBtn").onclick=async()=>{
@@ -1573,10 +1575,10 @@ $("#publishBtn").onclick=async()=>{
     const recordId=encodeURIComponent(r.studentId+"|combined|"+r.term);
     const resultData={
      ...(r.ownerUid?{ownerUid:r.ownerUid}:{}),studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
-     grade:r.grade||importerProfiles[$("#resultGrade").value].name,
-     workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||importerProfiles[$("#resultGrade").value].name)+"|combined|"+r.term),
-     workbookGroup:r.grade||importerProfiles[$("#resultGrade").value].name,
-     workbookName:$("#resultFile").files[0]?.name||importerProfiles[$("#resultGrade").value].name+" results",
+     grade:r.grade||$("#resultClassName").value.trim(),
+     workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||$("#resultClassName").value.trim())+"|combined|"+r.term),
+     workbookGroup:r.grade||$("#resultClassName").value.trim(),
+     workbookName:$("#resultFile").files[0]?.name||$("#resultClassName").value.trim()+" results",
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
      officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
