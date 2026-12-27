@@ -322,7 +322,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </section>
 <section class="admin-section hidden" id="studentsView">
 <h2>Students</h2>
-<p class="muted">Students are listed from the official student roster and published examination records. Published results are linked by اساس ګڼه. Select a student to view their information and examination history.</p>
+<p class="muted">Students are listed only when they have at least one published examination result. If all published results for a student are deleted, that student will disappear from this panel. Select a student to view their information and examination history.</p>
 <div class="row"><input id="studentSearch" type="search" placeholder="Search by student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
@@ -604,23 +604,14 @@ $("#refreshPublishedResults")?.addEventListener("click",loadPublishedResults);
 
 async function loadAdminStudents(){
  const box=$("#studentsDirectory");if(!box)return;
- box.textContent="Loading official student list and published examination records…";
- $("#studentsSummary").textContent="Checking student roster and published results…";
+ box.textContent="Loading students from published examination results…";
+ $("#studentsSummary").textContent="Checking published results…";
  try{
-  // Use the official roster as the source of student identities, then attach
-  // any published examination records matching each student's اساس ګڼه.
-  const [rosterSnap,resultSnap]=await Promise.all([
-   getDocs(collection(db,"studentRoster")),
-   getDocs(collection(db,"results"))
-  ]);
+  // Published results are the only source for the Students panel.
+  // A student remains listed while at least one published result exists.
+  const resultSnap=await getDocs(collection(db,"results"));
   const map=new Map();
-  rosterSnap.forEach(docSnap=>{
-   const x=docSnap.data()||{};
-   const id=normalizedStudentId(x.studentId||docSnap.id);
-   if(!id)return;
-   map.set(id,{id,name:x.fullName||x.studentName||"",grade:x.grade||"",info:{...x,fullName:x.fullName||x.studentName||"",grade:x.grade||"",section:x.section||""},latestRecordTime:0,exams:[]});
-  });
-  let publishedRecords=0,matchedResults=0,unmatchedResults=0;
+  let publishedRecords=0,unmatchedResults=0;
   resultSnap.forEach(docSnap=>{
    const x=docSnap.data()||{};
    if(x.published!==true)return;
@@ -637,20 +628,19 @@ async function loadAdminStudents(){
    if(recordTime>=student.latestRecordTime){
     student.name=x.studentName||info.fullName||student.name;
     student.grade=x.grade||info.grade||student.grade;
-    if(info.fullName||info.fatherName||info.grandfatherName)student.info={...student.info,...info};
+    if(Object.keys(info).length)student.info={...student.info,...info};
     student.latestRecordTime=recordTime;
    }
    student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
-   matchedResults++;
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   renderStudentDirectory();
-  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) listed · "+rosterSnap.size+" official roster record(s) · "+matchedResults+" published examination record(s) linked";
-  if(!rosterSnap.size&&!publishedRecords)$("#studentsSummary").textContent="No official student records or published results were found. Import the official student list or publish a results workbook.";
+  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) found from "+publishedRecords+" published examination record(s).";
+  if(!publishedRecords)$("#studentsSummary").textContent="No published examination results found. Students will appear here after results are published.";
   else if(unmatchedResults)$("#studentsSummary").textContent+=" · "+unmatchedResults+" published result record(s) had no readable student ID.";
  }catch(e){
   box.textContent="Could not load student data: "+friendly(e);
-  $("#studentsSummary").textContent="Student records could not be read. Check administrator permissions for the studentRoster and results collections.";
+  $("#studentsSummary").textContent="Student records could not be read. Check administrator permissions for the results collection.";
  }
 }
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
