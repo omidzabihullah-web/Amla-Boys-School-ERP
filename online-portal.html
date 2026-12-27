@@ -360,7 +360,6 @@ body.signed-out>.school-header{display:none}
  <div class="row" style="align-items:flex-start;gap:14px">
   <div class="panel" style="flex:1;min-width:220px"><h3>By grade / class</h3><div id="statisticsGrades"></div></div>
   <div class="panel" style="flex:1;min-width:220px"><h3>By examination</h3><div id="statisticsExams"></div></div>
-  <div class="panel" style="flex:1;min-width:220px"><h3>Result status</h3><div id="statisticsOutcomes"></div></div>
  </div>
  <p class="muted">Statistics are calculated from published school records. Student totals use unique اساس ګڼه. Attendance figures are totals recorded in published examination sheets.</p>
  <hr>
@@ -499,24 +498,27 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),s
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
- const box=$("#studentsDirectory"),q=studentText($("#studentSearch").value).toLocaleLowerCase(),mode=$("#studentSearchMode")?.value||"both";
+ const box=$("#studentsDirectory"),q=studentText($("#studentSearch").value).trim().toLocaleLowerCase(),mode=$("#studentSearchMode")?.value||"both";
  box.innerHTML="";
+ if(!q){
+  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) available. Search by student name or اساس ګڼه to open a profile.";
+  box.textContent="Enter a student's name or اساس ګڼه above to find and open that student's profile.";
+  return;
+ }
  const filtered=adminStudentRecords.filter(x=>{
   const name=String(x.name||"").toLocaleLowerCase(),id=String(x.id||"").toLocaleLowerCase(),grade=String(x.grade||"").toLocaleLowerCase();
-  if(!q)return true;
   if(mode==="name")return name.includes(q);
   if(mode==="id")return id.includes(q);
   return (name+" "+id+" "+grade).includes(q);
  });
- $("#studentsSummary").textContent=filtered.length+" student(s) shown · "+adminStudentRecords.length+" student(s) found in published results";
- if(!filtered.length){box.textContent=adminStudentRecords.length?"No students match your search.":"No published student results found yet. Publish a results workbook to add students here.";return;}
- filtered.forEach(student=>{
-  const button=document.createElement("button");button.type="button";button.className="student-card";
-  const name=document.createElement("strong");name.textContent=student.name||"Unnamed student";
-  const id=document.createElement("span");id.textContent="Student ID: "+student.id;
-  const grade=document.createElement("span");grade.textContent="Grade: "+(student.grade||"—")+" · "+student.exams.length+" examination record(s)";
-  button.append(name,id,grade);button.onclick=()=>openStudentDetails(student);box.append(button);
- });
+ if(!filtered.length){$("#studentsSummary").textContent="No matching student found.";box.textContent="No students match your search. Try another name or اساس ګڼه.";return;}
+ const student=filtered[0];
+ $("#studentsSummary").textContent=filtered.length>1?"Showing the first match. Refine your search to find another student.":"1 student found.";
+ const button=document.createElement("button");button.type="button";button.className="student-card";
+ const name=document.createElement("strong");name.textContent=student.name||"Unnamed student";
+ const id=document.createElement("span");id.textContent="Student ID: "+student.id;
+ const grade=document.createElement("span");grade.textContent="Grade: "+(student.grade||"—")+" · "+student.exams.length+" examination record(s)";
+ button.append(name,id,grade);button.onclick=()=>openStudentDetails(student);box.append(button);
 }
 
 function combineExamRecords(exams){
@@ -791,11 +793,11 @@ function renderSchoolWideStatistics(records,extra,selectedYear){
 }
 function renderAcademicStatistics(records,selectedYear){
  const summary=$("#statisticsSummary");
- const selected=records.filter(x=>(x.examType||"annual")==="annual"&&(!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear));
+ const selected=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
  const getStudentId=x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"");
  const students=new Set(selected.map(getStudentId).filter(Boolean));
  const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
- const gradeCounts=new Map(),examCounts=new Map(),outcomeCounts=new Map();
+ const gradeCounts=new Map(),examCounts=new Map();
  const addStudent=(map,label,id)=>{
   if(!id)return;
   if(!map.has(label))map.set(label,new Set());
@@ -805,8 +807,7 @@ function renderAcademicStatistics(records,selectedYear){
   const id=getStudentId(x);
   const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");addStudent(gradeCounts,grade,id);
   const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");addStudent(examCounts,exam,id);
-  const raw=studentText(x.officialResult??"").trim(),outcome=raw||"Not specified in workbook";
-  addStudent(outcomeCounts,outcome,id);
+
  });
  summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · Student totals are counted by unique اساس ګڼه";
  const cards=$("#statisticsCards");cards.replaceChildren();
@@ -826,7 +827,6 @@ function renderAcademicStatistics(records,selectedYear){
  };
  renderCounts("#statisticsGrades",gradeCounts);
  renderCounts("#statisticsExams",examCounts);
- renderCounts("#statisticsOutcomes",outcomeCounts);
 }
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
 $("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
