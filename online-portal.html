@@ -584,26 +584,40 @@ $("#refreshPublishedResults")?.addEventListener("click",loadPublishedResults);
 async function loadAdminStudents(){
  const box=$("#studentsDirectory");if(!box)return;
  box.textContent="Loading published student records…";
+ $("#studentsSummary").textContent="Checking published examination records…";
  try{
+  // Admin reads the same published results collection used by the Results panel.
   const snap=await getDocs(collection(db,"results"));
-  const map=new Map();
+  const map=new Map();let publishedRecords=0,skippedRecords=0;
   snap.forEach(docSnap=>{
-   const x=docSnap.data();if(x.published!==true||!x.studentId)return;
-   const id=normalizedStudentId(x.studentId);if(!id)return;
+   const x=docSnap.data()||{};
+   if(x.published!==true){skippedRecords++;return;}
+   publishedRecords++;
+   // Accept the canonical top-level ID and older/import variants stored in studentInfo.
+   const rawId=x.studentId||x.studentInfo?.studentId||x.studentInfo?. اساسګڼه||"";
+   const id=normalizedStudentId(rawId);
+   if(!id){skippedRecords++;return;}
    const recordTime=x.createdAt?.seconds||0;
-   if(!map.has(id))map.set(id,{id,name:x.studentName||x.studentInfo?.fullName||"",grade:x.grade||x.studentInfo?.grade||"",info:x.studentInfo||{},latestRecordTime:recordTime,exams:[]});
+   const info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
+   if(!map.has(id))map.set(id,{id,name:x.studentName||info.fullName||"",grade:x.grade||info.grade||"",info,latestRecordTime:recordTime,exams:[]});
    const student=map.get(id);
    if(recordTime>=student.latestRecordTime){
-    student.name=x.studentName||x.studentInfo?.fullName||student.name;
-    student.grade=x.grade||x.studentInfo?.grade||student.grade;
-    student.info=x.studentInfo||student.info;
+    student.name=x.studentName||info.fullName||student.name;
+    student.grade=x.grade||info.grade||student.grade;
+    student.info=info.fullName?info:student.info;
     student.latestRecordTime=recordTime;
    }
-   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||x.studentInfo?.grade||""});
+   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
   renderStudentDirectory();
- }catch(e){box.textContent="Could not load students: "+friendly(e);}
+  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) found · "+publishedRecords+" published result record(s) checked";
+  if(!publishedRecords&&snap.size)$("#studentsSummary").textContent="No published result records found. "+snap.size+" unpublished record(s) are stored.";
+  else if(publishedRecords&&!adminStudentRecords.length)$("#studentsSummary").textContent=publishedRecords+" published result record(s) found, but none contained a readable student ID. Check the uploaded workbook's اساس ګڼه column.";
+ }catch(e){
+  box.textContent="Could not load students: "+friendly(e);
+  $("#studentsSummary").textContent="Student records could not be read. Check the administrator's Firestore access.";
+ }
 }
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
 $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
