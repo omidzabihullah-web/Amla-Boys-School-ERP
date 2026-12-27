@@ -555,17 +555,19 @@ function openStudentDetails(student){
  const heading=document.createElement("h3");heading.textContent="Student information";body.append(heading);
  appendInfoTable(body,[["Student name",info.fullName||student.name],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Student ID (اساس ګڼه)",student.id],["Class / Grade",info.grade||student.grade],["Section",info.section],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]]);
  const examHeading=document.createElement("h3");examHeading.textContent="Examination history";body.append(examHeading);
- student.exams.sort((a,b)=>(a.examType==="midterm"?0:1)-(b.examType==="midterm"?0:1)||String(b.term||"").localeCompare(String(a.term||"")));
- student.exams.forEach(exam=>{
+ const examGroups=new Map();
+ student.exams.forEach(exam=>{const key=exam.term||"";if(!examGroups.has(key))examGroups.set(key,[]);examGroups.get(key).push(exam);});
+ [...examGroups.values()].forEach(group=>{
+  const exam=combineExamRecords(group);if(!exam)return;
   const section=document.createElement("section");section.className="notice";
   const title=document.createElement("h4");title.textContent="Midterm + Annual results · "+(exam.term||"");section.append(title);
   const subjectTable=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
   ["Subject","Midterm marks","Annual marks","Official subject result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);subjectTable.append(thead);
   const tbody=document.createElement("tbody");
-  (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??mark.marks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
+  (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
-  const a=exam.attendance||{};appendInfoTable(section,[["School days",a.schoolDays],["Present",a.present],["Absent",a.absent],["Sick",a.sick],["Leave",a.leave]]);
+  const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
   if(studentText(exam.remarks)){const p=document.createElement("p");p.textContent="School remarks: "+exam.remarks;section.append(p);}
   body.append(section);
  });
@@ -689,7 +691,7 @@ async function loadAdminStudents(){
     if(Object.keys(info).length)student.info={...student.info,...info};
     student.latestRecordTime=recordTime;
    }
-   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
+   student.exams.push({term:x.term||"",examType:x.examType||"annual",studentName:x.studentName||"",studentInfo:info,grade:x.grade||info.grade||"",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   renderStudentDirectory();
