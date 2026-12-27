@@ -669,18 +669,25 @@ async function loadAcademicStatistics(){
 function renderAcademicStatistics(records,selectedYear){
  const summary=$("#statisticsSummary");
  const selected=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
- const students=new Set(selected.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
+ const getStudentId=x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"");
+ const students=new Set(selected.map(getStudentId).filter(Boolean));
  const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
  const gradeCounts=new Map(),examCounts=new Map(),outcomeCounts=new Map();
+ const addStudent=(map,label,id)=>{
+  if(!id)return;
+  if(!map.has(label))map.set(label,new Set());
+  map.get(label).add(id);
+ };
  selected.forEach(x=>{
-  const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");gradeCounts.set(grade,(gradeCounts.get(grade)||0)+1);
-  const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");examCounts.set(exam,(examCounts.get(exam)||0)+1);
+  const id=getStudentId(x);
+  const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");addStudent(gradeCounts,grade,id);
+  const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");addStudent(examCounts,exam,id);
   const raw=studentText(x.officialResult??"").trim(),outcome=raw||"Not specified in workbook";
-  outcomeCounts.set(outcome,(outcomeCounts.get(outcome)||0)+1);
+  addStudent(outcomeCounts,outcome,id);
  });
- summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+selected.length+" published result records";
+ summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · Student totals are counted by unique اساس ګڼه";
  const cards=$("#statisticsCards");cards.replaceChildren();
- [["Unique students",students.size],["Result records",selected.length],["Excel workbooks",workbooks.size],["Academic years",selectedYear?1:academicStatisticsYearCount]].forEach(([label,value])=>{
+ [["Unique students (اساس ګڼه)",students.size],["Excel workbooks",workbooks.size],["Academic years",selectedYear?1:academicStatisticsYearCount]].forEach(([label,value])=>{
   const card=document.createElement("div");card.className="shortcut";
   const b=document.createElement("b");b.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(b,span);cards.append(card);
  });
@@ -688,7 +695,7 @@ function renderAcademicStatistics(records,selectedYear){
   const target=$(targetId);target.replaceChildren();
   if(!map.size){target.textContent="No data available.";return;}
   const table=document.createElement("table"),tbody=document.createElement("tbody");
-  [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).forEach(([label,count])=>{
+  [...map.entries()].map(([label,ids])=>[label,ids.size]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).forEach(([label,count])=>{
    const tr=document.createElement("tr"),name=document.createElement("td"),number=document.createElement("td");
    name.textContent=label;number.textContent=String(count);number.style.textAlign="right";tr.append(name,number);tbody.append(tr);
   });
