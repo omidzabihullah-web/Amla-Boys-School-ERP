@@ -646,66 +646,60 @@ $("#settingsBack").addEventListener("click",()=>{
  $("#settingsPages").classList.add("hidden");$("#settingsMenu").classList.remove("hidden");
  document.querySelectorAll(".settings-page").forEach(page=>page.classList.add("hidden"));
 });
+let academicStatisticsCache=[];
+let academicStatisticsYearCount=0;
 async function loadAcademicStatistics(){
  const summary=$("#statisticsSummary"),yearSelect=$("#statisticsYear");
  if(!summary||!yearSelect)return;
  summary.textContent="Loading published result records…";
  try{
   const snap=await getDocs(collection(db,"results"));
-  const records=[];
-  snap.forEach(d=>{const x=d.data()||{};if(x.published!==true)return;records.push(x);});
-  const years=[...new Set(records.map(x=>studentText(x.term||x.studentInfo?.schoolYear||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
-  academicStatisticsCache=records;
+  academicStatisticsCache=[];
+  snap.forEach(d=>{const x=d.data()||{};if(x.published===true)academicStatisticsCache.push(x);});
+  const years=[...new Set(academicStatisticsCache.map(x=>studentText(x.term||x.studentInfo?.schoolYear||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
+  academicStatisticsYearCount=years.length;
   const previous=yearSelect.value;
   yearSelect.replaceChildren();
   const allOption=document.createElement("option");allOption.value="";allOption.textContent="All academic years";yearSelect.append(allOption);
   years.forEach(y=>{const option=document.createElement("option");option.value=y;option.textContent=y;yearSelect.append(option);});
   yearSelect.value=years.includes(previous)?previous:"";
-  const selectedYear=yearSelect.value;
-  renderAcademicStatistics(records,selectedYear);
+  renderAcademicStatistics(academicStatisticsCache,yearSelect.value);
+ }catch(e){summary.textContent="Could not load statistics: "+friendly(e);}
 }
 function renderAcademicStatistics(records,selectedYear){
  const summary=$("#statisticsSummary");
-  const selected=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
-  const students=new Set(selected.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
-  const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
-  const gradeCounts=new Map(),examCounts=new Map(),outcomeCounts=new Map();
-  selected.forEach(x=>{
-   const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");gradeCounts.set(grade,(gradeCounts.get(grade)||0)+1);
-   const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");examCounts.set(exam,(examCounts.get(exam)||0)+1);
-   const raw=studentText(x.officialResult??"").trim();
-   const outcome=raw||"Not specified in workbook";outcomeCounts.set(outcome,(outcomeCounts.get(outcome)||0)+1);
+ const selected=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
+ const students=new Set(selected.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
+ const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
+ const gradeCounts=new Map(),examCounts=new Map(),outcomeCounts=new Map();
+ selected.forEach(x=>{
+  const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");gradeCounts.set(grade,(gradeCounts.get(grade)||0)+1);
+  const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");examCounts.set(exam,(examCounts.get(exam)||0)+1);
+  const raw=studentText(x.officialResult??"").trim(),outcome=raw||"Not specified in workbook";
+  outcomeCounts.set(outcome,(outcomeCounts.get(outcome)||0)+1);
+ });
+ summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+selected.length+" published result records";
+ const cards=$("#statisticsCards");cards.replaceChildren();
+ [["Unique students",students.size],["Result records",selected.length],["Excel workbooks",workbooks.size],["Academic years",selectedYear?1:academicStatisticsYearCount]].forEach(([label,value])=>{
+  const card=document.createElement("div");card.className="shortcut";
+  const b=document.createElement("b");b.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(b,span);cards.append(card);
+ });
+ const renderCounts=(targetId,map)=>{
+  const target=$(targetId);target.replaceChildren();
+  if(!map.size){target.textContent="No data available.";return;}
+  const table=document.createElement("table"),tbody=document.createElement("tbody");
+  [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).forEach(([label,count])=>{
+   const tr=document.createElement("tr"),name=document.createElement("td"),number=document.createElement("td");
+   name.textContent=label;number.textContent=String(count);number.style.textAlign="right";tr.append(name,number);tbody.append(tr);
   });
-  summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+selected.length+" published result records";
-  const cards=$("#statisticsCards");cards.replaceChildren();
-  [["Unique students",students.size],["Result records",selected.length],["Excel workbooks",workbooks.size],["Academic years",selectedYear?1:years.length]].forEach(([label,value])=>{
-   const card=document.createElement("div");card.className="shortcut";
-   const b=document.createElement("b");b.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(b,span);cards.append(card);
-  });
-  const renderCounts=(targetId,map)=>{
-   const target=$(targetId);target.replaceChildren();
-   if(!map.size){target.textContent="No data available.";return;}
-   const table=document.createElement("table"),tbody=document.createElement("tbody");
-   [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).forEach(([label,count])=>{
-    const tr=document.createElement("tr"),name=document.createElement("td"),number=document.createElement("td");
-    name.textContent=label;number.textContent=String(count);number.style.textAlign="right";tr.append(name,number);tbody.append(tr);
-   });
-   table.append(tbody);target.append(table);
-  };
-  renderCounts("#statisticsGrades",gradeCounts);
-  renderCounts("#statisticsExams",examCounts);
-  renderCounts("#statisticsOutcomes",outcomeCounts);
- }catch(e){summary.textContent="Could not load statistics: "+friendly(e);}
+  table.append(tbody);target.append(table);
+ };
+ renderCounts("#statisticsGrades",gradeCounts);
+ renderCounts("#statisticsExams",examCounts);
+ renderCounts("#statisticsOutcomes",outcomeCounts);
 }
-$("#statisticsYear")?.addEventListener("change",()=>{
- const year=$("#statisticsYear").value;
- // Re-render from the already loaded collection when possible.
- loadAcademicStatisticsForYear(year);
-});
-let academicStatisticsCache=null;
-$("#statisticsYear")?.addEventListener("change",()=>{if(academicStatisticsCache)renderAcademicStatistics(academicStatisticsCache,$("#statisticsYear").value);});
-$("#refreshStatistics")?.addEventListener("click",()=>{academicStatisticsCache=null;loadAcademicStatistics();});
-let academicStatisticsCache=null;
+$("#statisticsYear")?.addEventListener("change",()=>renderAcademicStatistics(academicStatisticsCache,$("#statisticsYear").value));
+$("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
 function showAdminView(viewId){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","statisticsView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
