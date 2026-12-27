@@ -528,14 +528,25 @@ function combineExamRecords(exams){
   combined.grade=combined.grade||exam.grade||exam.studentInfo?.grade||"";
   Object.entries(exam.attendance||{}).forEach(([k,v])=>{if(studentText(v)!=="")combined.attendance[k]=v;});
   if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
+  const examKind=String(exam.examType||"").trim().toLowerCase();
   (exam.subjects||[]).forEach(mark=>{
-   const key=String(mark.subject||"").trim();
+   const key=String(mark.subject||mark.subjectName||"").trim();
    if(!key)return;
    if(!bySubject.has(key))bySubject.set(key,{subject:key,midtermMarks:"",annualMarks:"",officialResult:""});
    const target=bySubject.get(key);
-   if(exam.examType==="midterm")target.midtermMarks=mark.midtermMarks??mark.marks??target.midtermMarks;
-   else if(exam.examType==="annual")target.annualMarks=mark.annualMarks??mark.marks??target.annualMarks;
-   else {target.midtermMarks=mark.midtermMarks??target.midtermMarks;target.annualMarks=mark.annualMarks??mark.marks??target.annualMarks;}
+   const mid=mark.midtermMarks??mark.midterm??"";
+   const annual=mark.annualMarks??mark.annual??"";
+   if(examKind==="midterm")target.midtermMarks=mid!==""?mid:(mark.marks??target.midtermMarks);
+   else if(examKind==="annual")target.annualMarks=annual!==""?annual:(mark.marks??target.annualMarks);
+   else {
+    if(mid!=="")target.midtermMarks=mid;
+    if(annual!=="")target.annualMarks=annual;
+    // Older combined records stored only a single marks value.
+    if(mid===""&&annual===""&&mark.marks!==""){
+     if(target.midtermMarks==="")target.midtermMarks=mark.marks;
+     else if(target.annualMarks==="")target.annualMarks=mark.marks;
+    }
+   }
    if(studentText(mark.officialResult))target.officialResult=mark.officialResult;
   });
   if(studentText(exam.officialResult))combined.officialResult=combined.officialResult?combined.officialResult+" · "+exam.officialResult:exam.officialResult;
@@ -872,6 +883,8 @@ function parseCSV(text){
  });
 }
 function show(role){
+  // Hide the main school header only while signed out; restore it for every signed-in view.
+ document.body.classList.toggle("signed-out",!role);
   if(role==="admin"){
    const user=auth.currentUser;
    $("#settingsAccountEmail").textContent=user?.email||"Administrator account";
