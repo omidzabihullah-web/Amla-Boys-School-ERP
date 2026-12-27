@@ -888,7 +888,7 @@ async function activateSignedInUser(user){
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();}
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();}
  else if(profile.role==="student"){show("student");await loadStudentWorkspace(user,profile);}
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
