@@ -502,7 +502,7 @@ function openStudentDetails(student){
  const body=$("#studentDialogBody");body.innerHTML="";
  const info=student.info||{};
  const heading=document.createElement("h3");heading.textContent="Student information";body.append(heading);
- appendInfoTable(body,[["Student name",info.fullName||student.name],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Student ID",student.id],["Grade",info.grade||student.grade],["Section",info.section],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]]);
+ appendInfoTable(body,[["Student name",info.fullName||student.name],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Student ID (اساس ګڼه)",student.id],["Class / Grade",info.grade||student.grade],["Section",info.section],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]]);
  const examHeading=document.createElement("h3");examHeading.textContent="Examination history";body.append(examHeading);
  student.exams.sort((a,b)=>(a.examType==="midterm"?0:1)-(b.examType==="midterm"?0:1)||String(b.term||"").localeCompare(String(a.term||"")));
  student.exams.forEach(exam=>{
@@ -590,12 +590,16 @@ async function loadAdminStudents(){
   snap.forEach(docSnap=>{
    const x=docSnap.data();if(x.published!==true||!x.studentId)return;
    const id=normalizedStudentId(x.studentId);if(!id)return;
-   if(!map.has(id))map.set(id,{id,name:x.studentName||x.studentInfo?.fullName||"",grade:x.grade||x.studentInfo?.grade||"",info:x.studentInfo||{},exams:[]});
+   const recordTime=x.createdAt?.seconds||0;
+   if(!map.has(id))map.set(id,{id,name:x.studentName||x.studentInfo?.fullName||"",grade:x.grade||x.studentInfo?.grade||"",info:x.studentInfo||{},latestRecordTime:recordTime,exams:[]});
    const student=map.get(id);
-   if(!student.name)student.name=x.studentName||x.studentInfo?.fullName||"";
-   if(!student.grade)student.grade=x.grade||x.studentInfo?.grade||"";
-   if(Object.keys(student.info).length===0&&x.studentInfo)student.info=x.studentInfo;
-   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||""});
+   if(recordTime>=student.latestRecordTime){
+    student.name=x.studentName||x.studentInfo?.fullName||student.name;
+    student.grade=x.grade||x.studentInfo?.grade||student.grade;
+    student.info=x.studentInfo||student.info;
+    student.latestRecordTime=recordTime;
+   }
+   student.exams.push({term:x.term||"",examType:x.examType||"annual",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||x.studentInfo?.grade||""});
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
   renderStudentDirectory();
@@ -1284,8 +1288,9 @@ $("#publishBtn").onclick=async()=>{
     const recordId=encodeURIComponent(r.studentId+"|"+r.examType+"|"+r.term);
     batch.set(doc(db,"results",recordId),{
      ownerUid:r.ownerUid,studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
-     grade:r.grade,workbookId:encodeURIComponent($("#resultGrade").value+"|"+r.examType+"|"+r.term),
-     workbookGroup:importerProfiles[$("#resultGrade").value].name,
+     grade:r.grade||importerProfiles[$("#resultGrade").value].name,
+     workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||importerProfiles[$("#resultGrade").value].name)+"|"+r.examType+"|"+r.term),
+     workbookGroup:r.grade||importerProfiles[$("#resultGrade").value].name,
      workbookName:$("#resultFile").files[0]?.name||importerProfiles[$("#resultGrade").value].name+" results",
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
      officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
