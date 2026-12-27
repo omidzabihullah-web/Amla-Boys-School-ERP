@@ -615,6 +615,35 @@ async function loadAdminStudents(){
  $("#studentsSummary").textContent="Checking published results…";
  try{
   const resultSnap=await getDocs(collection(db,"results"));
+  // Admin-side account linking: results published before a student registers
+  // are linked on the next Students refresh, without weakening student read rules.
+  const publishedDocs=resultSnap.docs.filter(d=>{
+   const x=d.data()||{};
+   return (x.published===true||String(x.published).toLowerCase()==="true"||x.published===1)&&!x.ownerUid;
+  });
+  const ids=[...new Set(publishedDocs.map(d=>{
+   const x=d.data()||{},info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
+   return normalizedStudentId(x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"");
+  }).filter(Boolean))];
+  const links=new Map();
+  for(let i=0;i<ids.length;i+=50){
+   const found=await Promise.all(ids.slice(i,i+50).map(id=>getDoc(doc(db,"studentIdIndex",id))));
+   found.forEach((snap,j)=>{if(snap.exists()&&snap.data().uid)links.set(ids[i+j],snap.data().uid);});
+  }
+  const pendingLinks=publishedDocs.filter(d=>{
+   const x=d.data()||{},info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
+   const id=normalizedStudentId(x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"");
+   return id&&links.has(id);
+  });
+  for(let i=0;i<pendingLinks.length;i+=400){
+   const batch=writeBatch(db);
+   pendingLinks.slice(i,i+400).forEach(d=>{
+    const x=d.data()||{},info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
+    const id=normalizedStudentId(x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"");
+    batch.update(d.ref,{ownerUid:links.get(id)});
+   });
+   await batch.commit();
+  }
   const map=new Map();
   let publishedRecords=0,unmatchedResults=0;
   resultSnap.forEach(docSnap=>{
@@ -1433,16 +1462,15 @@ $("#publishBtn").onclick=async()=>{
   const resolved=[];
   for(const r of previewRows){
    const key=normalizedStudentId(r.studentId);
-   const idx=await getDoc(doc(db,"studentIdIndex",key));
-   if(!idx.exists()||!idx.data().uid)throw Error("No linked student account for student ID "+r.studentId+". Import the official student roster and link the student's account first.");
-   resolved.push({...r,ownerUid:idx.data().uid});
+   const idx=key?await getDoc(doc(db,"studentIdIndex",key)):null;
+   resolved.push({...r,ownerUid:idx?.exists()&&idx.data().uid?idx.data().uid:""});
   }
   for(let i=0;i<resolved.length;i+=400){
    const batch=writeBatch(db);
    resolved.slice(i,i+400).forEach(r=>{
     const recordId=encodeURIComponent(r.studentId+"|"+r.examType+"|"+r.term);
-    batch.set(doc(db,"results",recordId),{
-     ownerUid:r.ownerUid,studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
+    const resultData={
+     ...(r.ownerUid?{ownerUid:r.ownerUid}:{}),studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
      grade:r.grade||importerProfiles[$("#resultGrade").value].name,
      workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||importerProfiles[$("#resultGrade").value].name)+"|"+r.examType+"|"+r.term),
      workbookGroup:r.grade||importerProfiles[$("#resultGrade").value].name,
@@ -1450,7 +1478,8 @@ $("#publishBtn").onclick=async()=>{
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
      officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
-    });
+    };
+    batch.set(doc(db,"results",recordId),resultData);
    });
    await batch.commit();committed+=Math.min(400,resolved.length-i);
   }
