@@ -278,7 +278,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </div>
 <section class="admin-section" id="resultsSection">
 <div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div></div>
-<div class="notice">Only the Final / Annual examination (کلنۍ ازموينه) is supported. Upload the finalized annual Excel results. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
+<div class="notice">Upload one finalized Excel workbook containing both Midterm (چهارنيمه ازموينه) and Annual (کلنۍ ازموينه) marks. Both examinations will be published and shown together in one student result. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
 <label for="resultTerm">Academic year</label><input id="resultTerm" maxlength="80" placeholder="۱۴۰۵">
 <label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 — Primary template</option><option value="7-9">Grades 7–9 — Middle template</option><option value="10-11">Grades 10–11 — Secondary template</option><option value="12">Grade 12 — Graduation template</option></select>
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
@@ -518,6 +518,27 @@ function renderStudentDirectory(){
  });
 }
 
+function combineExamRecords(exams){
+ const bySubject=new Map(),combined={term:"",examType:"combined",subjects:[],officialResult:"",attendance:{},remarks:""};
+ (exams||[]).forEach(exam=>{
+  combined.term=combined.term||exam.term||"";
+  Object.entries(exam.attendance||{}).forEach(([k,v])=>{if(studentText(v)!=="")combined.attendance[k]=v;});
+  if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
+  (exam.subjects||[]).forEach(mark=>{
+   const key=String(mark.subject||"").trim();
+   if(!key)return;
+   if(!bySubject.has(key))bySubject.set(key,{subject:key,midtermMarks:"",annualMarks:"",officialResult:""});
+   const target=bySubject.get(key);
+   if(exam.examType==="midterm")target.midtermMarks=mark.midtermMarks??mark.marks??target.midtermMarks;
+   else if(exam.examType==="annual")target.annualMarks=mark.annualMarks??mark.marks??target.annualMarks;
+   else {target.midtermMarks=mark.midtermMarks??target.midtermMarks;target.annualMarks=mark.annualMarks??mark.marks??target.annualMarks;}
+   if(studentText(mark.officialResult))target.officialResult=mark.officialResult;
+  });
+  if(studentText(exam.officialResult))combined.officialResult=combined.officialResult?combined.officialResult+" · "+exam.officialResult:exam.officialResult;
+ });
+ combined.subjects=[...bySubject.values()];
+ return combined.subjects.length||Object.keys(combined.attendance).length||combined.remarks?combined:null;
+}
 function appendInfoTable(container,rows){
  const table=document.createElement("table"),body=document.createElement("tbody");
  rows.filter(([k,v])=>studentText(v)!=="").forEach(([k,v])=>{const tr=document.createElement("tr"),th=document.createElement("th"),td=document.createElement("td");th.textContent=k;td.textContent=String(v);tr.append(th,td);body.append(tr);});
@@ -534,11 +555,11 @@ function openStudentDetails(student){
  student.exams.sort((a,b)=>(a.examType==="midterm"?0:1)-(b.examType==="midterm"?0:1)||String(b.term||"").localeCompare(String(a.term||"")));
  student.exams.forEach(exam=>{
   const section=document.createElement("section");section.className="notice";
-  const title=document.createElement("h4");title.textContent=(exam.examType==="midterm"?"Midterm — چهارنيمه ازموينه":"Annual — کلنۍ ازموينه")+" · "+(exam.term||"");section.append(title);
+  const title=document.createElement("h4");title.textContent="Midterm + Annual results · "+(exam.term||"");section.append(title);
   const subjectTable=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
-  ["Subject","Marks recorded in Excel","Official subject result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);subjectTable.append(thead);
+  ["Subject","Midterm marks","Annual marks","Official subject result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);subjectTable.append(thead);
   const tbody=document.createElement("tbody");
-  (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.marks,mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
+  (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??mark.marks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const a=exam.attendance||{};appendInfoTable(section,[["School days",a.schoolDays],["Present",a.present],["Absent",a.absent],["Sick",a.sick],["Leave",a.leave]]);
@@ -650,7 +671,7 @@ async function loadAdminStudents(){
    const isPublished=x.published===true||String(x.published).toLowerCase()==="true"||x.published===1;
    if(!isPublished)return;
    publishedRecords++;
-   if((x.examType||"annual")!=="annual")return;
+   
    const info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
    let rawId=x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"";
    if(!rawId){try{rawId=decodeURIComponent(docSnap.id).split("|")[0]||"";}catch{}}
@@ -1136,21 +1157,21 @@ async function loadStudentWorkspace(user,profile){
  if(rs.empty)resultsBox.textContent="No published results are linked to this student account yet. Please ask the school administrator to verify your اساس ګڼه and student account link.";
  else{
   const grouped=new Map();
-  rs.forEach(s=>{const x=s.data();if((x.examType||"annual")!=="annual")return;const key=(x.examType||"annual")+"|"+(x.term||"");if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
+  rs.forEach(s=>{const x=s.data();const key=(x.term||"");if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
   const order={midterm:0,annual:1,other:2};
   [...grouped.entries()].sort((a,b)=>(order[a[1][0].examType]??2)-(order[b[1][0].examType]??2)).forEach(([key,items])=>{
    items.forEach(x=>{
     const section=document.createElement("section");section.className="notice";
-    const heading=document.createElement("h3");heading.textContent=(x.examType==="midterm"?"Midterm — چهارنيمه ازموينه":x.examType==="annual"?"Annual — کلنۍ ازموينه":"Examination")+" · "+(x.term||"");section.append(heading);
+    const heading=document.createElement("h3");heading.textContent="Midterm + Annual results · "+(x.term||"");section.append(heading);
     const info=x.studentInfo||{},infoTable=document.createElement("table"),infoBody=document.createElement("tbody");
     [["Student",info.fullName||x.studentName],["Student ID",x.studentId||x.studentId],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Grade",info.grade||x.grade],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]].filter(pair=>String(pair[1]??"").trim()!=="").forEach(pair=>{const tr=document.createElement("tr");const th=document.createElement("th");th.textContent=pair[0];const td=document.createElement("td");td.textContent=String(pair[1]);tr.append(th,td);infoBody.append(tr);});
     infoTable.append(infoBody);section.append(infoTable);
     const subjectTitle=document.createElement("h4");subjectTitle.textContent="Subject marks — as recorded in Excel";section.append(subjectTitle);
     const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
     const splitGrade12=x.splitMarks===true;
-    (splitGrade12?["Subject","Coursework marks","Final exam marks"]:["Subject","Marks recorded in Excel"]).forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);table.append(thead);
+    (splitGrade12?["Subject","Coursework marks","Final exam marks"]:["Subject","Midterm marks","Annual marks"]).forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);table.append(thead);
     const body=document.createElement("tbody");
-    (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");const values=splitGrade12?[mark.subject,mark.continuousMarks,mark.annualExamMarks]:[mark.subject,mark.marks];values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
+    (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");const values=splitGrade12?[mark.subject,mark.continuousMarks,mark.annualExamMarks]:[mark.subject,mark.midtermMarks??"",mark.annualMarks??mark.marks??""];values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);});body.append(tr);});
     table.append(body);section.append(table);
     const result=document.createElement("p");result.textContent="Official result: "+String(x.officialResult??"—");section.append(result);
     const a=x.attendance||{},attendance=document.createElement("p");attendance.textContent="Attendance — School days: "+String(a.schoolDays??"—")+" · Present: "+String(a.present??"—")+" · Absent: "+String(a.absent??"—")+" · Sick: "+String(a.sick??"—")+" · Leave: "+String(a.leave??"—");section.append(attendance);
@@ -1361,7 +1382,7 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
  }
  return result;
 }
-function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
+function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="combined"){
  const profile=importerProfiles[group];
  const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
  if(!idLabel)throw Error('Could not find the "د اساس ګڼه" field in the results worksheet.');
@@ -1402,11 +1423,11 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
    if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت"].some(x=>lower===x))continue;
    const midterm=excelCell(row,col),annual=excelCell(row,col+1),official=excelCell(row,col+2);
    if([midterm,annual,official].every(v=>excelText(v)===""))continue;
-   subjects.push({subject,marks:examType==="annual"?annual:midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
+   subjects.push({subject,marks:annual||midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
   }
   const attendance=readStudentAttendance(resultMatrix,col,labelColumn);
   const officialResult=subjects.map(x=>x.officialResult).filter(v=>excelText(v)!=="").join(" · ");
-  const selectedMarks=subjects.filter(x=>excelText(x.marks)!=="");
+  const selectedMarks=subjects.filter(x=>excelText(x.midtermMarks)!==""||excelText(x.annualMarks)!=="");
   const hasAttendance=Object.values(attendance).some(v=>excelText(v)!=="");
   if(!selectedMarks.length&&!hasAttendance&&!officialResult)continue;
   const info={
@@ -1416,7 +1437,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
    address:getLabelValue(resultMatrix,["اصلياستوګنځای","اصلياستوګنځی","address"],col,col)
   };
   records.push({
-   studentId:id,studentName:fullName,term,examType,grade:gradeValue,splitMarks:false,
+   studentId:id,studentName:fullName,term,examType:"combined",grade:gradeValue,splitMarks:false,
    studentInfo:info,subjects:selectedMarks.map(x=>({subject:x.subject,marks:x.marks,officialResult:x.officialResult})),
    officialResult,attendance,remarks:""
   });
@@ -1427,19 +1448,19 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType){
 }
 function renderResultPreview(records){
  const table=document.createElement("table"),thead=document.createElement("thead"),head=document.createElement("tr");
- ["Student","Student ID","Grade","Examination","Academic year","Subjects with marks","Official subject results","Attendance"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});
+ ["Student","Student ID","Grade","Examinations","Academic year","Subjects with marks","Official subject results","Attendance"].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th);});
  thead.append(head);table.append(thead);
  const body=document.createElement("tbody");
  records.slice(0,100).forEach(x=>{
   const tr=document.createElement("tr");
-  const values=[x.studentName,x.studentId,x.grade,x.examType==="midterm"?"Midterm — چهارنيمه ازموينه":"Annual — کلنۍ ازموينه",x.term,x.subjects.length,x.subjects.filter(s=>excelText(s.officialResult)!=="").length,Object.entries(x.attendance).map(([k,v])=>k+": "+(v??"")).join(" · ")];
+  const values=[x.studentName,x.studentId,x.grade,"Midterm + Annual",x.term,x.subjects.length,x.subjects.filter(s=>excelText(s.officialResult)!=="").length,Object.entries(x.attendance).map(([k,v])=>k+": "+(v??"")).join(" · ")];
   values.forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"—");tr.append(td);});body.append(tr);
  });
  table.append(body);$("#preview").replaceChildren(table);
 }
 $("#previewBtn").onclick=async()=>{
  try{
-  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),examType="annual",group=$("#resultGrade").value;
+  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),examType="combined",group=$("#resultGrade").value;
   if(!f||!term)throw Error("Choose the Excel workbook and enter the academic year.");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true,cellNF:false,cellText:false});
@@ -1451,7 +1472,7 @@ $("#previewBtn").onclick=async()=>{
   const profile=importerProfiles[group];
   const records=buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType);
   previewRows=records;renderResultPreview(records);$("#publishBtn").disabled=false;
-  setMsg($("#adminMsg"),"Validated "+records.length+" student records from the "+profile.name+" results worksheet. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. The portal does not calculate marks or pass/fail.", "success");
+  setMsg($("#adminMsg"),"Validated "+records.length+" student records from the "+profile.name+" results worksheet. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. Both Midterm and Annual marks are imported from the same workbook. The portal does not calculate marks or pass/fail.", "success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;$("#preview").replaceChildren();setMsg($("#adminMsg"),friendly(e),"error");}
 };
 $("#publishBtn").onclick=async()=>{
@@ -1468,7 +1489,7 @@ $("#publishBtn").onclick=async()=>{
   for(let i=0;i<resolved.length;i+=400){
    const batch=writeBatch(db);
    resolved.slice(i,i+400).forEach(r=>{
-    const recordId=encodeURIComponent(r.studentId+"|"+r.examType+"|"+r.term);
+    const recordId=encodeURIComponent(r.studentId+"|combined|"+r.term);
     const resultData={
      ...(r.ownerUid?{ownerUid:r.ownerUid}:{}),studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
      grade:r.grade||importerProfiles[$("#resultGrade").value].name,
