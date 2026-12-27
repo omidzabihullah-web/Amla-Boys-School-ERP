@@ -9,6 +9,10 @@
 :root{--blue:#07366c;--blue2:#1769b2;--bg:#f4f7fb;--ink:#1c2e45;--muted:#66788e;--line:#e2e9f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
 header{background:#fff;border-bottom:1px solid var(--line);padding:20px clamp(16px,4vw,48px);display:flex;align-items:center;gap:14px}
+.school-header{padding:22px clamp(16px,4vw,48px);gap:16px}
+.school-brand h1{font-size:clamp(29px,4.2vw,42px);font-weight:800;letter-spacing:-1.1px;line-height:1.08;margin:0;background:linear-gradient(100deg,#082b55 5%,#1769b2 75%,#3b8bcf);-webkit-background-clip:text;background-clip:text;color:transparent}
+.school-brand small{font-size:12px;letter-spacing:.2px;font-weight:600}
+
 .mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(145deg,#1769b2,#07366c);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:bold}
 h1{font-size:clamp(21px,3vw,30px);margin:0;color:#102f57}header small{display:block;color:var(--muted);margin-top:5px}
 main{max-width:900px;margin:28px auto;padding:0 16px}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:22px;margin-bottom:16px;box-shadow:0 5px 20px #18395c0a}
@@ -91,6 +95,8 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .admin-hero{padding:11px 10px;border-radius:11px}
  .admin-hero h3{font-size:14px;margin-bottom:4px}.admin-hero p{font-size:10px;line-height:1.3}
  .admin-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .school-header{padding:15px 13px;gap:10px}.school-brand h1{font-size:clamp(23px,6vw,31px);letter-spacing:-.6px}.school-brand small{font-size:9px;line-height:1.3}
+
  .dashboard-analytics{grid-template-columns:1fr;gap:8px}.analytics-card{padding:11px}.analytics-chart{min-height:100px}
  .shortcut{padding:9px;min-height:90px;border-radius:10px}
  .shortcut .symbol{font-size:17px;margin-bottom:4px}
@@ -191,7 +197,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </style>
 </head>
 <body>
-<header><div class="mark">A</div><div><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
+<header class="school-header"><div class="mark">A</div><div class="school-brand"><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
 <main>
 <section id="loginPanel" class="login-shell">
 <div class="login-brand">
@@ -266,6 +272,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <div class="dashboard-analytics">
  <section class="analytics-card"><div class="analytics-heading"><h3>School fund overview</h3><span>AFN</span></div><div id="dashboardFundChart" class="analytics-chart"><p class="muted">Loading fund summary…</p></div></section>
  <section class="analytics-card"><div class="analytics-heading"><h3>Attendance overview</h3><span>Published results</span></div><div id="dashboardAttendanceChart" class="analytics-chart"><p class="muted">Loading attendance summary…</p></div></section>
+ <section class="analytics-card"><div class="analytics-heading"><h3>Passing percentage</h3><span>Official workbook results</span></div><div id="dashboardPassingChart" class="analytics-chart"><p class="muted">Loading official result summary…</p></div></section>
 </div>
 </div>
 <section class="admin-section" id="resultsSection">
@@ -740,7 +747,7 @@ function drawDashboardBars(target,items,footnote){
  const note=document.createElement("div");note.className="analytics-foot";note.textContent=footnote;box.append(note);
 }
 async function loadDashboardCharts(){
- const fundBox=$("#dashboardFundChart"),attendanceBox=$("#dashboardAttendanceChart");
+ const fundBox=$("#dashboardFundChart"),attendanceBox=$("#dashboardAttendanceChart"),passingBox=$("#dashboardPassingChart");
  try{
   const [fundSnap,resultSnap]=await Promise.all([getDocs(collection(db,"schoolFund")),getDocs(collection(db,"results"))]);
   const entries=fundSnap.docs.map(d=>d.data());
@@ -750,15 +757,24 @@ async function loadDashboardCharts(){
    {label:"Income",value:income,display:fundMoney(income),kind:"income"},
    {label:"Expenses",value:expense,display:fundMoney(expense),kind:"expense"}
   ],"Remaining balance: "+fundMoney(income-expense));
-  let present=0,absent=0,sick=0,leave=0,records=0;
+  let present=0,absent=0,sick=0,leave=0,attendanceRecords=0;
+  let passed=0,failed=0;
+  const passTerms=["کامیاب","موفق","پاس","pass","passed","successful"];
+  const failTerms=["ناکام","ناموفق","مردود","فیل","fail","failed"];
   resultSnap.forEach(d=>{
    const x=d.data();if(x.published!==true)return;
    const a=x.attendance||{};
    present+=dashboardNumber(a.present);absent+=dashboardNumber(a.absent);
    sick+=dashboardNumber(a.sick);leave+=dashboardNumber(a.leave);
-   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))records++;
+   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))attendanceRecords++;
+   (Array.isArray(x.subjects)?x.subjects:[]).forEach(subject=>{
+    const outcome=String(subject.officialResult??"").trim().toLowerCase();
+    if(!outcome)return;
+    if(passTerms.some(term=>outcome.includes(term)))passed++;
+    else if(failTerms.some(term=>outcome.includes(term)))failed++;
+   });
   });
-  if(!records){
+  if(!attendanceRecords){
    attendanceBox.textContent="No attendance figures found in published examination records yet.";
   }else{
    drawDashboardBars("#dashboardAttendanceChart",[
@@ -766,11 +782,26 @@ async function loadDashboardCharts(){
     {label:"Absent",value:absent,display:String(absent),kind:"absent"},
     {label:"Sick",value:sick,display:String(sick),kind:"absent"},
     {label:"Leave",value:leave,display:String(leave),kind:"absent"}
-   ],"Aggregated from "+records+" published record(s).");
+   ],"Aggregated from "+attendanceRecords+" published record(s).");
+  }
+  const decided=passed+failed;
+  if(!decided){
+   passingBox.textContent="No recognizable pass/fail labels were found in published official subject results. The portal does not infer outcomes from marks.";
+  }else{
+   const percent=passed/decided*100;
+   const wrap=document.createElement("div");
+   const number=document.createElement("div");number.style.cssText="font-size:30px;font-weight:800;color:#1769b2;line-height:1.2";number.textContent=percent.toFixed(1)+"%";
+   const caption=document.createElement("div");caption.className="muted";caption.textContent="Officially recorded pass outcomes";
+   const track=document.createElement("div");track.className="analytics-track";track.style.height="14px";track.style.marginTop="12px";
+   const fill=document.createElement("div");fill.className="analytics-fill";fill.style.width=percent+"%";track.append(fill);
+   const counts=document.createElement("div");counts.className="analytics-legend";counts.textContent="Passed: "+passed+" · Failed: "+failed+" · Unclassified: excluded";
+   const note=document.createElement("div");note.className="analytics-foot";note.textContent="Based only on explicit pass/fail labels in published subject results; no marks or pass/fail decisions are calculated.";
+   wrap.append(number,caption,track,counts,note);passingBox.replaceChildren(wrap);
   }
  }catch(e){
   if(fundBox)fundBox.textContent="Fund summary is unavailable.";
   if(attendanceBox)attendanceBox.textContent="Attendance summary is unavailable.";
+  if(passingBox)passingBox.textContent="Official result summary is unavailable.";
  }
 }
 async function loadSchoolFund(){
@@ -1299,6 +1330,7 @@ $("#publishExcelBtn").onclick=async()=>{
  const translations={
   ps:{
    "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
+   "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
    "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
    "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
    "Student ID / Admin email":"د زده کوونکي پېژندشمېره / د مدیر برېښنالیک","Enter your Student ID or email":"د زده کوونکي پېژندشمېره یا برېښنالیک ولیکئ","Password":"پټ نوم","Enter your password":"خپل پټ نوم ولیکئ","Sign in to portal":"پورټل ته ننوتل",
@@ -1322,6 +1354,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "About this portal":"د دې پورټل په اړه","A digital service for Amla Boys School.":"د املاء هلکانو ښوونځي ډیجیټلي خدمت.","What this portal provides":"دا پورټل څه خدمات وړاندې کوي","Student account registration and secure sign-in.":"د زده کوونکو حساب جوړول او خوندي ننوتل.","Access to published examination results and academic records.":"خپرو شویو پایلو او تعلیمي اسنادو ته لاسرسی.","School announcements, notices and shared information.":"د ښوونځي خبرتیاوې او شریک شوي معلومات.","Administrative tools for publishing results and school updates.":"د پایلو او تازه معلوماتو د خپرولو مدیریتي وسایل.","Examination records":"د ازموینې ریکارډونه","Published examination results are shown exactly as provided in the school Excel workbook.":"خپاره شوې ازموینې پایلې د ښوونځي په اېکسل فایل کې د ثبت شویو معلوماتو له مخې کټ مټ ښودل کېږي.","Developed by":"جوړوونکی","Language / ژبه / زبان":"ژبه","Portal language":"د پورټل ژبه","Choose the language used throughout the portal.":"د پورټل د ټولو برخو لپاره ژبه وټاکئ.","Your language choice is saved on this device.":"ستاسو د ژبې ټاکنه په همدې وسیله کې خوندي کېږي."
   },
   fa:{
+   "Amla Boys School":"لیسه پسرانه آمله","Amla Boys School — Online Portal":"لیسه پسرانه آمله — پورتال آنلاین",
    "Online Student Results & School Information Portal":"درگاه آنلاین نتایج شاگردان و معلومات مکتب",
    "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
    "Student Portal":"درگاه شاگردان","Sign in":"ورود","Create account":"ایجاد حساب","Welcome back":"خوش آمدید","Sign in to view your school results and information.":"برای دیدن نتایج و معلومات مکتب وارد شوید.",
