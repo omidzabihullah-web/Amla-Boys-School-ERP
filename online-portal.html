@@ -278,8 +278,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </div>
 <section class="admin-section" id="resultsSection">
 <div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div></div>
-<div class="notice">Choose Midterm (چهارنيمه ازموينه) or Annual (کلنۍ ازموينه), then upload the finalized Excel results. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
-<label for="examType">Examination</label><select id="examType"><option value="midterm">Midterm — چهارنيمه ازموينه</option><option value="annual">Annual — کلنۍ ازموينه</option></select>
+<div class="notice">Only the Final / Annual examination (کلنۍ ازموينه) is supported. Upload the finalized annual Excel results. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
 <label for="resultTerm">Academic year</label><input id="resultTerm" maxlength="80" placeholder="۱۴۰۵">
 <label for="resultGrade">Workbook group</label><select id="resultGrade"><option value="1-6">Grades 1–6 — Primary template</option><option value="7-9">Grades 7–9 — Middle template</option><option value="10-11">Grades 10–11 — Secondary template</option><option value="12">Grade 12 — Graduation template</option></select>
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
@@ -651,6 +650,7 @@ async function loadAdminStudents(){
    const isPublished=x.published===true||String(x.published).toLowerCase()==="true"||x.published===1;
    if(!isPublished)return;
    publishedRecords++;
+   if((x.examType||"annual")!=="annual")return;
    const info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
    let rawId=x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"";
    if(!rawId){try{rawId=decodeURIComponent(docSnap.id).split("|")[0]||"";}catch{}}
@@ -753,7 +753,7 @@ function renderSchoolWideStatistics(records,extra,selectedYear){
 }
 function renderAcademicStatistics(records,selectedYear){
  const summary=$("#statisticsSummary");
- const selected=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
+ const selected=records.filter(x=>(x.examType||"annual")==="annual"&&(!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear));
  const getStudentId=x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"");
  const students=new Set(selected.map(getStudentId).filter(Boolean));
  const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
@@ -1136,7 +1136,7 @@ async function loadStudentWorkspace(user,profile){
  if(rs.empty)resultsBox.textContent="No published results are linked to this student account yet. Please ask the school administrator to verify your اساس ګڼه and student account link.";
  else{
   const grouped=new Map();
-  rs.forEach(s=>{const x=s.data();const key=(x.examType||"other")+"|"+(x.term||"");if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
+  rs.forEach(s=>{const x=s.data();if((x.examType||"annual")!=="annual")return;const key=(x.examType||"annual")+"|"+(x.term||"");if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x);});
   const order={midterm:0,annual:1,other:2};
   [...grouped.entries()].sort((a,b)=>(order[a[1][0].examType]??2)-(order[b[1][0].examType]??2)).forEach(([key,items])=>{
    items.forEach(x=>{
@@ -1439,7 +1439,7 @@ function renderResultPreview(records){
 }
 $("#previewBtn").onclick=async()=>{
  try{
-  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),examType=$("#examType").value,group=$("#resultGrade").value;
+  const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),examType="annual",group=$("#resultGrade").value;
   if(!f||!term)throw Error("Choose the Excel workbook and enter the academic year.");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true,cellNF:false,cellText:false});
