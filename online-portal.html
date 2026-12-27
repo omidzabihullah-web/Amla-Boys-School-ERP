@@ -323,7 +323,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <section class="admin-section hidden" id="studentsView">
 <h2>Students</h2>
 <p class="muted">Students are listed only when they have at least one published examination result. If all published results for a student are deleted, that student will disappear from this panel. Select a student to view their information and examination history.</p>
-<div class="row"><input id="studentSearch" type="search" placeholder="Search by student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
+<div class="row"><select id="studentSearchMode" aria-label="Search field"><option value="both">Search by name or ID</option><option value="name">Search by name</option><option value="id">Search by student ID</option></select><input id="studentSearch" type="search" placeholder="Enter student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
 
@@ -499,9 +499,15 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),s
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
- const box=$("#studentsDirectory"),q=studentText($("#studentSearch").value).toLocaleLowerCase();
+ const box=$("#studentsDirectory"),q=studentText($("#studentSearch").value).toLocaleLowerCase(),mode=$("#studentSearchMode")?.value||"both";
  box.innerHTML="";
- const filtered=adminStudentRecords.filter(x=>(x.name+" "+x.id+" "+x.grade).toLocaleLowerCase().includes(q));
+ const filtered=adminStudentRecords.filter(x=>{
+  const name=String(x.name||"").toLocaleLowerCase(),id=String(x.id||"").toLocaleLowerCase(),grade=String(x.grade||"").toLocaleLowerCase();
+  if(!q)return true;
+  if(mode==="name")return name.includes(q);
+  if(mode==="id")return id.includes(q);
+  return (name+" "+id+" "+grade).includes(q);
+ });
  $("#studentsSummary").textContent=filtered.length+" student(s) shown · "+adminStudentRecords.length+" student(s) found in published results";
  if(!filtered.length){box.textContent=adminStudentRecords.length?"No students match your search.":"No published student results found yet. Publish a results workbook to add students here.";return;}
  filtered.forEach(student=>{
@@ -512,6 +518,7 @@ function renderStudentDirectory(){
   button.append(name,id,grade);button.onclick=()=>openStudentDetails(student);box.append(button);
  });
 }
+
 function appendInfoTable(container,rows){
  const table=document.createElement("table"),body=document.createElement("tbody");
  rows.filter(([k,v])=>studentText(v)!=="").forEach(([k,v])=>{const tr=document.createElement("tr"),th=document.createElement("th"),td=document.createElement("td");th.textContent=k;td.textContent=String(v);tr.append(th,td);body.append(tr);});
@@ -607,26 +614,24 @@ async function loadAdminStudents(){
  box.textContent="Loading students from published examination results…";
  $("#studentsSummary").textContent="Checking published results…";
  try{
-  // Published results are the only source for the Students panel.
-  // A student remains listed while at least one published result exists.
   const resultSnap=await getDocs(collection(db,"results"));
   const map=new Map();
   let publishedRecords=0,unmatchedResults=0;
   resultSnap.forEach(docSnap=>{
    const x=docSnap.data()||{};
-   if(x.published!==true)return;
+   const isPublished=x.published===true||String(x.published).toLowerCase()==="true"||x.published===1;
+   if(!isPublished)return;
    publishedRecords++;
    const info=x.studentInfo&&typeof x.studentInfo==="object"?x.studentInfo:{};
-   const rawId=x.studentId||info.studentId||info["اساس ګڼه"]||"";
+   let rawId=x.studentId||info.studentId||info["اساس ګڼه"]||info["اساس نمبر"]||"";
+   if(!rawId){try{rawId=decodeURIComponent(docSnap.id).split("|")[0]||"";}catch{}}
    const id=normalizedStudentId(rawId);
    if(!id){unmatchedResults++;return;}
    const recordTime=x.createdAt?.seconds||0;
-   if(!map.has(id)){
-    map.set(id,{id,name:x.studentName||info.fullName||"",grade:x.grade||info.grade||"",info,latestRecordTime:recordTime,exams:[]});
-   }
+   if(!map.has(id))map.set(id,{id,name:x.studentName||info.fullName||info.studentName||"",grade:x.grade||info.grade||"",info,latestRecordTime:recordTime,exams:[]});
    const student=map.get(id);
    if(recordTime>=student.latestRecordTime){
-    student.name=x.studentName||info.fullName||student.name;
+    student.name=x.studentName||info.fullName||info.studentName||student.name;
     student.grade=x.grade||info.grade||student.grade;
     if(Object.keys(info).length)student.info={...student.info,...info};
     student.latestRecordTime=recordTime;
@@ -635,15 +640,16 @@ async function loadAdminStudents(){
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   renderStudentDirectory();
-  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) found from "+publishedRecords+" published examination record(s).";
-  if(!publishedRecords)$("#studentsSummary").textContent="No published examination results found. Students will appear here after results are published.";
-  else if(unmatchedResults)$("#studentsSummary").textContent+=" · "+unmatchedResults+" published result record(s) had no readable student ID.";
+  $("#studentsSummary").textContent=adminStudentRecords.length+" student(s) from "+publishedRecords+" published result record(s).";
+  if(!publishedRecords)$("#studentsSummary").textContent="No records marked as published were found in the results collection ("+resultSnap.size+" total record(s) checked).";
+  else if(unmatchedResults)$("#studentsSummary").textContent+=" · "+unmatchedResults+" published record(s) did not contain a readable student ID.";
  }catch(e){
   box.textContent="Could not load student data: "+friendly(e);
-  $("#studentsSummary").textContent="Student records could not be read. Check administrator permissions for the results collection.";
+  $("#studentsSummary").textContent="Could not read the results collection: "+friendly(e);
  }
 }
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
+$("#studentSearchMode")?.addEventListener("change",renderStudentDirectory);
 $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
 $("#closeStudentDialog")?.addEventListener("click",()=>$("#studentDetailsDialog").close());
 $("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))$("#studentDetailsDialog").close();});
@@ -1449,6 +1455,7 @@ $("#publishBtn").onclick=async()=>{
    await batch.commit();committed+=Math.min(400,resolved.length-i);
   }
   setMsg($("#adminMsg"),"Published "+committed+" student examination records successfully.","success");
+  await loadAdminStudents();
   $("#preview").replaceChildren();$("#resultFile").value="";previewRows=[];
  }catch(e){
   const detail=committed?" Published "+committed+" student records before the error; publishing again is safe because record IDs are stable.":"";
