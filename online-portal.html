@@ -285,11 +285,11 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
 <hr>
-<h3>Published examination results</h3>
-<p class="muted">Every published student examination record is listed separately. You can remove an individual record without deleting the student's account or other examination records.</p>
-<div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by student, ID, grade, exam or year"><button type="button" class="secondary" id="refreshPublishedResults">Refresh list</button></div>
-<div id="publishedResultsSummary" class="muted" aria-live="polite">Loading published results…</div>
-<div id="publishedResultsList" class="tablewrap">Loading published results…</div>
+<h3>Published Excel result sheets</h3>
+<p class="muted">Each row represents one uploaded class workbook and examination period. Delete removes all student result records belonging to that workbook only; student accounts, teachers and other workbooks remain untouched.</p>
+<div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by workbook, grade, examination or year"><button type="button" class="secondary" id="refreshPublishedResults">Refresh list</button></div>
+<div id="publishedResultsSummary" class="muted" aria-live="polite">Loading published Excel sheets…</div>
+<div id="publishedResultsList" class="tablewrap">Loading published Excel sheets…</div>
 </section>
 <section class="admin-section" id="announcementSection">
 <h2>Post a school announcement</h2>
@@ -520,49 +520,59 @@ function openStudentDetails(student){
  });
  const dialog=$("#studentDetailsDialog");if(!dialog.open)dialog.showModal();
 }
+function publishedWorkbookKey(x){
+ return String(x.workbookId||[x.workbookGroup||x.grade||"Unknown grade",x.examType||"annual",x.term||"Unknown year"].join("|"));
+}
 async function loadPublishedResults(){
  const box=$("#publishedResultsList"),summary=$("#publishedResultsSummary");
  if(!box)return;
- box.textContent="Loading published results…";
+ box.textContent="Loading published Excel sheets…";
  try{
   const snap=await getDocs(collection(db,"results"));
-  const records=snap.docs.map(d=>({id:d.id,...d.data()}))
-   .filter(x=>x.published===true)
-   .sort((a,b)=>String(b.term||"").localeCompare(String(a.term||""))||String(a.studentName||"").localeCompare(String(b.studentName||"")));
-  window.adminPublishedResultRecords=records;
+  const groups=new Map();
+  snap.forEach(d=>{
+   const x=d.data();if(x.published!==true)return;
+   const key=publishedWorkbookKey(x);
+   if(!groups.has(key))groups.set(key,{key,workbookName:x.workbookName||((x.workbookGroup||x.grade||"Unknown grade")+" results"),gradeGroup:x.workbookGroup||x.grade||"Unknown grade",examType:x.examType||"annual",term:x.term||"—",count:0,ids:[]});
+   const g=groups.get(key);g.count++;g.ids.push(d.id);
+  });
+  window.adminPublishedWorkbookGroups=[...groups.values()].sort((a,b)=>String(b.term).localeCompare(String(a.term))||String(a.gradeGroup).localeCompare(String(b.gradeGroup)));
   renderPublishedResults();
- }catch(e){box.textContent="Could not load published results: "+friendly(e);if(summary)summary.textContent="";}
+ }catch(e){box.textContent="Could not load published Excel sheets: "+friendly(e);if(summary)summary.textContent="";}
 }
 function renderPublishedResults(){
  const box=$("#publishedResultsList"),summary=$("#publishedResultsSummary");
  if(!box||!summary)return;
  const q=studentText($("#publishedResultsSearch")?.value).toLocaleLowerCase();
- const all=window.adminPublishedResultRecords||[];
- const records=all.filter(x=>[x.studentName,x.studentId,x.grade,x.examType,x.term].join(" ").toLocaleLowerCase().includes(q));
- summary.textContent=records.length+" result record(s) shown · "+all.length+" published record(s) total";
+ const all=window.adminPublishedWorkbookGroups||[];
+ const groups=all.filter(g=>[g.workbookName,g.gradeGroup,g.examType,g.term].join(" ").toLocaleLowerCase().includes(q));
+ summary.textContent=groups.length+" Excel sheet(s) shown · "+all.length+" published workbook group(s) · "+all.reduce((n,g)=>n+g.count,0)+" student result record(s)";
  box.replaceChildren();
- if(!records.length){box.textContent=all.length?"No results match your search.":"No published examination results found.";return;}
+ if(!groups.length){box.textContent=all.length?"No Excel sheets match your search.":"No published Excel result sheets found.";return;}
  const table=document.createElement("table"),thead=document.createElement("thead"),headRow=document.createElement("tr");
- ["Student","Student ID","Grade","Examination","Academic year","Action"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headRow.append(th);});
+ ["Excel sheet / workbook","Examination","Academic year","Student records","Action"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headRow.append(th);});
  thead.append(headRow);table.append(thead);
  const tbody=document.createElement("tbody");
- records.forEach(record=>{
+ groups.forEach(group=>{
   const tr=document.createElement("tr");
-  const exam=record.examType==="midterm"?"Midterm":record.examType==="annual"?"Annual":record.examType||"—";
-  [record.studentName||record.studentInfo?.fullName||"—",record.studentId||"—",record.grade||"—",exam,record.term||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+  [group.workbookName,group.examType==="midterm"?"Midterm":group.examType==="annual"?"Annual":group.examType,group.term,group.count].forEach(value=>{const td=document.createElement("td");td.textContent=String(value||"—");tr.append(td);});
   const action=document.createElement("td"),button=document.createElement("button");
-  button.type="button";button.className="danger";button.textContent="Delete";
+  button.type="button";button.className="danger";button.textContent="Delete workbook";
   button.addEventListener("click",async()=>{
-   const label=(record.studentName||record.studentId||"this student")+" · "+exam+" · "+(record.term||"");
-   if(!confirm("Delete this one published examination record?\n"+label+"\n\nThe student's account and other examination records will not be deleted."))return;
+   if(!confirm("Delete this complete Excel result sheet?\n"+group.workbookName+" · "+group.gradeGroup+" · "+group.examType+" · "+group.term+"\n\nThis deletes all "+group.count+" student result records in this workbook group. Student accounts, teachers, fund records and other workbooks will remain."))return;
    button.disabled=true;
    try{
-    await deleteDoc(doc(db,"results",record.id));
-    window.adminPublishedResultRecords=all.filter(x=>x.id!==record.id);
+    const ids=group.ids;
+    for(let i=0;i<ids.length;i+=400){
+     const batch=writeBatch(db);
+     ids.slice(i,i+400).forEach(id=>batch.delete(doc(db,"results",id)));
+     await batch.commit();
+    }
+    window.adminPublishedWorkbookGroups=all.filter(x=>x.key!==group.key);
     renderPublishedResults();
     if($("#studentsView")&&!$("#studentsView").classList.contains("hidden"))await loadAdminStudents();
     await loadDashboardCharts();
-   }catch(e){button.disabled=false;alert("Could not delete this result: "+friendly(e));}
+   }catch(e){button.disabled=false;alert("Could not delete this workbook group: "+friendly(e));}
   });
   action.append(button);tr.append(action);tbody.append(tr);
  });
@@ -1274,7 +1284,10 @@ $("#publishBtn").onclick=async()=>{
     const recordId=encodeURIComponent(r.studentId+"|"+r.examType+"|"+r.term);
     batch.set(doc(db,"results",recordId),{
      ownerUid:r.ownerUid,studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
-     grade:r.grade,splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
+     grade:r.grade,workbookId:encodeURIComponent($("#resultGrade").value+"|"+r.examType+"|"+r.term),
+     workbookGroup:importerProfiles[$("#resultGrade").value].name,
+     workbookName:$("#resultFile").files[0]?.name||importerProfiles[$("#resultGrade").value].name+" results",
+     splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
      officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
     });
