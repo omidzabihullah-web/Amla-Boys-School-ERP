@@ -1486,20 +1486,25 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
   if(!fullName)throw Error("Student name is missing in the results worksheet for ID "+id+".");
   const fatherName=getLabelValue(resultMatrix,fatherNeedles,col,col);
   const grandfatherName=getLabelValue(resultMatrix,grandfatherNeedles,col,col);
-  const subjects=[];
+  const subjects=[],overallOutcomes=[];
   for(let r=headerRow+1;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
    let subject="";
    for(let c=0;c<=labelColumn;c++){const v=excelText(row[c]);if(v){subject=v;break;}}
    if(!subject)continue;
-   const lower=subject.replace(/\s+/g,"");
-   if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت"].some(x=>lower===x))continue;
+   const lower=subject.replace(/\s+/g,"").toLowerCase();
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
+   if(["پایله","پايله","نتیجه","نتیجه‌نهایی","نتیجه‌نهایي","finalresult","overallresult"].some(x=>lower.includes(x))){
+    const outcome=official||annual||midterm;
+    if(excelText(outcome))overallOutcomes.push(outcome);
+    continue;
+   }
+   if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت","مجموعه","اوسط","درجه","دحاضرۍضوابط","ښوونیزېورځې","ښوونیزورځې"].some(x=>lower===x||lower.includes(x)))continue;
    if([midterm,annual,official].every(v=>excelText(v)===""))continue;
    subjects.push({subject,marks:annual||midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
   }
   const attendance=readStudentAttendance(resultMatrix,col,labelColumn);
-  const officialResult=subjects.map(x=>x.officialResult).filter(v=>excelText(v)!=="").join(" · ");
+  const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes].filter(v=>excelText(v)!=="").join(" · ");
   const selectedMarks=subjects.filter(x=>excelText(x.midtermMarks)!==""||excelText(x.annualMarks)!=="");
   const hasAttendance=Object.values(attendance).some(v=>excelText(v)!=="");
   if(!selectedMarks.length&&!hasAttendance&&!officialResult)continue;
