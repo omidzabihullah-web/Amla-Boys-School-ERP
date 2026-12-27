@@ -284,6 +284,12 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
+<details style="margin-top:14px"><summary>Student registration list (optional)</summary>
+<p class="muted">Import or update the official student list here so students can create accounts before their first examination result is published. This is separate from examination-result uploads.</p>
+<label for="rosterFile">Official student list (.xlsx or .xls)</label><input id="rosterFile" type="file" accept=".xlsx,.xls">
+<div class="row" style="margin-top:12px"><button id="importRosterBtn">Import / update student list</button></div>
+<div id="rosterMsg" class="notice hidden" role="status"></div><div id="rosterSummary" class="muted"></div>
+</details>
 <hr>
 <h3>Published Excel result sheets</h3>
 <p class="muted">Each row represents one uploaded class workbook and examination period. Delete removes all student result records belonging to that workbook only; student accounts, teachers and other workbooks remain untouched.</p>
@@ -319,13 +325,7 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <div class="row"><input id="studentSearch" type="search" placeholder="Search by student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
-<hr>
-<details><summary>Legacy roster import (optional)</summary>
-<p class="muted">Use this only when you need to add students for account registration before publishing their first results.</p>
-<label for="rosterFile">Official student list (.xlsx or .xls)</label><input id="rosterFile" type="file" accept=".xlsx,.xls">
-<div class="row" style="margin-top:12px"><button id="importRosterBtn">Import / update student list</button></div>
-<div id="rosterMsg" class="notice hidden" role="status"></div><div id="rosterSummary" class="muted"></div>
-</details>
+
 </section>
 <section class="admin-section module-placeholder hidden" id="teachersView"><h2>Teachers</h2><p>Teacher profiles and staff management are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
