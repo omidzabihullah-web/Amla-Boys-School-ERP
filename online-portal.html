@@ -826,15 +826,15 @@ function renderAcademicStatistics(records,selectedYear){
   const previous=classStudents.get(key);
   if(!previous||priority>previous.priority)classStudents.set(key,{grade,id,record:x,priority});
  });
- const passTerms=["pass","passed","successful","کامیاب","موفق","پاس"];
- const failTerms=["fail","failed","unsuccessful","ناکام","ناموفق","مردود"];
+ const passTerms=["pass","passed","successful","کامیاب","موفق","پاس","بریالی","ارتقا","فارغ","ترفیع","promoted","graduated"];
+ const failTerms=["fail","failed","unsuccessful","ناکام","ناموفق","مردود","تکرار","repeat"];
  const classResults=new Map();
  classStudents.forEach(({grade,record})=>{
   const outcomes=(Array.isArray(record.subjects)?record.subjects:[]).map(m=>String(m.officialResult??"").trim().toLowerCase()).filter(Boolean);
   const overall=String(record.officialResult??"").trim().toLowerCase();
   const allText=[overall,...outcomes].join(" ");
   const isFail=failTerms.some(term=>allText.includes(term));
-  const isPass=!isFail&&outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)));
+  const isPass=!isFail&&(passTerms.some(term=>overall.includes(term))||(outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)))));
   if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0,unknown:0});
   const counts=classResults.get(grade);counts.students++;
   if(isFail)counts.fail++;else if(isPass)counts.pass++;else counts.unknown++;
@@ -1404,16 +1404,17 @@ function findLabelRow(matrix,needles,limitColumn){
  return null;
 }
 function findExamHeader(matrix,firstStudentColumn){
+ const hasMid=v=>{const x=excelText(v).replace(/\s+/g,"").toLowerCase();return x.includes("څلورنیم")||x.includes("چهارنیم")||x.includes("چهارونیم")||x.includes("midterm");};
+ const hasAnnual=v=>{const x=excelText(v).replace(/\s+/g,"").toLowerCase();return x.includes("کلنۍ")||x.includes("کلني")||x.includes("سالانه")||x.includes("annual");};
+ const hasFinal=v=>{const x=excelText(v).replace(/\s+/g,"").toLowerCase();return x.includes("وروستۍپایله")||x.includes("وروستۍپايله")||x.includes("نتیجه‌نهایی")||x.includes("نتیجه‌نهايی")||x.includes("پایله")||x.includes("پايله")||x.includes("final");};
  for(let r=0;r<matrix.length;r++){
-  const row=matrix[r]||[];
-  const a=excelText(row[firstStudentColumn]).replace(/\s+/g,"");
-  const b=excelText(row[firstStudentColumn+1]).replace(/\s+/g,"");
-  const c=excelText(row[firstStudentColumn+2]).replace(/\s+/g,"");
-  if((a.includes("څلورنیم")||a.includes("چهارنیم")||a.toLowerCase().includes("midterm"))&&
-     (b.includes("کلنۍ")||b.includes("کلني")||b.toLowerCase().includes("annual"))&&
-     (c.includes("وروستۍپایله")||c.includes("پایله")||c.toLowerCase().includes("final")))return r;
+  const row=matrix[r]||[],midtermColumn=row.findIndex((v,c)=>c>=firstStudentColumn&&hasMid(v));
+  if(midtermColumn<0)continue;
+  const annualColumn=row.findIndex((v,c)=>c>midtermColumn&&hasAnnual(v));
+  const officialColumn=row.findIndex((v,c)=>c>annualColumn&&hasFinal(v));
+  if(annualColumn>midtermColumn&&officialColumn>annualColumn)return {row:r,midtermOffset:midtermColumn-firstStudentColumn,annualOffset:annualColumn-firstStudentColumn,officialOffset:officialColumn-firstStudentColumn};
  }
- return -1;
+ return null;
 }
 function findStudentColumns(idRow,listIds){
  const starts=[];
@@ -1437,20 +1438,19 @@ function getLabelValue(matrix,needles,studentColumn,limitColumn){
 }
 function readStudentAttendance(matrix,studentColumn,limitColumn){
  const result={schoolDays:"",present:"",absent:"",sick:"",leave:""};
- const terms=[
-  ["schoolDays",["ښوونیزکالورځې","دښوونځيورځې","ټولېورځې","schooldays"]],
-  ["present",["حاضر","حاضري","present"]],
-  ["absent",["غیرحاضر","غایب","absent"]],
-  ["sick",["ناروغ","sick"]],
-  ["leave",["رخصت","معذرت","leave"]]
- ];
+ const contains=(label,needles)=>needles.some(n=>label.includes(n));
  for(let r=0;r<matrix.length;r++){
   const row=matrix[r]||[];
-  const labels=row.slice(0,Math.min(limitColumn,row.length)).map(v=>excelText(v).replace(/\s+/g,""));
-  for(const [key,needles] of terms){
-   if(result[key]!==""||!labels.some(label=>label&&needles.some(n=>label.includes(n))))continue;
-   result[key]=excelCell(row,studentColumn);
-  }
+  // In the school's templates attendance labels can sit between the ID heading and
+  // the first student column, not only in the fixed left label column.
+  const labels=row.slice(0,studentColumn).map(v=>excelText(v).replace(/\s+/g,"").toLowerCase()).filter(Boolean);
+  const value=excelCell(row,studentColumn);
+  if(excelText(value)==="")continue;
+  if(result.schoolDays===""&&contains(labels,["ښوونیزکالورځې","ښوونیزېورځې","ښوونیزورځې","دښوونځيورځې","ټولېورځې","ایامسال تعلیمی","schooldays"]))result.schoolDays=value;
+  if(result.present===""&&labels.some(x=>(x.includes("حاضر")||x.includes("حاضری")||x.includes("present"))&&!x.includes("غیرحاضر")&&!x.includes("غایب")))result.present=value;
+  if(result.absent===""&&contains(labels,["غیرحاضر","غایب","غائب","absent"]))result.absent=value;
+  if(result.sick===""&&contains(labels,["ناروغ","مریض","sick"]))result.sick=value;
+  if(result.leave===""&&contains(labels,["رخصت","معذرت","رخصتی","leave"]))result.leave=value;
  }
  return result;
 }
@@ -1463,8 +1463,9 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
  if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
  const students=findStudentColumns(idRow,allowedIds);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
- const headerRow=findExamHeader(resultMatrix,students[0].column);
- if(headerRow<0)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
+ const examHeader=findExamHeader(resultMatrix,students[0].column);
+ if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
+ const headerRow=examHeader.row;
  const labelColumn=idLabel.column>0?idLabel.column-1:0;
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
@@ -1493,7 +1494,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
    if(!subject)continue;
    const lower=subject.replace(/\s+/g,"");
    if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت"].some(x=>lower===x))continue;
-   const midterm=excelCell(row,col),annual=excelCell(row,col+1),official=excelCell(row,col+2);
+   const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
    if([midterm,annual,official].every(v=>excelText(v)===""))continue;
    subjects.push({subject,marks:annual||midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
   }
