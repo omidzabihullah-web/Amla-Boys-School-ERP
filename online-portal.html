@@ -284,6 +284,12 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 <label for="resultFile">Finalized results Excel workbook</label><input id="resultFile" type="file" accept=".xlsx,.xls">
 <div class="row" style="margin-top:12px"><button id="previewBtn">Preview Excel results</button><button id="publishBtn" disabled>Publish results</button></div>
 <div id="preview" class="tablewrap"></div><div id="adminMsg" class="notice hidden" role="status"></div>
+<hr>
+<h3>Published examination results</h3>
+<p class="muted">Every published student examination record is listed separately. You can remove an individual record without deleting the student's account or other examination records.</p>
+<div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by student, ID, grade, exam or year"><button type="button" class="secondary" id="refreshPublishedResults">Refresh list</button></div>
+<div id="publishedResultsSummary" class="muted" aria-live="polite">Loading published results…</div>
+<div id="publishedResultsList" class="tablewrap">Loading published results…</div>
 </section>
 <section class="admin-section" id="announcementSection">
 <h2>Post a school announcement</h2>
@@ -514,6 +520,57 @@ function openStudentDetails(student){
  });
  const dialog=$("#studentDetailsDialog");if(!dialog.open)dialog.showModal();
 }
+async function loadPublishedResults(){
+ const box=$("#publishedResultsList"),summary=$("#publishedResultsSummary");
+ if(!box)return;
+ box.textContent="Loading published results…";
+ try{
+  const snap=await getDocs(collection(db,"results"));
+  const records=snap.docs.map(d=>({id:d.id,...d.data()}))
+   .filter(x=>x.published===true)
+   .sort((a,b)=>String(b.term||"").localeCompare(String(a.term||""))||String(a.studentName||"").localeCompare(String(b.studentName||"")));
+  window.adminPublishedResultRecords=records;
+  renderPublishedResults();
+ }catch(e){box.textContent="Could not load published results: "+friendly(e);if(summary)summary.textContent="";}
+}
+function renderPublishedResults(){
+ const box=$("#publishedResultsList"),summary=$("#publishedResultsSummary");
+ if(!box||!summary)return;
+ const q=studentText($("#publishedResultsSearch")?.value).toLocaleLowerCase();
+ const all=window.adminPublishedResultRecords||[];
+ const records=all.filter(x=>[x.studentName,x.studentId,x.grade,x.examType,x.term].join(" ").toLocaleLowerCase().includes(q));
+ summary.textContent=records.length+" result record(s) shown · "+all.length+" published record(s) total";
+ box.replaceChildren();
+ if(!records.length){box.textContent=all.length?"No results match your search.":"No published examination results found.";return;}
+ const table=document.createElement("table"),thead=document.createElement("thead"),headRow=document.createElement("tr");
+ ["Student","Student ID","Grade","Examination","Academic year","Action"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headRow.append(th);});
+ thead.append(headRow);table.append(thead);
+ const tbody=document.createElement("tbody");
+ records.forEach(record=>{
+  const tr=document.createElement("tr");
+  const exam=record.examType==="midterm"?"Midterm":record.examType==="annual"?"Annual":record.examType||"—";
+  [record.studentName||record.studentInfo?.fullName||"—",record.studentId||"—",record.grade||"—",exam,record.term||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+  const action=document.createElement("td"),button=document.createElement("button");
+  button.type="button";button.className="danger";button.textContent="Delete";
+  button.addEventListener("click",async()=>{
+   const label=(record.studentName||record.studentId||"this student")+" · "+exam+" · "+(record.term||"");
+   if(!confirm("Delete this one published examination record?\n"+label+"\n\nThe student's account and other examination records will not be deleted."))return;
+   button.disabled=true;
+   try{
+    await deleteDoc(doc(db,"results",record.id));
+    window.adminPublishedResultRecords=all.filter(x=>x.id!==record.id);
+    renderPublishedResults();
+    if($("#studentsView")&&!$("#studentsView").classList.contains("hidden"))await loadAdminStudents();
+    await loadDashboardCharts();
+   }catch(e){button.disabled=false;alert("Could not delete this result: "+friendly(e));}
+  });
+  action.append(button);tr.append(action);tbody.append(tr);
+ });
+ table.append(tbody);box.append(table);
+}
+$("#publishedResultsSearch")?.addEventListener("input",renderPublishedResults);
+$("#refreshPublishedResults")?.addEventListener("click",loadPublishedResults);
+
 async function loadAdminStudents(){
  const box=$("#studentsDirectory");if(!box)return;
  box.textContent="Loading published student records…";
@@ -552,6 +609,7 @@ function showAdminView(viewId){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
  if(viewId==="studentsView")loadAdminStudents();
+ if(viewId==="resultsSection")loadPublishedResults();
  if(viewId==="dashboardHome")loadDashboardCharts();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
@@ -919,7 +977,7 @@ async function activateSignedInUser(user){
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();}
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();}
  else if(profile.role==="student"){show("student");await loadStudentWorkspace(user,profile);}
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
