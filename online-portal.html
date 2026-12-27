@@ -43,6 +43,12 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .admin-content{min-width:0;width:100%}
  .admin-section .notice{margin:12px 0}.admin-section .notice .row{align-items:center;gap:12px;padding:5px 0}.admin-section .notice .row strong{overflow-wrap:anywhere;text-align:right}.admin-section .notice ul{margin:9px 0 0;padding-left:20px;line-height:1.8}.danger{background:#b83232!important;color:#fff!important;border:1px solid #a52626!important}.danger:hover{background:#922525!important}
 .admin-home{min-height:calc(100vh - 112px);display:flex;flex-direction:column;gap:12px}
+.dashboard-analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:2px}
+.analytics-card{min-width:0;background:#fff;border:1px solid #e1e9f7;border-radius:13px;padding:14px;box-shadow:0 3px 12px #173d7009}
+.analytics-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.analytics-heading h3{font-size:14px;margin:0;color:#17395f}.analytics-heading span{font-size:10px;color:#71839a;background:#f1f5fa;border-radius:20px;padding:4px 8px}
+.analytics-chart{min-height:125px}.analytics-metric{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin:9px 0 4px;color:#53677e}.analytics-track{height:10px;background:#edf2f8;border-radius:20px;overflow:hidden}.analytics-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#1769b2,#4d9de0)}.analytics-fill.expense{background:linear-gradient(90deg,#d18b35,#edb85d)}.analytics-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#71839a;margin-top:10px}.analytics-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:#1769b2}.analytics-dot.absent{background:#d18b35}.analytics-foot{font-size:10px;color:#8492a4;margin-top:10px}
+
 .admin-top{background:linear-gradient(100deg,#1264ae,#247bc4);color:#fff;border-radius:13px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .admin-top h2{font-size:22px;color:#fff;margin:0 0 4px}
 .admin-top .muted{font-size:11px;color:#fff;margin:5px 0 0}
@@ -85,6 +91,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .admin-hero{padding:11px 10px;border-radius:11px}
  .admin-hero h3{font-size:14px;margin-bottom:4px}.admin-hero p{font-size:10px;line-height:1.3}
  .admin-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .dashboard-analytics{grid-template-columns:1fr;gap:8px}.analytics-card{padding:11px}.analytics-chart{min-height:100px}
  .shortcut{padding:9px;min-height:90px;border-radius:10px}
  .shortcut .symbol{font-size:17px;margin-bottom:4px}
  .shortcut b{font-size:10px;line-height:1.2}.shortcut span{font-size:8px;line-height:1.25}
@@ -233,9 +240,9 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
  <div class="sidebar-label">MAIN MENU</div>
  <a class="side-link active" href="#" data-view="dashboardHome"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span> Dashboard</a>
  <a class="side-link" href="#" data-view="teachersView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4.5a4 4 0 0 1 0 7.5M18 14a5 5 0 0 1 4 5v2"/></svg></span> Teachers</a>
+ <a class="side-link" href="#" data-view="studentsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 11a4 4 0 1 0 0-8M18 14a5 5 0 0 1 4 5v2"/></svg></span> Students</a>
  <a class="side-link" href="#" data-view="attendanceView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18m-13 6 2 2 5-5"/></svg></span> Attendance</a>
  <a class="side-link" href="#" data-view="fundView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9h19M7 14h3m7-2v4"/></svg></span> School Fund</a>
- <a class="side-link" href="#" data-view="studentsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M17 11a4 4 0 1 0 0-8M18 14a5 5 0 0 1 4 5v2"/></svg></span> Students</a>
  <a class="side-link" href="#" data-view="resultsSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v6h5M9 14h7m-7 4h7"/></svg></span> Examination</a>
  <a class="side-link" href="#" data-view="announcementSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14V9a2 2 0 0 1 2-2h3l9-4v17l-9-4H6a2 2 0 0 1-2-2zM9 16l2 5h4l-2-6M21 9a5 5 0 0 1 0 5"/></svg></span> Announcements</a>
  <a class="side-link" href="#" data-view="schoolInfoSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg></span> School Information</a>
@@ -249,13 +256,16 @@ html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 </aside>
 <div class="admin-content">
 <div class="admin-home" id="dashboardHome">
-<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Welcome to Amla Boys School management portal.</p></div></div>
-<div class="admin-hero"><h3>Welcome, Administrator</h3><p>Manage examination results, publish school announcements and share important school information from one place.</p></div>
+<div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Manage Amla Boys School from one place.</p></div></div>
 <div class="admin-shortcuts">
  <a class="shortcut" href="#resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
  <a class="shortcut" href="#announcementSection" style="text-decoration:none"><div class="symbol">📢</div><b>Announcements</b><span>Notify students and share files</span></a>
  <a class="shortcut" href="#schoolInfoSection" style="text-decoration:none"><div class="symbol">📚</div><b>School Information</b><span>Publish schedules and Excel lists</span></a>
  <a class="shortcut" href="#manageInfoSection" style="text-decoration:none"><div class="symbol">🗂️</div><b>Published Records</b><span>Review and update shared information</span></a>
+</div>
+<div class="dashboard-analytics">
+ <section class="analytics-card"><div class="analytics-heading"><h3>School fund overview</h3><span>AFN</span></div><div id="dashboardFundChart" class="analytics-chart"><p class="muted">Loading fund summary…</p></div></section>
+ <section class="analytics-card"><div class="analytics-heading"><h3>Attendance overview</h3><span>Published results</span></div><div id="dashboardAttendanceChart" class="analytics-chart"><p class="muted">Loading attendance summary…</p></div></section>
 </div>
 </div>
 <section class="admin-section" id="resultsSection">
@@ -535,6 +545,7 @@ function showAdminView(viewId){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
  if(viewId==="studentsView")loadAdminStudents();
+ if(viewId==="dashboardHome")loadDashboardCharts();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
 document.addEventListener("click",e=>{
@@ -708,6 +719,60 @@ $("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
 
 /* Administrator school fund: stored separately from student fees/results. */
 const fundMoney=value=>"AFN "+Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function dashboardNumber(value){
+ const n=Number(String(value??"").replace(/[^0-9.\-]/g,""));
+ return Number.isFinite(n)?n:0;
+}
+function drawDashboardBars(target,items,footnote){
+ const box=$(target);if(!box)return;
+ box.replaceChildren();
+ const max=Math.max(1,...items.map(x=>x.value));
+ items.forEach(item=>{
+  const line=document.createElement("div");line.className="analytics-metric";
+  const label=document.createElement("span");label.textContent=item.label;
+  const value=document.createElement("b");value.textContent=item.display;
+  line.append(label,value);box.append(line);
+  const track=document.createElement("div");track.className="analytics-track";
+  const fill=document.createElement("div");fill.className="analytics-fill"+(item.kind==="expense"||item.kind==="absent"?" expense":"");
+  fill.style.width=Math.max(item.value>0?2:0,item.value/max*100)+"%";
+  track.append(fill);box.append(track);
+ });
+ const note=document.createElement("div");note.className="analytics-foot";note.textContent=footnote;box.append(note);
+}
+async function loadDashboardCharts(){
+ const fundBox=$("#dashboardFundChart"),attendanceBox=$("#dashboardAttendanceChart");
+ try{
+  const [fundSnap,resultSnap]=await Promise.all([getDocs(collection(db,"schoolFund")),getDocs(collection(db,"results"))]);
+  const entries=fundSnap.docs.map(d=>d.data());
+  const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+  const expense=entries.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+  drawDashboardBars("#dashboardFundChart",[
+   {label:"Income",value:income,display:fundMoney(income),kind:"income"},
+   {label:"Expenses",value:expense,display:fundMoney(expense),kind:"expense"}
+  ],"Remaining balance: "+fundMoney(income-expense));
+  let present=0,absent=0,sick=0,leave=0,records=0;
+  resultSnap.forEach(d=>{
+   const x=d.data();if(x.published!==true)return;
+   const a=x.attendance||{};
+   present+=dashboardNumber(a.present);absent+=dashboardNumber(a.absent);
+   sick+=dashboardNumber(a.sick);leave+=dashboardNumber(a.leave);
+   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))records++;
+  });
+  if(!records){
+   attendanceBox.textContent="No attendance figures found in published examination records yet.";
+  }else{
+   drawDashboardBars("#dashboardAttendanceChart",[
+    {label:"Present",value:present,display:String(present),kind:"present"},
+    {label:"Absent",value:absent,display:String(absent),kind:"absent"},
+    {label:"Sick",value:sick,display:String(sick),kind:"absent"},
+    {label:"Leave",value:leave,display:String(leave),kind:"absent"}
+   ],"Aggregated from "+records+" published record(s).");
+  }
+ }catch(e){
+  if(fundBox)fundBox.textContent="Fund summary is unavailable.";
+  if(attendanceBox)attendanceBox.textContent="Attendance summary is unavailable.";
+ }
+}
 async function loadSchoolFund(){
  const box=$("#fundHistory");if(!box)return;
  box.textContent="Loading transactions…";
