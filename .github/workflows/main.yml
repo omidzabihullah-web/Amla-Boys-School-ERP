@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/excel-results-importer
 
 permissions:
   contents: read
@@ -53,8 +54,9 @@ jobs:
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/amla/schoolerp
 
-          test -f index.html
-          cp index.html app/src/main/assets/index.html
+          test -f online-portal.html
+          grep -q 'resultClassName' online-portal.html
+          cp online-portal.html app/src/main/assets/index.html
 
           if [ -f sw.js ]; then
             cp sw.js app/src/main/assets/sw.js
@@ -156,6 +158,8 @@ jobs:
         run: |
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET"/>
 
               <application
                   android:label="@string/app_name"
