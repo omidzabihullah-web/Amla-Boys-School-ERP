@@ -1438,7 +1438,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,examType="com
   };
   records.push({
    studentId:id,studentName:fullName,term,examType:"combined",grade:gradeValue,splitMarks:false,
-   studentInfo:info,subjects:selectedMarks.map(x=>({subject:x.subject,marks:x.marks,officialResult:x.officialResult})),
+   studentInfo:info,subjects:selectedMarks.map(x=>({subject:x.subject,marks:x.annualMarks||x.midtermMarks,midtermMarks:x.midtermMarks,annualMarks:x.annualMarks,officialResult:x.officialResult})),
    officialResult,attendance,remarks:""
   });
  }
@@ -1493,7 +1493,7 @@ $("#publishBtn").onclick=async()=>{
     const resultData={
      ...(r.ownerUid?{ownerUid:r.ownerUid}:{}),studentId:r.studentId,studentName:r.studentName,studentInfo:r.studentInfo,
      grade:r.grade||importerProfiles[$("#resultGrade").value].name,
-     workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||importerProfiles[$("#resultGrade").value].name)+"|"+r.examType+"|"+r.term),
+     workbookId:encodeURIComponent(($("#resultFile").files[0]?.name||"results")+"|"+(r.grade||importerProfiles[$("#resultGrade").value].name)+"|combined|"+r.term),
      workbookGroup:r.grade||importerProfiles[$("#resultGrade").value].name,
      workbookName:$("#resultFile").files[0]?.name||importerProfiles[$("#resultGrade").value].name+" results",
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
