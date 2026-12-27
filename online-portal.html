@@ -797,7 +797,7 @@ function renderAcademicStatistics(records,selectedYear){
  const getStudentId=x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"");
  const students=new Set(selected.map(getStudentId).filter(Boolean));
  const workbooks=new Set(selected.map(x=>x.workbookId||[x.workbookName||"",x.workbookGroup||x.grade||"",x.examType||"",x.term||""].join("|")));
- const gradeCounts=new Map(),examCounts=new Map();
+ const gradeCounts=new Map(),examCounts=new Map(),classStudents=new Map();
  const addStudent=(map,label,id)=>{
   if(!id)return;
   if(!map.has(label))map.set(label,new Set());
@@ -807,7 +807,24 @@ function renderAcademicStatistics(records,selectedYear){
   const id=getStudentId(x);
   const grade=studentText(x.grade||x.studentInfo?.grade||"Unknown");addStudent(gradeCounts,grade,id);
   const exam=x.examType==="midterm"?"Midterm":x.examType==="annual"?"Annual":studentText(x.examType||"Other");addStudent(examCounts,exam,id);
-
+  if(!id)return;
+  const key=grade+"|"+id,kind=String(x.examType||"").toLowerCase();
+  const priority=kind==="combined"?3:kind==="annual"?2:kind==="midterm"?1:0;
+  const previous=classStudents.get(key);
+  if(!previous||priority>previous.priority)classStudents.set(key,{grade,id,record:x,priority});
+ });
+ const passTerms=["pass","passed","successful","کامیاب","موفق","پاس"];
+ const failTerms=["fail","failed","unsuccessful","ناکام","ناموفق","مردود"];
+ const classResults=new Map();
+ classStudents.forEach(({grade,record})=>{
+  const outcomes=(Array.isArray(record.subjects)?record.subjects:[]).map(m=>String(m.officialResult??"").trim().toLowerCase()).filter(Boolean);
+  const overall=String(record.officialResult??"").trim().toLowerCase();
+  const allText=[overall,...outcomes].join(" ");
+  const isFail=failTerms.some(term=>allText.includes(term));
+  const isPass=!isFail&&outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)));
+  if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0});
+  const counts=classResults.get(grade);counts.students++;
+  if(isFail)counts.fail++;else if(isPass)counts.pass++;
  });
  summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · Student totals are counted by unique اساس ګڼه";
  const cards=$("#statisticsCards");cards.replaceChildren();
@@ -827,6 +844,23 @@ function renderAcademicStatistics(records,selectedYear){
  };
  renderCounts("#statisticsGrades",gradeCounts);
  renderCounts("#statisticsExams",examCounts);
+ const classTarget=$("#statisticsGrades");
+ if(classTarget){
+  classTarget.replaceChildren();
+  if(!classResults.size){classTarget.textContent="No class result data available."; }
+  else{
+   const table=document.createElement("table"),thead=document.createElement("thead"),head=document.createElement("tr");
+   ["Class","Students","Pass","Fail"].forEach(label=>{const th=document.createElement("th");th.textContent=label;head.append(th);});
+   thead.append(head);const tbody=document.createElement("tbody");
+   [...classResults.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).forEach(([label,c])=>{
+    const tr=document.createElement("tr");
+    [label,c.students,c.pass,c.fail].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
+    tbody.append(tr);
+   });
+   table.append(thead,tbody);classTarget.append(table);
+  }
+ }
+ translatePortal(currentPortalLanguage);
 }
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
 $("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
@@ -1630,7 +1664,7 @@ $("#publishExcelBtn").onclick=async()=>{
   ps:{
    "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
    "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
-   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
+   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
    "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
    "Student ID / Admin email":"د زده کوونکي پېژندشمېره / د مدیر برېښنالیک","Enter your Student ID or email":"د زده کوونکي پېژندشمېره یا برېښنالیک ولیکئ","Password":"پټ نوم","Enter your password":"خپل پټ نوم ولیکئ","Sign in to portal":"پورټل ته ننوتل",
    "Students:":"زده کوونکي:","use your اساس ګڼه and personal password.":"خپله اساس ګڼه او شخصي پټ نوم وکاروئ.","Administrator:":"مدیر:","use your registered email.":"خپل ثبت شوی برېښنالیک وکاروئ.",
@@ -1653,6 +1687,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "About this portal":"د دې پورټل په اړه","A digital service for Amla Boys School.":"د املاء هلکانو ښوونځي ډیجیټلي خدمت.","What this portal provides":"دا پورټل څه خدمات وړاندې کوي","Student account registration and secure sign-in.":"د زده کوونکو حساب جوړول او خوندي ننوتل.","Access to published examination results and academic records.":"خپرو شویو پایلو او تعلیمي اسنادو ته لاسرسی.","School announcements, notices and shared information.":"د ښوونځي خبرتیاوې او شریک شوي معلومات.","Administrative tools for publishing results and school updates.":"د پایلو او تازه معلوماتو د خپرولو مدیریتي وسایل.","Examination records":"د ازموینې ریکارډونه","Published examination results are shown exactly as provided in the school Excel workbook.":"خپاره شوې ازموینې پایلې د ښوونځي په اېکسل فایل کې د ثبت شویو معلوماتو له مخې کټ مټ ښودل کېږي.","Developed by":"جوړوونکی","Language / ژبه / زبان":"ژبه","Portal language":"د پورټل ژبه","Choose the language used throughout the portal.":"د پورټل د ټولو برخو لپاره ژبه وټاکئ.","Your language choice is saved on this device.":"ستاسو د ژبې ټاکنه په همدې وسیله کې خوندي کېږي."
   },
   fa:{
+   "Class":"صنف","Pass":"قبول","Fail":"ناکام",
    "Amla Boys School":"لیسه پسرانه آمله","Amla Boys School — Online Portal":"لیسه پسرانه آمله — پورتال آنلاین",
    "Online Student Results & School Information Portal":"درگاه آنلاین نتایج شاگردان و معلومات مکتب",
    "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Students":"شاگردان","Statistics":"احصايه","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
