@@ -61,6 +61,19 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .admin-hero{background:linear-gradient(110deg,#082b66,#1266c7);color:white;border-radius:15px;padding:17px 19px;margin:0;box-shadow:0 8px 20px #0b4a9a18}
 .admin-hero h3{font-size:18px;margin:0 0 6px}.admin-hero p{font-size:12px;margin:0;color:#e0edff;line-height:1.4}
 .admin-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.statistics-donut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}
+.statistics-donut-card{border:1px solid #e1e9f7;border-radius:14px;padding:14px;background:#fff;min-width:0}
+.statistics-donut-card h4{margin:0 0 12px;color:#102d5d;font-size:14px}
+.statistics-donut-wrap{display:flex;align-items:center;gap:14px}
+.statistics-donut{width:104px;height:104px;flex:0 0 104px;border-radius:50%;display:grid;place-items:center;position:relative}
+.statistics-donut:before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff}
+.statistics-donut-center{position:relative;text-align:center;color:#102d5d;font-weight:700;font-size:19px;line-height:1.1}
+.statistics-donut-center small{display:block;font-size:9px;color:#73839b;font-weight:500;margin-top:3px}
+.statistics-donut-legend{display:grid;gap:7px;font-size:12px;color:#53647b}
+.statistics-donut-legend span{display:flex;align-items:center;gap:6px}
+.statistics-donut-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}
+.statistics-donut-dot.pass{background:#16a36a}.statistics-donut-dot.fail{background:#e05252}.statistics-donut-dot.unknown{background:#aab4c2}
+
 .shortcut{background:#fff;border:1px solid #e1e9f7;border-radius:13px;padding:12px;box-shadow:0 3px 12px #173d7009;min-height:104px;text-decoration:none}
 .shortcut .symbol{font-size:20px;margin-bottom:5px}.shortcut b{display:block;color:#102d5d;font-size:13px}.shortcut span{display:block;color:#73839b;font-size:10px;margin-top:4px;line-height:1.3}
 .admin-section{background:#fff;border:1px solid #e1e9f5;border-radius:15px;padding:18px;margin:0 0 14px;box-shadow:0 4px 16px #173d7009}
@@ -822,9 +835,9 @@ function renderAcademicStatistics(records,selectedYear){
   const allText=[overall,...outcomes].join(" ");
   const isFail=failTerms.some(term=>allText.includes(term));
   const isPass=!isFail&&outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)));
-  if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0});
+  if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0,unknown:0});
   const counts=classResults.get(grade);counts.students++;
-  if(isFail)counts.fail++;else if(isPass)counts.pass++;
+  if(isFail)counts.fail++;else if(isPass)counts.pass++;else counts.unknown++;
  });
  summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · Student totals are counted by unique اساس ګڼه";
  const cards=$("#statisticsCards");cards.replaceChildren();
@@ -847,17 +860,25 @@ function renderAcademicStatistics(records,selectedYear){
  const classTarget=$("#statisticsGrades");
  if(classTarget){
   classTarget.replaceChildren();
-  if(!classResults.size){classTarget.textContent="No class result data available."; }
+  if(!classResults.size){classTarget.textContent="No class result data available.";}
   else{
-   const table=document.createElement("table"),thead=document.createElement("thead"),head=document.createElement("tr");
-   ["Class","Students","Pass","Fail"].forEach(label=>{const th=document.createElement("th");th.textContent=label;head.append(th);});
-   thead.append(head);const tbody=document.createElement("tbody");
+   classTarget.classList.add("statistics-donut-grid");
    [...classResults.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).forEach(([label,c])=>{
-    const tr=document.createElement("tr");
-    [label,c.students,c.pass,c.fail].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.append(td);});
-    tbody.append(tr);
+    const card=document.createElement("div");card.className="statistics-donut-card";
+    const title=document.createElement("h4");title.textContent=label;card.append(title);
+    const total=c.pass+c.fail+c.unknown;
+    const passPct=total?c.pass/total*100:0,failPct=total?(c.pass+c.fail)/total*100:0;
+    const ring=document.createElement("div");ring.className="statistics-donut";
+    ring.style.background="conic-gradient(#16a36a 0% "+passPct+"%,#e05252 "+passPct+"% "+failPct+"%,#aab4c2 "+failPct+"% 100%)";
+    const center=document.createElement("div");center.className="statistics-donut-center";center.textContent=String(c.students);
+    const small=document.createElement("small");small.textContent="Students";center.append(small);ring.append(center);
+    const legend=document.createElement("div");legend.className="statistics-donut-legend";
+    [["pass","Pass",c.pass],["fail","Fail",c.fail],["unknown","Not recorded",c.unknown]].forEach(([kind,name,count])=>{
+     const line=document.createElement("span"),dot=document.createElement("i");dot.className="statistics-donut-dot "+kind;
+     const labelText=document.createElement("span");labelText.textContent=name+": "+count;line.append(dot,labelText);legend.append(line);
+    });
+    const wrap=document.createElement("div");wrap.className="statistics-donut-wrap";wrap.append(ring,legend);card.append(wrap);classTarget.append(card);
    });
-   table.append(thead,tbody);classTarget.append(table);
   }
  }
  translatePortal(currentPortalLanguage);
