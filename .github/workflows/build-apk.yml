@@ -41,9 +41,10 @@ jobs:
       - name: Prepare ERP dashboard for Android
         run: |
           set -e
-          test -s index.html
+          test -s online-portal.html
+          grep -q 'resultClassName' online-portal.html
           mkdir -p www
-          cp index.html www/index.html
+          cp online-portal.html www/index.html
 
       - name: Check ERP JavaScript syntax
         run: |
@@ -53,7 +54,7 @@ jobs:
           html = Path("www/index.html").read_text(encoding="utf-8")
           scripts = re.findall(r'<script(?![^>]*src=)[^>]*>(.*?)</script>', html, re.S)
           if not scripts:
-              raise SystemExit("No inline application script found in index.html")
+              raise SystemExit("No inline application script found in online portal")
           Path("/tmp/amla-erp-check.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/amla-erp-check.js
