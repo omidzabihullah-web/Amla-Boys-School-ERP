@@ -519,9 +519,12 @@ function renderStudentDirectory(){
 }
 
 function combineExamRecords(exams){
- const bySubject=new Map(),combined={term:"",examType:"combined",subjects:[],officialResult:"",attendance:{},remarks:""};
+ const bySubject=new Map(),combined={term:"",examType:"combined",subjects:[],officialResult:"",attendance:{},remarks:"",studentInfo:{},studentName:"",grade:"",splitMarks:false};
  (exams||[]).forEach(exam=>{
   combined.term=combined.term||exam.term||"";
+  combined.studentName=combined.studentName||exam.studentName||exam.studentInfo?.fullName||"";
+  combined.studentInfo={...combined.studentInfo,...(exam.studentInfo||{})};
+  combined.grade=combined.grade||exam.grade||exam.studentInfo?.grade||"";
   Object.entries(exam.attendance||{}).forEach(([k,v])=>{if(studentText(v)!=="")combined.attendance[k]=v;});
   if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
   (exam.subjects||[]).forEach(mark=>{
