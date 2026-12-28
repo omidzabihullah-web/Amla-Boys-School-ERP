@@ -1275,8 +1275,16 @@ function normalizedStudentId(value){
 }
 function normalizedStudentName(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();}
 function studentEmail(id){return internalEmail(id);}
+function pashtoClassLabel(grade,section){
+ const g=String(grade||"").trim(),raw=String(section||"").trim();
+ const sectionMap={"A":"الف","B":"ب","C":"ج","D":"د","a":"الف","b":"ب","c":"ج","d":"د"};
+ const part=sectionMap[raw]||raw;
+ if(!g)return part||"—";
+ if(!part||g.endsWith(" "+part))return g;
+ return g+" "+part;
+}
 async function loadStudentWorkspace(user,profile){
- $("#studentInfo").textContent=(profile.fullName||"زده کوونکی")+" · اساس نمبر: "+(profile.studentId||"—")+" · ټولګی: "+(profile.grade||"—")+" · شعبه: "+(profile.section||"—");
+ $("#studentInfo").textContent=(profile.fullName||"زده کوونکی")+" · اساس نمبر: "+(profile.studentId||"—")+" · ټولګی: "+pashtoClassLabel(profile.grade,profile.section);
  const resultsBox=$("#studentResults");resultsBox.textContent="Loading your results…";
  let rs;
  try{
@@ -1296,7 +1304,7 @@ async function loadStudentWorkspace(user,profile){
    const section=document.createElement("section");section.className="notice";
    const heading=document.createElement("h3");heading.textContent="Midterm + Annual results · "+(x.term||"");section.append(heading);
    const info=x.studentInfo||{},infoTable=document.createElement("table"),infoBody=document.createElement("tbody");
-   [["نوم",info.fullName||x.studentName||profile.fullName],["د پلار نوم",info.fatherName],["د نيکه نوم",info.grandfatherName],["اساس نمبر",profile.studentId||x.studentId],["ټولګی",info.grade||x.grade||profile.grade],["څانګه",info.section||profile.section],["ښوونیز کال",info.schoolYear],["پته",info.address]].filter(pair=>String(pair[1]??"").trim()!=="").forEach(pair=>{const tr=document.createElement("tr");const th=document.createElement("th");th.textContent=pair[0];const td=document.createElement("td");td.textContent=String(pair[1]);tr.append(th,td);infoBody.append(tr);});
+   [["نوم",info.fullName||x.studentName||profile.fullName],["د پلار نوم",info.fatherName],["د نيکه نوم",info.grandfatherName],["اساس نمبر",profile.studentId||x.studentId],["ټولګی",pashtoClassLabel(info.grade||x.grade||profile.grade,info.section||profile.section)],["ښوونیز کال",info.schoolYear],["پته",info.address]].filter(pair=>String(pair[1]??"").trim()!=="").forEach(pair=>{const tr=document.createElement("tr");const th=document.createElement("th");th.textContent=pair[0];const td=document.createElement("td");td.textContent=String(pair[1]);tr.append(th,td);infoBody.append(tr);});
    infoTable.append(infoBody);section.append(infoTable);
    const subjectTitle=document.createElement("h4");subjectTitle.textContent="Subject marks — as recorded in Excel";section.append(subjectTitle);
    const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
