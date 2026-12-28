@@ -1168,28 +1168,13 @@ async function loadDashboardCharts(){
   ],"Remaining balance: "+fundMoney(income-expense));
   let present=0,absent=0,sick=0,leave=0,attendanceRecords=0;
   let passed=0,failed=0;
-  const passMark=40;
-  const passTerms=["کامیاب","موفق","پاس","pass","passed","successful"];
-  const failTerms=["ناکام","ناموفق","مردود","فیل","fail","failed"];
   resultSnap.forEach(d=>{
    const x=d.data();if(x.published!==true)return;
-   const a=x.attendance||{};
-   present+=dashboardNumber(a.present);absent+=dashboardNumber(a.absent);
-   sick+=dashboardNumber(a.sick);leave+=dashboardNumber(a.leave);
-   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))attendanceRecords++;
-   (Array.isArray(x.subjects)?x.subjects:[]).forEach(subject=>{
-    const outcome=String(subject.officialResult??"").trim().toLowerCase();
-    if(!outcome)return;
-    if(passTerms.some(term=>outcome.includes(term)))passed++;
-    else if(failTerms.some(term=>outcome.includes(term)))failed++;
-    else{
-     const numericText=outcome.replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10)).replace(/,/g,"").trim();
-     if(/^-?\d+(?:\.\d+)?$/.test(numericText)){
-      const mark=Number(numericText);
-      if(mark>=passMark)passed++;else failed++;
-     }
-    }
-   });
+   const examType=String(x.examType||"annual").toLowerCase();
+   if(examType!=="annual"&&examType!=="combined")return;
+   const outcome=String(x.overall?.annualResult??"").trim();
+   if(outcome.includes("د ټولګي لوړتيا"))passed++;
+   else if(outcome.includes("ټولګي تکرار"))failed++;
   });
   if(!attendanceRecords){
    attendanceBox.textContent="No attendance figures found in published examination records yet.";
