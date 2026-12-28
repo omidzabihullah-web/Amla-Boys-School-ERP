@@ -492,6 +492,20 @@ body.signed-out>.school-header{display:none}
  });
 </script>
 
+<script>
+(function(){
+ const showStartupError=()=>{
+  if(window.__amlaPortalModuleReady)return;
+  const box=document.getElementById("loginMsg");
+  if(box){box.textContent="The portal could not load its sign-in services. Check your internet connection (or VPN if Firebase is blocked on your network), then reload the portal. If this continues, send this message to the school administrator.";box.classList.remove("hidden");box.classList.add("error");}
+ };
+ window.__amlaPortalStartupTimer=setTimeout(showStartupError,10000);
+ const loginButton=document.getElementById("loginBtn");
+ if(loginButton)loginButton.addEventListener("click",()=>{if(!window.__amlaPortalModuleReady)showStartupError();},true);
+ window.addEventListener("error",()=>{if(!window.__amlaPortalModuleReady)showStartupError();});
+ window.addEventListener("unhandledrejection",()=>{if(!window.__amlaPortalModuleReady)showStartupError();});
+})();
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
@@ -510,7 +524,7 @@ const firebaseConfig={
  appId:"1:567485183236:web:9f66f145bf246109fc0c51",
  measurementId:"G-7RC6FW1DXR"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);\nwindow.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
