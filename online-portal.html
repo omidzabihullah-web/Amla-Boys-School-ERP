@@ -1027,19 +1027,37 @@ function showAdminView(viewId,options={}){
  if(viewId==="dashboardHome")loadDashboardCharts();
  if(viewId==="statisticsView")loadAcademicStatistics();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
- if(!options.fromHistory){try{history.pushState({adminView:viewId},"","#admin-"+viewId);}catch(e){}}
+ if(!options.fromHistory){try{history.pushState({adminView:viewId,settingsPage:null,drawerOpen:false},"","#admin-"+viewId);}catch(e){}}
 }
 function closeSidebar(){
  const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
  layout.classList.remove("drawer-open");button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Open navigation menu");button.title="Open navigation menu";
 }
-$("#sidebarToggle")?.addEventListener("click",()=>{
+function openSidebar(){
  const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
- const opened=layout.classList.toggle("drawer-open");button.setAttribute("aria-expanded",String(opened));button.setAttribute("aria-label",opened?"Close navigation menu":"Open navigation menu");button.title=opened?"Close navigation menu":"Open navigation menu";
+ layout.classList.add("drawer-open");button.setAttribute("aria-expanded","true");button.setAttribute("aria-label","Close navigation menu");button.title="Close navigation menu";
+}
+$("#sidebarToggle")?.addEventListener("click",()=>{
+ const layout=$(".admin-layout");if(!layout)return;
+ if(layout.classList.contains("drawer-open")){
+  if(history.state?.drawerOpen)history.back();else closeSidebar();
+ }else{
+  const current=history.state||{adminView:"dashboardHome"};
+  try{history.pushState({adminView:current.adminView||"dashboardHome",settingsPage:null,drawerOpen:true},"","#admin-menu");}catch(e){}
+  openSidebar();
+ }
 });
-$("#sidebarBackdrop")?.addEventListener("click",closeSidebar);
+$("#sidebarBackdrop")?.addEventListener("click",()=>{if(history.state?.drawerOpen)history.back();else closeSidebar();});
 $("#sidebarLogout")?.addEventListener("click",logout);
-window.addEventListener("popstate",e=>{if($("#adminPanel")&&!$("#adminPanel").classList.contains("hidden")){const state=e.state||{};showAdminView(state.adminView||"dashboardHome",{fromHistory:true});if(state.adminView==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});else closeSettingsPage();closeSidebar();}});
+window.addEventListener("popstate",e=>{
+ if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
+ const state=e.state||{adminView:"dashboardHome"};
+ const viewId=state.adminView||"dashboardHome";
+ showAdminView(viewId,{fromHistory:true});
+ if(viewId==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});
+ else closeSettingsPage();
+ if(state.drawerOpen)openSidebar();else closeSidebar();
+});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSidebar();});
 
 document.addEventListener("click",e=>{
@@ -1097,7 +1115,7 @@ function show(role){
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
  if(!role)window.__amlaAdminHistoryReady=false;
- if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
+ if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true,drawerOpen:false},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
  const announcementsPanel=$("#announcementsPanel");
  if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
