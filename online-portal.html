@@ -828,15 +828,25 @@ async function loadAcademicStatistics(){
  if(!summary||!yearSelect)return;
  summary.textContent="Loading published school records…";
  try{
-  const [resultSnap,fundSnap,announcementSnap]=await Promise.all([
-   readDocs(collection(db,"results")),
-   readDocs(collection(db,"schoolFund")),
-   readDocs(query(collection(db,"announcements"),where("published","==",true)))
-  ]);
+  // Published examination results are the required source for academic statistics.
+  // Load optional school-wide collections separately so a permission/rules issue in
+  // one collection cannot prevent the Statistics screen from opening.
+  const resultSnap=await readDocs(collection(db,"results"));
   academicStatisticsCache=[];
   resultSnap.forEach(d=>{const x=d.data()||{};if(x.published===true)academicStatisticsCache.push(x);});
-  schoolStatisticsExtra={fund:fundSnap.docs.map(d=>d.data()||[]),announcements:0,schoolInfo:0};
-  announcementSnap.forEach(d=>{const x=d.data()||{};if(x.kind==="spreadsheet")schoolStatisticsExtra.schoolInfo++;else schoolStatisticsExtra.announcements++;});
+  schoolStatisticsExtra={fund:[],announcements:0,schoolInfo:0,loadWarnings:[]};
+  try{
+   const fundSnap=await readDocs(collection(db,"schoolFund"));
+   schoolStatisticsExtra.fund=fundSnap.docs.map(d=>d.data()||{});
+  }catch(fundError){
+   schoolStatisticsExtra.loadWarnings.push("School fund totals unavailable: "+friendly(fundError));
+  }
+  try{
+   const announcementSnap=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
+   announcementSnap.forEach(d=>{const x=d.data()||{};if(x.kind==="spreadsheet")schoolStatisticsExtra.schoolInfo++;else schoolStatisticsExtra.announcements++;});
+  }catch(announcementError){
+   schoolStatisticsExtra.loadWarnings.push("Announcement totals unavailable: "+friendly(announcementError));
+  }
   const years=[...new Set(academicStatisticsCache.map(x=>studentText(x.term||x.studentInfo?.schoolYear||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
   academicStatisticsYearCount=years.length;
   const previous=yearSelect.value;
@@ -861,7 +871,7 @@ function renderSchoolWideStatistics(records,extra,selectedYear){
  const fundRecords=Array.isArray(extra.fund)?extra.fund:[];
  const income=fundRecords.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
  const expense=fundRecords.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
- const box=$("#statisticsOtherSummary");if(box)box.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+uniqueIds.size+" unique students in published results";
+ const box=$("#statisticsOtherSummary");if(box){box.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+uniqueIds.size+" unique students in published results";if(extra.loadWarnings?.length)box.textContent+=" · "+extra.loadWarnings.join(" · ");}
  const cards=$("#statisticsOtherCards");if(!cards)return;cards.replaceChildren();
  const items=[
   ["Teachers","Not available"],
