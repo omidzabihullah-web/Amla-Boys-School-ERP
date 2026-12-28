@@ -524,7 +524,8 @@ const firebaseConfig={
  appId:"1:567485183236:web:9f66f145bf246109fc0c51",
  measurementId:"G-7RC6FW1DXR"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);\nwindow.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
