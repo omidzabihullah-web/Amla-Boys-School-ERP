@@ -8,6 +8,11 @@
 <style>
 :root{--blue:#07366c;--blue2:#1769b2;--bg:#f4f7fb;--ink:#1c2e45;--muted:#66788e;--line:#e2e9f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
+body{font-size:calc(15px * var(--portal-font-scale,1))}
+.side-link .side-icon svg{width:calc(19px * var(--portal-icon-scale,1));height:calc(19px * var(--portal-icon-scale,1))}
+.sidebar-logout .side-icon svg{width:calc(21px * var(--portal-icon-scale,1));height:calc(21px * var(--portal-icon-scale,1))}
+.shortcut .symbol{font-size:calc(20px * var(--portal-icon-scale,1))}
+.sidebar-logo{font-size:calc(19px * var(--portal-icon-scale,1))}
 header{background:#fff;border-bottom:1px solid var(--line);padding:20px clamp(16px,4vw,48px);display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:1000}
 .school-header{padding:22px clamp(16px,4vw,48px);gap:16px}
 .school-brand h1{font-size:clamp(29px,4.2vw,42px);font-weight:800;letter-spacing:-1.1px;line-height:1.08;margin:0;background:linear-gradient(100deg,#082b55 5%,#1769b2 75%,#3b8bcf);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -408,6 +413,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
  <div id="settingsMenu" class="settings-menu">
   <button type="button" class="settings-option" data-settings-page="languageSettingsPage"><strong>Language</strong><span>Choose English, Pashto or Dari</span><span class="settings-arrow">›</span></button>
   <button type="button" class="settings-option" data-settings-page="appearanceSettingsPage"><strong>Appearance</strong><span>Change light or dark mode</span><span class="settings-arrow">›</span></button>
+  <button type="button" class="settings-option" data-settings-page="displaySizeSettingsPage"><strong>Font and icon sizes</strong><span>Adjust text and navigation icon sizes</span><span class="settings-arrow">›</span></button>
   <button type="button" class="settings-option" data-settings-page="accountSettingsPage"><strong>Account information</strong><span>View administrator account and session</span><span class="settings-arrow">›</span></button>
   <button type="button" class="settings-option" data-settings-page="securitySettingsPage"><strong>Security and policy</strong><span>Review account safety guidance</span><span class="settings-arrow">›</span></button>
   <button type="button" class="settings-option" data-settings-page="portalSettingsPage"><strong>Portal information</strong><span>Application and developer details</span><span class="settings-arrow">›</span></button>
@@ -425,6 +431,14 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
    <h3>Appearance</h3><p class="muted">Choose a comfortable display theme for the portal.</p>
    <button type="button" class="secondary" id="darkModeToggle" aria-pressed="false" aria-label="Enable dark mode">🌙 Enable dark mode</button>
    <p class="muted" id="themeStatus">Light mode is active. Your choice is saved on this device.</p>
+  </div>
+  <div class="notice settings-page hidden" id="displaySizeSettingsPage">
+   <h3>Font and icon sizes</h3><p class="muted">Adjust the text size and navigation icons. Your choices are saved on this device.</p>
+   <label for="portalFontSize">Font size: <strong id="portalFontSizeValue">100%</strong></label>
+   <input id="portalFontSize" type="range" min="85" max="125" step="5" value="100">
+   <label for="portalIconSize">Icon size: <strong id="portalIconSizeValue">100%</strong></label>
+   <input id="portalIconSize" type="range" min="75" max="150" step="5" value="100">
+   <button type="button" class="secondary" id="resetDisplaySizes" style="margin-top:12px">Reset sizes</button>
   </div>
   <div class="notice settings-page hidden" id="accountSettingsPage">
    <h3>Account information</h3>
@@ -818,6 +832,22 @@ function closeSettingsPage(){
  pages.classList.add("hidden");menu.classList.remove("hidden");
  document.querySelectorAll(".settings-page").forEach(page=>page.classList.add("hidden"));
 }
+function applyDisplaySizes(fontSize,iconSize){
+ const font=Number(fontSize)||100,icon=Number(iconSize)||100;
+ document.documentElement.style.setProperty("--portal-font-scale",String(font/100));
+ document.documentElement.style.setProperty("--portal-icon-scale",String(icon/100));
+ if($("#portalFontSize"))$("#portalFontSize").value=String(font);
+ if($("#portalIconSize"))$("#portalIconSize").value=String(icon);
+ if($("#portalFontSizeValue"))$("#portalFontSizeValue").textContent=font+"%";
+ if($("#portalIconSizeValue"))$("#portalIconSizeValue").textContent=icon+"%";
+}
+let savedFontSize=100,savedIconSize=100;
+try{savedFontSize=Number(localStorage.getItem("amlaPortalFontSize"))||100;savedIconSize=Number(localStorage.getItem("amlaPortalIconSize"))||100}catch(e){}
+applyDisplaySizes(savedFontSize,savedIconSize);
+$("#portalFontSize")?.addEventListener("input",e=>{applyDisplaySizes(e.target.value,$("#portalIconSize").value);try{localStorage.setItem("amlaPortalFontSize",e.target.value)}catch(err){}});
+$("#portalIconSize")?.addEventListener("input",e=>{applyDisplaySizes($("#portalFontSize").value,e.target.value);try{localStorage.setItem("amlaPortalIconSize",e.target.value)}catch(err){}});
+$("#resetDisplaySizes")?.addEventListener("click",()=>{applyDisplaySizes(100,100);try{localStorage.setItem("amlaPortalFontSize","100");localStorage.setItem("amlaPortalIconSize","100")}catch(e){}});
+
 document.querySelectorAll(".settings-option[data-settings-page]").forEach(button=>button.addEventListener("click",()=>openSettingsPage(button.dataset.settingsPage)));
 $("#settingsBack").addEventListener("click",()=>{if(history.state?.settingsPage)history.back();else closeSettingsPage();});
 let academicStatisticsCache=[];
@@ -1066,6 +1096,7 @@ function show(role){
   }
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
+ if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
  $("#announcementsPanel").classList.toggle("hidden",!role);
  // Clear sign-in credentials whenever the user returns to the signed-out screen.
