@@ -2110,10 +2110,19 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
  const students=findStudentColumns(resultMatrix,idRow,allowedIds);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
- const examHeader=findExamHeader(resultMatrix,students[0].column);
+ let examHeader=findExamHeader(resultMatrix,students[0].column);
+ if(group==="7-9"){
+  // Official Grades 7–9 layout: subject names in A; each student block starts at B/F/J...
+  // Midterm, Annual and Official marks are the next three columns (C/D/E for student one).
+  const cleanHeader=v=>excelText(v).replace(/\\s+/g,"").toLowerCase();
+  const hasMid=v=>{const x=cleanHeader(v);return x.includes("څلورنیم")||x.includes("چهارنیم")||x.includes("چهارونیم")||x.includes("midterm");};
+  const hasAnnual=v=>{const x=cleanHeader(v);return x.includes("کلنۍ")||x.includes("کلني")||x.includes("سالانه")||x.includes("annual");};
+  const hasFinal=v=>{const x=cleanHeader(v);return x.includes("وروستۍپایله")||x.includes("وروستۍپايله")||x.includes("نتیجه")||x.includes("پایله")||x.includes("پايله")||x.includes("final");};
+  for(let r=0;r<resultMatrix.length;r++){const row=resultMatrix[r]||[];if(hasMid(row[students[0].column+1])&&hasAnnual(row[students[0].column+2])&&hasFinal(row[students[0].column+3])){examHeader={row:r,midtermOffset:1,annualOffset:2,officialOffset:3};break;}}
+ }
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
  const headerRow=examHeader.row;
- const labelColumn=idLabel.column>0?idLabel.column-1:0;
+ const labelColumn=group==="7-9"?0:(idLabel.column>0?idLabel.column-1:0);
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
@@ -2142,7 +2151,8 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
    // Subject names are stored in column A of the official results sheet.
    // Reject numeric/formula totals accidentally read from a marks column.
    if(!subject||!/[A-Za-z\u0600-\u06FF]/u.test(subject))continue;
-   const lower=subject.replace(/\s+/g,"").toLowerCase();
+   const lower=subject.replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
+   if(group==="7-9"&&["ــ","نگران","نګرانی","مبارز","محروم","مشروط","معذرت","بریالی","بریالي","ناکام","مجموعه","اوسط","ټولټال"].includes(lower))continue;
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
    if(["پایله","پايله","نتیجه","نتیجه‌نهایی","نتیجه‌نهایي","finalresult","overallresult"].some(x=>lower.includes(x))){
     const outcome=official||annual||midterm;
