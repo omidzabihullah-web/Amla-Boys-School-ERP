@@ -2101,7 +2101,7 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
  }
  return null;
 }
-function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType="combined",workbook){
+function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGrade,examType="combined",workbook){
  const profile=importerProfiles[group];
  const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
  if(!idLabel)throw Error('Could not find the "د اساس ګڼه" field in the results worksheet.');
@@ -2200,7 +2200,7 @@ $("#previewBtn").onclick=async()=>{
   const resultMatrix=XLSX.utils.sheet_to_json(wb.Sheets[resultSheetName],{header:1,defval:"",raw:true});
   const listMatrix=XLSX.utils.sheet_to_json(wb.Sheets[listSheetName],{header:1,defval:"",raw:true});
   const profile=importerProfiles[group];
-  const records=buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType,wb);
+  const records=buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGrade,examType,wb);
   previewRows=records;renderResultPreview(records);$("#publishBtn").disabled=false;
   setMsg($("#adminMsg"),"Validated "+records.length+" student records for "+manualGrade+" using the "+profile.name+" Excel template. Student details, subject marks and official subject results are read from د نتایجو جدول; لیست is used only to verify student IDs. Both Midterm and Annual marks are imported from the same workbook. The portal does not calculate marks or pass/fail.", "success");
  }catch(e){previewRows=[];$("#publishBtn").disabled=true;$("#preview").replaceChildren();setMsg($("#adminMsg"),friendly(e),"error");}
