@@ -746,7 +746,10 @@ function combineExamRecords(exams){
   Object.entries(exam.attendance||{}).forEach(([k,v])=>{
    if(studentText(v)==="")return;
    if(examKind==="midterm"||examKind==="annual")attendanceByExam[examKind][k]=v;
-   else combinedAttendance[k]=v;
+   else {
+    const previous=numericValue(combinedAttendance[k]),current=numericValue(v);
+    combinedAttendance[k]=previous!==null&&current!==null?Number((previous+current).toFixed(2)):v;
+   }
   });
   if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
   (exam.subjects||[]).forEach(mark=>{
