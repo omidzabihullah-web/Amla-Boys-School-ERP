@@ -1379,7 +1379,7 @@ $("#loginBtn").onclick=async()=>{
   if(!raw||!password)throw Error("Enter your student ID or administrator email and password.");
   const email=raw.includes("@")?raw:studentEmail(raw);
   await authPersistence;
-   const await authPersistence;credential=await signInWithEmailAndPassword(auth,email,password);
+   const credential=await signInWithEmailAndPassword(auth,email,password);
   await activateSignedInUser(credential.user);
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
 };
@@ -1405,7 +1405,7 @@ $("#registerBtn").onclick=async()=>{
   try{await authPersistence;credential=await createUserWithEmailAndPassword(auth,email,password);}
   catch(authError){
    if(authError.code!=="auth/email-already-in-use")throw authError;
-   credential=await signInWithEmailAndPassword(auth,email,password);
+    await authPersistence;credential=await signInWithEmailAndPassword(auth,email,password);
   }
   const batch=writeBatch(db);
   batch.set(doc(db,"studentIdIndex",rosterId),{uid:credential.user.uid,studentName:roster.fullName});
