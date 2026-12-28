@@ -127,6 +127,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .panel{padding:12px}
 }
 
+.dashboard-analytics{grid-template-columns:minmax(0,1fr)}
 /* Professional multi-category passing percentage chart */
 .passing-chart-layout{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,34px);flex-wrap:wrap;padding:14px 4px 8px}
 .passing-donut{width:clamp(164px,42vw,220px);height:clamp(164px,42vw,220px);flex:0 0 clamp(164px,42vw,220px);position:relative;filter:drop-shadow(0 5px 10px #123b7012)}
@@ -445,15 +446,9 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <div class="sidebar-toggle-row"><button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Open navigation menu" aria-expanded="false" title="Open navigation menu"><span></span><span></span><span></span></button></div>
 <div class="admin-home" id="dashboardHome">
 <div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Manage Amla Boys School from one place.</p></div></div>
-<div class="admin-shortcuts">
- <a class="shortcut" href="#" data-view="resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
- <a class="shortcut" href="#" data-view="announcementSection" style="text-decoration:none"><div class="symbol">📢</div><b>Announcements</b><span>Notify students and share files</span></a>
- <a class="shortcut" href="#" data-view="schoolInfoSection" style="text-decoration:none"><div class="symbol">📚</div><b>School Information</b><span>Publish schedules and Excel lists</span></a>
- <a class="shortcut" href="#" data-view="manageInfoSection" style="text-decoration:none"><div class="symbol">🗂️</div><b>Published Records</b><span>Review and update shared information</span></a>
-</div>
 <div class="dashboard-analytics">
- <section class="analytics-card"><div class="analytics-heading"><h3>School fund overview</h3><span>AFN</span></div><div id="dashboardFundChart" class="analytics-chart"><p class="muted">Loading fund summary…</p></div></section>
  <section class="analytics-card"><div class="analytics-heading"><h3>Passing percentage</h3><span>Annual results</span></div><div id="dashboardPassingChart" class="analytics-chart"><p class="muted">Loading official result summary…</p></div></section>
+ <section class="analytics-card"><div class="analytics-heading"><h3>School fund overview</h3><span>AFN</span></div><div id="dashboardFundChart" class="analytics-chart"><p class="muted">Loading fund summary…</p></div></section>
 </div>
 </div>
 <section class="admin-section" id="resultsSection">
