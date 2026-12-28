@@ -209,9 +209,23 @@ html[dir="rtl"] .password-wrap input{padding-right:14px!important;padding-left:5
 html[dir="rtl"] .password-toggle{right:auto;left:7px}
 html[dir="rtl"] .login-hint{direction:rtl;text-align:right}
 body.signed-out>.school-header{display:none}
+
+#networkStatus{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:3000;padding:6px 13px;border-radius:0 0 10px 10px;background:#27364a;color:#fff;font-size:12px;box-shadow:0 2px 9px #0002;display:none}
+#networkStatus.visible{display:block}
+.admin-layout{display:block!important;min-width:0}
+.admin-sidebar{position:fixed!important;z-index:2201!important;top:0!important;bottom:0!important;left:0!important;width:min(280px,82vw)!important;height:100dvh!important;max-height:none!important;min-height:0!important;border-radius:0 16px 16px 0!important;overflow-y:auto!important;transform:translateX(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:8px 0 28px #061d3b35!important}
+html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radius:16px 0 0 16px!important;transform:translateX(110%)}
+.admin-layout.drawer-open>.admin-sidebar{transform:translateX(0)!important}
+#sidebarBackdrop{position:fixed;inset:0;z-index:2200;background:#071a32a6;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.admin-layout.drawer-open>#sidebarBackdrop{opacity:1;visibility:visible}
+.admin-content{width:100%!important;min-width:0}
+.sidebar-toggle-row{position:relative;z-index:10;min-height:40px!important;margin:0 0 8px!important}
+.sidebar-toggle{width:42px!important;height:38px!important}
+@media(prefers-reduced-motion:reduce){.admin-sidebar,#sidebarBackdrop{transition:none!important}}
 </style>
 </head>
 <body class="signed-out">
+<div id="networkStatus" role="status" aria-live="polite"></div>
 <header class="school-header"><div class="mark">A</div><div class="school-brand"><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
 <main>
 <section id="loginPanel" class="login-shell">
@@ -256,6 +270,7 @@ body.signed-out>.school-header{display:none}
 
 <section id="adminPanel" class="panel hidden">
 <div class="admin-layout">
+<div id="sidebarBackdrop" aria-hidden="true"></div>
 <aside class="admin-sidebar">
  <div class="sidebar-brand"><span class="sidebar-logo">A</span><div><b>Amla Boys</b><small>School ERP</small></div></div>
  <div class="sidebar-label">MAIN MENU</div>
@@ -277,7 +292,7 @@ body.signed-out>.school-header{display:none}
  <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
 </aside>
 <div class="admin-content">
-<div class="sidebar-toggle-row"><button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Hide navigation menu" aria-expanded="true" title="Hide navigation menu"><span></span><span></span><span></span></button></div>
+<div class="sidebar-toggle-row"><button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Open navigation menu" aria-expanded="false" title="Open navigation menu"><span></span><span></span><span></span></button></div>
 <div class="admin-home" id="dashboardHome">
 <div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Manage Amla Boys School from one place.</p></div></div>
 <div class="admin-shortcuts">
@@ -521,7 +536,7 @@ body.signed-out>.school-header{display:none}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 let XLSXModule=null;
 async function loadXLSX(){if(!XLSXModule)XLSXModule=await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");return XLSXModule;}
@@ -537,6 +552,10 @@ const firebaseConfig={
  measurementId:"G-7RC6FW1DXR"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+const firestorePersistence=enableIndexedDbPersistence(db).catch(error=>{if(error.code!=="failed-precondition"&&error.code!=="unimplemented")console.warn("Offline cache unavailable",error);});
+async function readDocs(queryRef){await firestorePersistence;try{return await getDocs(queryRef);}catch(error){if(!navigator.onLine){try{return await getDocsFromCache(queryRef);}catch(cacheError){}}throw error;}}
+async function readDoc(docRef){await firestorePersistence;try{return await getDoc(docRef);}catch(error){if(!navigator.onLine){try{return await getDocFromCache(docRef);}catch(cacheError){}}throw error;}}
+
 window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
@@ -658,7 +677,7 @@ async function loadPublishedResults(){
  if(!box)return;
  box.textContent="Loading published Excel sheets…";
  try{
-  const snap=await getDocs(collection(db,"results"));
+  const snap=await readDocs(collection(db,"results"));
   const groups=new Map();
   snap.forEach(d=>{
    const x=d.data();if(x.published!==true)return;
@@ -716,7 +735,7 @@ async function loadAdminStudents(){
  box.textContent="Loading students from published examination results…";
  $("#studentsSummary").textContent="Checking published results…";
  try{
-  const resultSnap=await getDocs(collection(db,"results"));
+  const resultSnap=await readDocs(collection(db,"results"));
   // Admin-side account linking: results published before a student registers
   // are linked on the next Students refresh, without weakening student read rules.
   const publishedDocs=resultSnap.docs.filter(d=>{
@@ -729,7 +748,7 @@ async function loadAdminStudents(){
   }).filter(Boolean))];
   const links=new Map();
   for(let i=0;i<ids.length;i+=50){
-   const found=await Promise.all(ids.slice(i,i+50).map(id=>getDoc(doc(db,"studentIdIndex",id))));
+   const found=await Promise.all(ids.slice(i,i+50).map(id=>readDoc(doc(db,"studentIdIndex",id))));
    found.forEach((snap,j)=>{if(snap.exists()&&snap.data().uid)links.set(ids[i+j],snap.data().uid);});
   }
   const pendingLinks=publishedDocs.filter(d=>{
@@ -804,9 +823,9 @@ async function loadAcademicStatistics(){
  summary.textContent="Loading published school records…";
  try{
   const [resultSnap,fundSnap,announcementSnap]=await Promise.all([
-   getDocs(collection(db,"results")),
-   getDocs(collection(db,"schoolFund")),
-   getDocs(query(collection(db,"announcements"),where("published","==",true)))
+   readDocs(collection(db,"results")),
+   readDocs(collection(db,"schoolFund")),
+   readDocs(query(collection(db,"announcements"),where("published","==",true)))
   ]);
   academicStatisticsCache=[];
   resultSnap.forEach(d=>{const x=d.data()||{};if(x.published===true)academicStatisticsCache.push(x);});
@@ -943,16 +962,20 @@ function showAdminView(viewId){
  if(viewId==="statisticsView")loadAcademicStatistics();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
+function closeSidebar(){
+ const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
+ layout.classList.remove("drawer-open");button.setAttribute("aria-expanded","false");button.setAttribute("aria-label","Open navigation menu");button.title="Open navigation menu";
+}
 $("#sidebarToggle")?.addEventListener("click",()=>{
-  const layout=$(".admin-layout"),button=$("#sidebarToggle");
-  if(!layout||!button)return;
-  const collapsed=layout.classList.toggle("sidebar-collapsed");
-  button.setAttribute("aria-expanded",String(!collapsed));
-  button.setAttribute("aria-label",collapsed?"Show navigation menu":"Hide navigation menu");
-  button.title=collapsed?"Show navigation menu":"Hide navigation menu";
+ const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
+ const opened=layout.classList.toggle("drawer-open");button.setAttribute("aria-expanded",String(opened));button.setAttribute("aria-label",opened?"Close navigation menu":"Open navigation menu");button.title=opened?"Close navigation menu":"Open navigation menu";
 });
+$("#sidebarBackdrop")?.addEventListener("click",closeSidebar);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSidebar();});
+
 document.addEventListener("click",e=>{
  const link=e.target.closest(".admin-sidebar .side-link[data-view], .admin-shortcuts .shortcut[data-view]");
+  if(link?.closest(".admin-sidebar"))closeSidebar();
  if(!link)return;
  e.preventDefault();
  showAdminView(link.dataset.view);
@@ -1037,7 +1060,7 @@ function makeExcelTable(headers,rows){
 
 async function loadAnnouncements(){
  const box=$("#announcements");box.innerHTML="";
- const s=await getDocs(query(collection(db,"announcements"),where("published","==",true)));
+ const s=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
  s.forEach(d=>{
   const a=d.data();if(a.kind==="spreadsheet")return;
   const el=document.createElement("article");el.className="notice";
@@ -1049,11 +1072,11 @@ async function loadAnnouncements(){
 }
 async function loadAdminPublishedInformation(){
  const box=$("#adminPublishedInfo");box.innerHTML="";
- const s=await getDocs(query(collection(db,"announcements"),where("published","==",true)));
+ const s=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
  const docs=[];
  s.forEach(d=>{const x=d.data();if(x.kind==="spreadsheet")docs.push({id:d.id,...x});});
  docs.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- const resultSnap=await getDocs(collection(db,"results"));
+ const resultSnap=await readDocs(collection(db,"results"));
  const resultGroups=new Map();
  resultSnap.forEach(d=>{
   const x=d.data();if(x.published!==true)return;
@@ -1166,7 +1189,7 @@ function drawDashboardBars(target,items,footnote){
 async function loadDashboardCharts(){
  const fundBox=$("#dashboardFundChart"),passingBox=$("#dashboardPassingChart");
  try{
-  const [fundSnap,resultSnap]=await Promise.all([getDocs(collection(db,"schoolFund")),getDocs(collection(db,"results"))]);
+  const [fundSnap,resultSnap]=await Promise.all([readDocs(collection(db,"schoolFund")),readDocs(collection(db,"results"))]);
   const entries=fundSnap.docs.map(d=>d.data());
   const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
   const expense=entries.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
@@ -1217,7 +1240,7 @@ async function loadSchoolFund(){
  const box=$("#fundHistory");if(!box)return;
  box.textContent="Loading transactions…";
  try{
-  const snap=await getDocs(collection(db,"schoolFund"));
+  const snap=await readDocs(collection(db,"schoolFund"));
   const entries=snap.docs.map(d=>({id:d.id,...d.data()}));
   entries.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount||0),0);
@@ -1266,7 +1289,7 @@ $("#clearFundHistory").onclick=async()=>{
  if(!confirm("Please confirm again: permanently clear the entire fund transaction history?"))return;
  btn.disabled=true;
  try{
-  const snap=await getDocs(collection(db,"schoolFund"));
+  const snap=await readDocs(collection(db,"schoolFund"));
   for(let i=0;i<snap.docs.length;i+=400){
    const batch=writeBatch(db);
    snap.docs.slice(i,i+400).forEach(item=>batch.delete(doc(db,"schoolFund",item.id)));
@@ -1300,7 +1323,7 @@ async function loadStudentWorkspace(user,profile){
  const resultsBox=$("#studentResults");resultsBox.textContent="Loading your results…";
  let rs;
  try{
-  rs=await getDocs(query(collection(db,"results"),where("ownerUid","==",user.uid),where("published","==",true)));
+  rs=await readDocs(query(collection(db,"results"),where("ownerUid","==",user.uid),where("published","==",true)));
  }catch(e){
   resultsBox.textContent="Could not load your published results: "+friendly(e);
   return;
@@ -1334,14 +1357,14 @@ async function loadStudentWorkspace(user,profile){
   });
  }
  const info=$("#studentInformation");info.innerHTML="";
- const announcements=await getDocs(query(collection(db,"announcements"),where("published","==",true)));
+ const announcements=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
  announcements.forEach(s=>{const x=s.data();if(x.kind!=="spreadsheet")return;const wrap=document.createElement("div");wrap.className="notice";const h=document.createElement("b");h.textContent=x.title||"School information";wrap.append(h,makeExcelTable(x.headers||[],x.rows||[]));info.append(wrap);});
  if(!info.children.length)info.textContent="No school information published yet.";
  await loadAnnouncements();
 }
 let registrationInProgress=false;
 async function activateSignedInUser(user){
- const snap=await getDoc(doc(db,"users",user.uid));
+ const snap=await readDoc(doc(db,"users",user.uid));
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
@@ -1369,7 +1392,7 @@ $("#registerBtn").onclick=async()=>{
   const id=normalizedStudentId(rawId);
   if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Check the اساس ګڼه. Use letters, numbers, dots, underscores or hyphens.");
   // Public exact-ID lookup is allowed; roster listing is admin-only and causes permission-denied.
-  const rosterDoc=await getDoc(doc(db,"studentRoster",id));
+  const rosterDoc=await readDoc(doc(db,"studentRoster",id));
   if(!rosterDoc.exists())throw Error("This اساس ګڼه was not found in the official student list. Ask the school office to re-import the student roster using the exact ID.");
   const roster=rosterDoc.data();
   const rosterId=normalizedStudentId(rosterDoc.id||id);
@@ -1409,6 +1432,16 @@ async function logout(){
   setMsg($("#loginMsg"),"Signed out. Sign-in fields have been cleared.","success");
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
 }
+const networkStatus=$("#networkStatus");
+function updateNetworkStatus(){
+ if(!networkStatus)return;
+ if(!navigator.onLine){networkStatus.textContent="You are offline — showing previously loaded information where available.";networkStatus.classList.add("visible");}
+ else if(networkStatus.dataset.offlineSeen==="yes"){networkStatus.textContent="Connection restored — refreshing information…";networkStatus.classList.add("visible");}
+ else networkStatus.classList.remove("visible");
+}
+window.addEventListener("offline",()=>{if(networkStatus)networkStatus.dataset.offlineSeen="yes";updateNetworkStatus();});
+window.addEventListener("online",()=>{updateNetworkStatus();if(networkStatus?.dataset.offlineSeen==="yes")setTimeout(()=>window.location.reload(),900);});
+updateNetworkStatus();
 onAuthStateChanged(auth,async user=>{
  if(registrationInProgress)return;
  if(!user){show(null);return;}
@@ -1892,7 +1925,7 @@ $("#publishBtn").onclick=async()=>{
   const resolved=[];
   for(const r of previewRows){
    const key=normalizedStudentId(r.studentId);
-   const idx=key?await getDoc(doc(db,"studentIdIndex",key)):null;
+   const idx=key?await readDoc(doc(db,"studentIdIndex",key)):null;
    resolved.push({...r,ownerUid:idx?.exists()&&idx.data().uid?idx.data().uid:""});
   }
   for(let i=0;i<resolved.length;i+=400){
