@@ -1495,11 +1495,16 @@ function findExamHeader(matrix,firstStudentColumn){
  }
  return null;
 }
-function findStudentColumns(idRow,listIds){
+function findStudentColumns(matrix,idRow,listIds){
  const starts=[];
+ const nameNeedles=["نوم","name"];
  (idRow||[]).forEach((value,index)=>{
   const id=normalizedStudentId(value);
-  if(id&&listIds.has(id))starts.push({column:index,id});
+  if(!id||!listIds.has(id))return;
+  // A real student block has a student name in the same starting column.
+  // Ignore matching numbers elsewhere in the ID row (for example totals/formulas).
+  const studentName=excelText(getLabelValue(matrix,nameNeedles,index,index));
+  if(studentName)starts.push({column:index,id});
  });
  return starts;
 }
@@ -1540,7 +1545,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
  const idRow=resultMatrix[idLabel.row]||[];
  const allowedIds=listStudentIds(listMatrix,profile.listId);
  if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
- const students=findStudentColumns(idRow,allowedIds);
+ const students=findStudentColumns(resultMatrix,idRow,allowedIds);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
  const examHeader=findExamHeader(resultMatrix,students[0].column);
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
