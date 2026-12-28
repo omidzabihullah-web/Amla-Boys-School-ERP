@@ -1451,7 +1451,21 @@ function findResultsSheet(workbook){
  if(!found)throw Error('The workbook does not contain the required "د نتایجو جدول" results worksheet. Available sheets: '+names.join(", "));
  return found;
 }
-function listStudentIds(matrix,idColumn){
+function listStudentIds(matrix,fallbackIdColumn){
+ // Detect the ID column from each template's own heading row first.
+ // Keep the grade-group column only as a compatibility fallback.
+ let idColumn=-1;
+ for(let r=0;r<Math.min(matrix.length,20);r++){
+  const row=matrix[r]||[];
+  let nameColumn=-1,candidateId=-1;
+  row.forEach((value,c)=>{
+   const label=excelText(value).replace(/\\s+/g,"").toLowerCase();
+   if(nameColumn<0&&(["نوم","دزدهکوونکينوم","studentname","fullname","name"].includes(label)))nameColumn=c;
+   if(candidateId<0&&(["اساسګڼه","اساسشمېره","اساسشمیره","studentid"].includes(label)))candidateId=c;
+  });
+  if(candidateId>=0&&(nameColumn>=0||row.length>candidateId)){idColumn=candidateId;break;}
+ }
+ if(idColumn<0)idColumn=fallbackIdColumn;
  const ids=new Set();
  for(let r=0;r<matrix.length;r++){
   const id=normalizedStudentId(excelCell(matrix[r],idColumn));
