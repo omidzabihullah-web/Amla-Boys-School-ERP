@@ -824,7 +824,6 @@ async function loadAcademicStatistics(){
 function renderSchoolWideStatistics(records,extra,selectedYear){
  const yearRecords=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
  const uniqueIds=new Set(yearRecords.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
- let present=0,absent=0,sick=0,leave=0,attendanceRecords=0;
  yearRecords.forEach(x=>{
   const a=x.attendance||{};
   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))attendanceRecords++;
@@ -1155,7 +1154,7 @@ function drawDashboardBars(target,items,footnote){
  const note=document.createElement("div");note.className="analytics-foot";note.textContent=footnote;box.append(note);
 }
 async function loadDashboardCharts(){
- const fundBox=$("#dashboardFundChart"),attendanceBox=$("#dashboardAttendanceChart"),passingBox=$("#dashboardPassingChart");
+ const fundBox=$("#dashboardFundChart"),passingBox=$("#dashboardPassingChart");
  try{
   const [fundSnap,resultSnap]=await Promise.all([getDocs(collection(db,"schoolFund")),getDocs(collection(db,"results"))]);
   const entries=fundSnap.docs.map(d=>d.data());
@@ -1175,16 +1174,6 @@ async function loadDashboardCharts(){
    if(outcome.includes("د ټولګي لوړتيا"))passed++;
    else if(outcome.includes("ټولګي تکرار"))failed++;
   });
-  if(!attendanceRecords){
-   attendanceBox.textContent="No attendance figures found in published examination records yet.";
-  }else{
-   drawDashboardBars("#dashboardAttendanceChart",[
-    {label:"Present",value:present,display:String(present),kind:"present"},
-    {label:"Absent",value:absent,display:String(absent),kind:"absent"},
-    {label:"Sick",value:sick,display:String(sick),kind:"absent"},
-    {label:"Leave",value:leave,display:String(leave),kind:"absent"}
-   ],"Aggregated from "+attendanceRecords+" published record(s).");
-  }
   const decided=passed+failed;
   if(!decided){
    passingBox.textContent="No recognizable pass/fail labels were found in published official subject results. The portal does not infer outcomes from marks.";
@@ -1287,7 +1276,7 @@ function normalizedStudentId(value){
 function normalizedStudentName(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();}
 function studentEmail(id){return internalEmail(id);}
 async function loadStudentWorkspace(user,profile){
- $("#studentInfo").textContent=(profile.fullName||"Student")+" · اساس ګڼه: "+profile.studentId+" · Grade: "+(profile.grade||"—")+" · Section: "+(profile.section||"—");
+ $("#studentInfo").textContent=(profile.fullName||"زده کوونکی")+" · اساس نمبر: "+(profile.studentId||"—")+" · ټولګی: "+(profile.grade||"—")+" · شعبه: "+(profile.section||"—");
  const resultsBox=$("#studentResults");resultsBox.textContent="Loading your results…";
  let rs;
  try{
@@ -1307,7 +1296,7 @@ async function loadStudentWorkspace(user,profile){
    const section=document.createElement("section");section.className="notice";
    const heading=document.createElement("h3");heading.textContent="Midterm + Annual results · "+(x.term||"");section.append(heading);
    const info=x.studentInfo||{},infoTable=document.createElement("table"),infoBody=document.createElement("tbody");
-   [["Student",info.fullName||x.studentName],["Student ID",x.studentId||x.studentId],["Father's name",info.fatherName],["Grandfather's name",info.grandfatherName],["Grade",info.grade||x.grade],["Academic year",info.schoolYear],["National ID",info.nationalId],["Address",info.address]].filter(pair=>String(pair[1]??"").trim()!=="").forEach(pair=>{const tr=document.createElement("tr");const th=document.createElement("th");th.textContent=pair[0];const td=document.createElement("td");td.textContent=String(pair[1]);tr.append(th,td);infoBody.append(tr);});
+   [["نوم",info.fullName||x.studentName||profile.fullName],["د پلار نوم",info.fatherName],["د نيکه نوم",info.grandfatherName],["اساس نمبر",profile.studentId||x.studentId],["ټولګی",info.grade||x.grade||profile.grade],["څانګه",info.section||profile.section],["ښوونیز کال",info.schoolYear],["پته",info.address]].filter(pair=>String(pair[1]??"").trim()!=="").forEach(pair=>{const tr=document.createElement("tr");const th=document.createElement("th");th.textContent=pair[0];const td=document.createElement("td");td.textContent=String(pair[1]);tr.append(th,td);infoBody.append(tr);});
    infoTable.append(infoBody);section.append(infoTable);
    const subjectTitle=document.createElement("h4");subjectTitle.textContent="Subject marks — as recorded in Excel";section.append(subjectTitle);
    const table=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
@@ -1337,7 +1326,7 @@ async function activateSignedInUser(user){
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
  if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();}
- else if(profile.role==="student"){show("student");await loadStudentWorkspace(user,profile);}
+ else if(profile.role==="student"){currentPortalLanguage="ps";try{localStorage.setItem("amlaPortalLanguage","ps")}catch(e){}translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);}
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
 $("#loginBtn").onclick=async()=>{
