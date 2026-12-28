@@ -227,6 +227,135 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 .sidebar-toggle-row{position:relative;z-index:10;min-height:40px!important;margin:0 0 8px!important}
 .sidebar-toggle{width:42px!important;height:38px!important}
 @media(prefers-reduced-motion:reduce){.admin-sidebar,#sidebarBackdrop{transition:none!important}}
+
+/* Modern, readable application-wide visual system */
+:root{--ui-text:16px;--ui-muted:#586d84;--ui-radius:16px}
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:calc(16px * var(--portal-font-scale,1));line-height:1.5;letter-spacing:.005em}
+.school-header{padding:18px clamp(16px,4vw,42px);gap:14px}
+.school-brand h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.7px}
+.school-brand small{font-size:13px;line-height:1.4}
+.mark{width:48px;height:48px;font-size:25px;border-radius:14px}
+main{max-width:1080px}
+.panel,.admin-section{border-radius:18px}
+h2,.admin-section h2{font-size:clamp(20px,2.6vw,24px);line-height:1.3;font-weight:750}
+h3{line-height:1.35}
+label{font-size:15px;font-weight:650;line-height:1.4;color:#405873}
+input,select,textarea{font-size:16px;min-height:48px;padding:12px 14px;border-radius:12px}
+textarea{min-height:110px}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:12px;padding:10px 16px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #60a5e8;outline-offset:2px}
+.muted{font-size:14px;line-height:1.55;color:#586d84}
+.notice{font-size:15px;line-height:1.55;border-radius:13px;padding:14px}
+.pill{font-size:13px;padding:5px 10px}
+th,td{font-size:14px;line-height:1.5;padding:12px}
+footer{font-size:13px;line-height:1.5}
+.admin-sidebar{width:min(260px,82vw)!important;padding:16px 12px!important}
+.sidebar-brand{gap:10px;padding:5px 7px 15px}
+.sidebar-logo{width:40px;height:40px;flex-basis:40px;font-size:21px}
+.sidebar-brand b{font-size:15px;line-height:1.3}
+.sidebar-brand small{font-size:11px;line-height:1.4}
+.sidebar-logout{font-size:14px;padding:11px 10px;gap:11px}
+.sidebar-logout .side-icon{width:28px;height:28px;flex-basis:28px}
+.sidebar-logout svg{width:24px;height:24px}
+.sidebar-label{font-size:11px;letter-spacing:1.2px;padding:16px 10px 8px}
+.side-link{font-size:14px;line-height:1.3;min-height:46px;padding:10px 11px;gap:12px;border-radius:11px;white-space:normal}
+.side-link .side-icon{width:27px;height:27px;flex-basis:27px}
+.side-link .side-icon svg{width:23px;height:23px}
+.sidebar-bottom small{font-size:10px}
+.sidebar-bottom span{font-size:12px;line-height:1.4}
+.sidebar-toggle{width:48px!important;height:44px!important;border-radius:12px!important}
+.sidebar-toggle span{width:23px;height:2.5px}
+.admin-home{gap:14px}
+.admin-hero{padding:20px 22px;border-radius:18px}
+.admin-hero h3{font-size:clamp(19px,2.8vw,24px);margin-bottom:7px}
+.admin-hero p{font-size:15px;line-height:1.5}
+.admin-shortcuts{gap:13px}
+.shortcut{padding:17px;min-height:132px;border-radius:16px;transition:transform .18s ease,box-shadow .18s ease}
+.shortcut:active{transform:scale(.985)}
+.shortcut .symbol{font-size:27px;line-height:1.2;margin-bottom:9px}
+.shortcut b{font-size:16px;line-height:1.35}
+.shortcut span{font-size:13px;line-height:1.45;margin-top:6px;color:#5d7188}
+.dashboard-analytics{gap:14px}
+.analytics-card{padding:18px;border-radius:17px}
+.analytics-heading{margin-bottom:13px}
+.analytics-heading h3{font-size:18px;line-height:1.35;color:#17395f}
+.analytics-heading span{font-size:13px;padding:6px 10px}
+.analytics-metric{font-size:15px;line-height:1.45;margin:12px 0 6px;color:#4e6279}
+.analytics-track{height:12px}
+.analytics-legend{font-size:13px;line-height:1.45}
+.analytics-foot{font-size:13px;line-height:1.5}
+.admin-top{padding:15px 18px;border-radius:15px}
+.admin-top h2{font-size:22px}
+.admin-top .muted{font-size:14px;line-height:1.45}
+.statistics-donut-card{padding:17px;border-radius:16px}
+.statistics-donut-card h4{font-size:16px}
+.statistics-donut-legend{font-size:14px;line-height:1.4}
+.student-card strong{font-size:17px}
+.student-card span{font-size:14px}
+.settings-option{padding:18px;min-height:94px;border-radius:15px}
+.settings-option strong{font-size:16px}
+.settings-option span:not(.settings-arrow){font-size:14px;line-height:1.4}
+.login-form label{font-size:15px}
+.login-hint{font-size:14px;line-height:1.55}
+body.dark .analytics-heading h3,body.dark .analytics-metric,body.dark .analytics-legend,body.dark .analytics-foot{color:#d4dfec}
+body.dark .shortcut span{color:#b7c6d8}
+body.dark .analytics-card,body.dark .statistics-donut-card{background:#182333;border-color:#2b3a4e}
+body.dark .analytics-heading span{background:#243c59;color:#d1e2f5}
+body.dark .statistics-donut-card h4,body.dark .statistics-donut-center{color:#e5edf7}
+body.dark .statistics-donut-center small{color:#b7c6d8}
+@media(max-width:760px){
+ body{font-size:calc(16px * var(--portal-font-scale,1))}
+ .school-header{padding:13px 14px;gap:10px}
+ .mark{width:42px;height:42px;font-size:22px}
+ .school-brand h1{font-size:clamp(23px,6vw,30px);line-height:1.12}
+ .school-brand small{font-size:11px;line-height:1.35}
+ main{padding:0 10px;margin:12px auto}
+ .admin-layout{display:block!important}
+ .admin-content{width:100%;min-width:0}
+ .admin-section{padding:16px}
+ .admin-section h2{font-size:20px}
+ .admin-section label{font-size:15px}
+ .admin-section input,.admin-section select,.admin-section textarea{font-size:16px;min-height:48px}
+ .admin-section button{font-size:15px;min-height:46px}
+ .admin-hero{padding:17px 18px;border-radius:16px}
+ .admin-hero h3{font-size:20px}
+ .admin-hero p{font-size:14px;line-height:1.5}
+ .admin-shortcuts{gap:10px}
+ .shortcut{min-height:116px;padding:13px;border-radius:14px}
+ .shortcut .symbol{font-size:25px;margin-bottom:7px}
+ .shortcut b{font-size:14px;line-height:1.35}
+ .shortcut span{font-size:12px;line-height:1.4}
+ .dashboard-analytics{grid-template-columns:1fr;gap:11px}
+ .analytics-card{padding:15px;border-radius:15px}
+ .analytics-heading h3{font-size:17px}
+ .analytics-heading span{font-size:12px}
+ .analytics-metric{font-size:14px}
+ .analytics-legend,.analytics-foot{font-size:12px}
+ .sidebar-toggle-row{min-height:48px!important;margin-bottom:10px!important}
+ .sidebar-toggle{width:48px!important;height:44px!important}
+ .admin-sidebar{width:min(280px,84vw)!important;padding:16px 12px!important}
+ .sidebar-brand b{font-size:15px}
+ .sidebar-brand small{font-size:11px}
+ .sidebar-logo{width:40px;height:40px;flex-basis:40px;font-size:21px}
+ .sidebar-logout{font-size:14px;padding:11px 10px}
+ .sidebar-label{font-size:11px;padding:16px 10px 8px}
+ .side-link{min-height:48px;font-size:14px;padding:10px 11px;gap:12px}
+ .side-link .side-icon{width:28px;height:28px;flex-basis:28px}
+ .side-link .side-icon svg{width:24px;height:24px}
+ .sidebar-bottom span{font-size:12px}
+ .admin-section .row>*{flex:1 1 100%}
+ .tablewrap{max-width:100%}
+ th,td{font-size:13px;padding:10px}
+ .settings-option{min-height:82px;padding:16px}
+ .student-details-dialog{font-size:15px}
+}
+@media(max-width:380px){
+ .school-brand h1{font-size:22px}
+ .school-brand small{font-size:10px}
+ .admin-shortcuts{grid-template-columns:1fr}
+ .shortcut{min-height:100px}
+}
 </style>
 </head>
 <body class="signed-out">
