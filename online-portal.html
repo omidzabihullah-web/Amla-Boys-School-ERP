@@ -1465,7 +1465,7 @@ function listStudentIds(matrix,fallbackIdColumn){
   const row=matrix[r]||[];
   let nameColumn=-1,candidateId=-1;
   row.forEach((value,c)=>{
-   const label=excelText(value).replace(/\\s+/g,"").toLowerCase();
+   const label=excelText(value).replace(/\s+/g,"").toLowerCase();
    if(nameColumn<0&&(["نوم","دزدهکوونکينوم","studentname","fullname","name"].includes(label)))nameColumn=c;
    if(candidateId<0&&(["اساسګڼه","اساسشمېره","اساسشمیره","studentid"].includes(label)))candidateId=c;
   });
