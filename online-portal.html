@@ -1178,7 +1178,7 @@ function renderAcademicStatistics(records,selectedYear){
     const legend=document.createElement("div");legend.className="statistics-donut-legend";
     [["pass","Passed",c.pass],["fail","Failed",c.fail],["conditional","Conditional",c.conditional],["excused","Excused",c.excused],["excluded","Excluded",c.excluded],["unknown","Not recorded",c.unknown]].forEach(([kind,name,count])=>{
      const line=document.createElement("span"),dot=document.createElement("i");dot.className="statistics-donut-dot "+kind;
-     const labelText=document.createElement("span");labelText.textContent=name+": "+count;line.append(dot,labelText);legend.append(line);
+     const labelText=document.createElement("span");labelText.textContent=name;const countText=document.createElement("strong");countText.textContent=": "+count;line.append(dot,labelText,countText);legend.append(line);
     });
     const wrap=document.createElement("div");wrap.className="statistics-donut-wrap";wrap.append(ring,legend);card.append(wrap);classTarget.append(card);
    });
@@ -2482,7 +2482,7 @@ $("#publishExcelBtn").onclick=async()=>{
   ps:{
    "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
    "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
-   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام","Passed":"بریالي","Failed":"ناکام","Conditional":"مشروط","Excused":"معذرتي","Excluded":"محروم","Not recorded":"ثبت شوي نه دي","Students":"زده کوونکي",
+   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام","Passed":"بریالي","Failed":"ناکام","Conditional":"مشروط","Excused":"معذرتي","Excluded":"محروم","Not recorded":"ثبت شوي نه دي","Students":"زده کوونکي","By grade / class":"د ټولګي له مخې","By examination":"د ازموینې له مخې","combined":"ګډه","All academic years":"ټول تعلیمي کلونه","Academic year":"تعلیمي کال","No class result data available.":"د ټولګي د پایلو معلومات نشته.","Passed:":"بریالي:","Failed:":"ناکام:","Conditional:":"مشروط:","Excused:":"معذرتي:","Excluded:":"محروم:","Not recorded:":"ثبت شوي نه دي:",
    "Midterm + Annual results":"د منځنۍ او کلنۍ ازموینې پایلې","Subject":"مضمون","Midterm marks":"د منځنۍ ازموینې نمرې","Annual marks":"د کلنۍ ازموینې نمرې","Official subject result":"مجموعه",
    "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"فیصدي","Overall grade":"درجه","Overall result":"نتیجه",
    "Midterm total marks":"د چهارنیمې ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
