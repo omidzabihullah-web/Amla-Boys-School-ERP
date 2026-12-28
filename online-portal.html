@@ -314,7 +314,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </div>
 <section class="admin-section" id="resultsSection">
 <div class="row"><div><h2>Examination results</h2><p class="muted">Import finalized results and review them before publishing.</p></div></div>
-<div class="notice">Upload one finalized Excel workbook containing both Midterm (چهارنيمه ازموينه) and Annual (کلنۍ ازموينه) marks. Both examinations will be published and shown together in one student result. The portal displays the marks recorded in Excel and does not calculate totals or decide pass/fail.</div>
+
 <label for="resultTerm">Academic year</label><input id="resultTerm" maxlength="80" placeholder="۱۴۰۵">
 <label for="resultClassName">Grade / Class name (enter manually)</label><input id="resultClassName" maxlength="80" placeholder="مثلاً: اول الف" required>
 <label for="resultGrade">Excel template format</label><select id="resultGrade"><option value="1-6">Grades 1–6 — Primary template</option><option value="7-9">Grades 7–9 — Middle template</option><option value="10-11">Grades 10–11 — Secondary template</option><option value="12">Grade 12 — Graduation template</option></select>
@@ -329,7 +329,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </details>
 <hr>
 <h3>Published Excel result sheets</h3>
-<p class="muted">Each row represents one uploaded class workbook and examination period. Delete removes all student result records belonging to that workbook only; student accounts, teachers and other workbooks remain untouched.</p>
+
 <div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by workbook, grade, examination or year"><button type="button" class="secondary" id="refreshPublishedResults">Refresh list</button></div>
 <div id="publishedResultsSummary" class="muted" aria-live="polite">Loading published Excel sheets…</div>
 <div id="publishedResultsList" class="tablewrap">Loading published Excel sheets…</div>
@@ -343,7 +343,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </section>
 <section class="admin-section" id="schoolInfoSection">
 <h2>Publish general school information</h2>
-<p class="muted">Upload Excel workbooks containing schedules, lists, notices, reports and other school information. Choose a worksheet, preview it, then publish it separately from examination results.</p>
+
 <label for="excelTitle">Information title</label><input id="excelTitle" maxlength="120" placeholder="Enter information title">
 <label for="excelFile">Excel workbook</label><input id="excelFile" type="file" accept=".xlsx,.xls">
 <label for="sheetSelect">Choose worksheet</label><select id="sheetSelect" disabled></select>
@@ -358,7 +358,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </section>
 <section class="admin-section hidden" id="studentsView">
 <h2>Students</h2>
-<p class="muted">Students are listed only when they have at least one published examination result. If all published results for a student are deleted, that student will disappear from this panel. Select a student to view their information and examination history.</p>
+
 <div class="row"><select id="studentSearchMode" aria-label="Search field"><option value="both">Search by name or ID</option><option value="name">Search by name</option><option value="id">Search by student ID</option></select><input id="studentSearch" type="search" placeholder="Enter student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
