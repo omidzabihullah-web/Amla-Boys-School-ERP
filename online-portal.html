@@ -73,7 +73,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .statistics-donut-legend{display:grid;gap:7px;font-size:12px;color:#53647b}
 .statistics-donut-legend span{display:flex;align-items:center;gap:6px}
 .statistics-donut-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}
-.statistics-donut-dot.pass{background:#16a36a}.statistics-donut-dot.fail{background:#e05252}.statistics-donut-dot.unknown{background:#aab4c2}
+.statistics-donut-dot.pass{background:#16a36a}.statistics-donut-dot.fail{background:#e05252}.statistics-donut-dot.unknown{background:#aab4c2}.statistics-donut-dot.conditional{background:#d69b32}.statistics-donut-dot.excused{background:#6487b2}.statistics-donut-dot.excluded{background:#8b94a3}
 
 .shortcut{background:#fff;border:1px solid #e1e9f7;border-radius:13px;padding:12px;box-shadow:0 3px 12px #173d7009;min-height:104px;text-decoration:none}
 .shortcut .symbol{font-size:20px;margin-bottom:5px}.shortcut b{display:block;color:#102d5d;font-size:13px}.shortcut span{display:block;color:#73839b;font-size:10px;margin-top:4px;line-height:1.3}
@@ -98,7 +98,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .sidebar-brand div{display:none}.sidebar-brand b{font-size:10px}.sidebar-brand small{font-size:8px}
  .sidebar-label{font-size:0;text-align:center;padding:7px 0 3px;letter-spacing:0}
  .side-link{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-height:52px;padding:5px 2px;gap:3px;margin:2px 0;font-size:8px;line-height:1.15;white-space:normal}
- .side-link .side-icon{width:19px;height:19px;flex:0 0 19px}.side-link .side-icon svg{width:17px;height:17px}
+ .side-link .side-icon{width:25px;height:25px;flex:0 0 25px}.side-link .side-icon svg{width:23px;height:23px}
  .sidebar-bottom{padding:7px 2px 1px;text-align:center}
  .sidebar-bottom small{display:none}.sidebar-bottom span{font-size:7px;line-height:1.2}
  .admin-home{min-height:calc(100dvh - 82px);gap:8px}
@@ -213,7 +213,7 @@ body.signed-out>.school-header{display:none}
 #networkStatus{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:3000;padding:6px 13px;border-radius:0 0 10px 10px;background:#27364a;color:#fff;font-size:12px;box-shadow:0 2px 9px #0002;display:none}
 #networkStatus.visible{display:block}
 .admin-layout{display:block!important;min-width:0}
-.admin-sidebar{position:fixed!important;z-index:2201!important;top:0!important;bottom:0!important;left:0!important;width:min(280px,82vw)!important;height:100dvh!important;max-height:none!important;min-height:0!important;border-radius:0 16px 16px 0!important;overflow-y:auto!important;transform:translateX(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:8px 0 28px #061d3b35!important}
+.admin-sidebar{position:fixed!important;z-index:2201!important;top:0!important;bottom:0!important;left:0!important;width:min(220px,74vw)!important;height:100dvh!important;max-height:none!important;min-height:0!important;border-radius:0 16px 16px 0!important;overflow-y:auto!important;transform:translateX(-110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:8px 0 28px #061d3b35!important}
 html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radius:16px 0 0 16px!important;transform:translateX(110%)}
 .admin-layout.drawer-open>.admin-sidebar{transform:translateX(0)!important}
 #sidebarBackdrop{position:fixed;inset:0;z-index:2200;background:#071a32a6;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -535,7 +535,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import{getAuth,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import{getAuth,setPersistence,indexedDBLocalPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 let XLSXModule=null;
@@ -552,7 +552,7 @@ const firebaseConfig={
  measurementId:"G-7RC6FW1DXR"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
-const authPersistence=setPersistence(auth,browserLocalPersistence);
+const authPersistence=setPersistence(auth,indexedDBLocalPersistence).catch(error=>{console.warn("IndexedDB auth persistence unavailable; using browser storage",error);return setPersistence(auth,browserLocalPersistence);});
 const firestorePersistence=enableIndexedDbPersistence(db).catch(error=>{if(error.code!=="failed-precondition"&&error.code!=="unimplemented")console.warn("Offline cache unavailable",error);});
 async function readDocs(queryRef){await firestorePersistence;try{return await getDocs(queryRef);}catch(error){if(!navigator.onLine){try{return await getDocsFromCache(queryRef);}catch(cacheError){}}throw error;}}
 async function readDoc(docRef){await firestorePersistence;try{return await getDoc(docRef);}catch(error){if(!navigator.onLine){try{return await getDocFromCache(docRef);}catch(cacheError){}}throw error;}}
@@ -897,16 +897,34 @@ function renderAcademicStatistics(records,selectedYear){
  });
  const passTerms=["pass","passed","successful","کامیاب","موفق","پاس","بریالی","ارتقا","فارغ","ترفیع","promoted","graduated"];
  const failTerms=["fail","failed","unsuccessful","ناکام","ناموفق","مردود","تکرار","repeat"];
- const classResults=new Map();
- classStudents.forEach(({grade,record})=>{
-  const outcomes=(Array.isArray(record.subjects)?record.subjects:[]).map(m=>String(m.officialResult??"").trim().toLowerCase()).filter(Boolean);
-  const overall=String(record.officialResult??"").trim().toLowerCase();
-  const allText=[overall,...outcomes].join(" ");
-  const isFail=failTerms.some(term=>allText.includes(term));
-  const isPass=!isFail&&(passTerms.some(term=>overall.includes(term))||(outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)))));
-  if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0,unknown:0});
-  const counts=classResults.get(grade);counts.students++;
-  if(isFail)counts.fail++;else if(isPass)counts.pass++;else counts.unknown++;
+ const classResults=new Map(),seenWorkbookStats=new Set();
+ selected.forEach(record=>{
+  const grade=studentText(record.grade||record.studentInfo?.grade||"Unknown"),stats=record.classStatistics;
+  const workbookKey=String(record.workbookId||[record.workbookName||"",grade,record.term||""].join("|"));
+  if(stats&&typeof stats==="object"&&!seenWorkbookStats.has(workbookKey)){
+   seenWorkbookStats.add(workbookKey);
+   if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0,conditional:0,excused:0,excluded:0,unknown:0,total:0});
+   const c=classResults.get(grade);
+   c.pass+=dashboardNumber(stats.passed);c.fail+=dashboardNumber(stats.failed);
+   c.conditional+=dashboardNumber(stats.conditional);c.excused+=dashboardNumber(stats.excused);
+   c.excluded+=dashboardNumber(stats.excluded);c.total+=dashboardNumber(stats.total);
+  }
+ });
+ if(!classResults.size){
+  classStudents.forEach(({grade,record})=>{
+   const outcomes=(Array.isArray(record.subjects)?record.subjects:[]).map(m=>String(m.officialResult??"").trim().toLowerCase()).filter(Boolean);
+   const overall=String(record.officialResult??"").trim().toLowerCase(),allText=[overall,...outcomes].join(" ");
+   const isFail=failTerms.some(term=>allText.includes(term));
+   const isPass=!isFail&&(passTerms.some(term=>overall.includes(term))||(outcomes.length>0&&outcomes.every(value=>passTerms.some(term=>value.includes(term)))));
+   if(!classResults.has(grade))classResults.set(grade,{students:0,pass:0,fail:0,conditional:0,excused:0,excluded:0,unknown:0,total:0});
+   const c=classResults.get(grade);c.students++;if(isFail)c.fail++;else if(isPass)c.pass++;else c.unknown++;
+  });
+ }
+ classResults.forEach(c=>{
+  const counted=c.pass+c.fail+c.conditional+c.excused+c.excluded;
+  if(!c.total)c.total=counted+c.unknown;
+  if(c.total>counted)c.unknown+=c.total-counted;
+  c.students=c.total||c.students;
  });
  summary.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · Student totals are counted by unique اساس ګڼه";
  const cards=$("#statisticsCards");cards.replaceChildren();
@@ -935,14 +953,13 @@ function renderAcademicStatistics(records,selectedYear){
    [...classResults.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).forEach(([label,c])=>{
     const card=document.createElement("div");card.className="statistics-donut-card";
     const title=document.createElement("h4");title.textContent=label;card.append(title);
-    const total=c.pass+c.fail+c.unknown;
-    const passPct=total?c.pass/total*100:0,failPct=total?(c.pass+c.fail)/total*100:0;
+    const total=c.pass+c.fail+c.conditional+c.excused+c.excluded+c.unknown;const passPct=total?c.pass/total*100:0,failPct=total?(c.pass+c.fail)/total*100:0;const conditionalPct=total?(c.pass+c.fail+c.conditional)/total*100:failPct;const excusedPct=total?(c.pass+c.fail+c.conditional+c.excused)/total*100:conditionalPct;
     const ring=document.createElement("div");ring.className="statistics-donut";
-    ring.style.background="conic-gradient(#16a36a 0% "+passPct+"%,#e05252 "+passPct+"% "+failPct+"%,#aab4c2 "+failPct+"% 100%)";
+    ring.style.background="conic-gradient(#16a36a 0% "+passPct+"%,#e05252 "+passPct+"% "+failPct+"%,#d69b32 "+failPct+"% "+conditionalPct+"%,#6487b2 "+conditionalPct+"% "+excusedPct+"%,#aab4c2 "+excusedPct+"% 100%)";
     const center=document.createElement("div");center.className="statistics-donut-center";center.textContent=String(c.students);
     const small=document.createElement("small");small.textContent="Students";center.append(small);ring.append(center);
     const legend=document.createElement("div");legend.className="statistics-donut-legend";
-    [["pass","Pass",c.pass],["fail","Fail",c.fail],["unknown","Not recorded",c.unknown]].forEach(([kind,name,count])=>{
+    [["pass","Passed",c.pass],["fail","Failed",c.fail],["conditional","Conditional",c.conditional],["excused","Excused",c.excused],["excluded","Excluded",c.excluded],["unknown","Not recorded",c.unknown]].forEach(([kind,name,count])=>{
      const line=document.createElement("span"),dot=document.createElement("i");dot.className="statistics-donut-dot "+kind;
      const labelText=document.createElement("span");labelText.textContent=name+": "+count;line.append(dot,labelText);legend.append(line);
     });
@@ -1369,7 +1386,7 @@ async function activateSignedInUser(user){
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();}
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();}
  else if(profile.role==="student"){currentPortalLanguage="ps";try{localStorage.setItem("amlaPortalLanguage","ps")}catch(e){}translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);}
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
@@ -1813,6 +1830,26 @@ function readClassStatistics(workbook,resultMatrix,group){
     }
    }
   }
+ }
+ // Template-independent fallback for annual statistics tables with shifted cells.
+ for(const sheetName of workbook?.SheetNames||[]){
+  const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
+  const st=blank();st.sourceSheet=sheetName;st.sourceRange="detected annual summary cells";
+  for(let r=0;r<matrix.length;r++){
+   const row=matrix[r]||[];
+   for(let c=0;c<row.length;c++){
+    const label=row[c];if(!excelText(label))continue;
+    const probe=clean(label);
+    const recognized=["ټولګيلوړتیا","ټولګيلوړتيا","ټولګيتکرار","مشروط","معذرت","محروم","ټولشمېر","ټولشمیر","ازموینېګډونوال","ازموينيګډونوال"].some(k=>probe.includes(k));
+    if(!recognized)continue;
+    let value=null;
+    for(let dc=1;dc<=5&&c+dc<row.length;dc++){value=num(row[c+dc]);if(value!==null)break;}
+    if(value===null)for(let dr=1;dr<=4&&r+dr<matrix.length;dr++){value=num(matrix[r+dr]?.[c]);if(value!==null)break;}
+    if(value!==null)setCategory(st,label,value);
+   }
+  }
+  const categoryCount=st.passed+st.failed+st.conditional+st.excused+st.excluded;
+  if(categoryCount>0){if(!st.total)st.total=categoryCount;return st;}
  }
  return null;
 }
