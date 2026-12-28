@@ -1288,17 +1288,25 @@ $("#registerBtn").onclick=async()=>{
   if(password!==confirmPassword)throw Error("The passwords do not match.");
   const id=normalizedStudentId(rawId);
   if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Check the اساس ګڼه. Use letters, numbers, dots, underscores or hyphens.");
-  const rosterSnap=await getDoc(doc(db,"studentRoster",id));
-  if(!rosterSnap.exists())throw Error("This اساس ګڼه is not in the school's uploaded student list. Please contact the school office.");
-  const roster=rosterSnap.data();
+  let rosterDoc=await getDoc(doc(db,"studentRoster",id));
+  if(!rosterDoc.exists()){
+   const rosterAll=await getDocs(collection(db,"studentRoster"));
+   rosterDoc=rosterAll.docs.find(item=>{
+    const data=item.data()||{};
+    return [item.id,data.studentId,data.id,data.basicNumber].some(value=>studentText(value)!==""&&normalizedStudentId(value)===id);
+   })||null;
+  }
+  if(!rosterDoc||!rosterDoc.exists())throw Error("This اساس ګڼه is not in the school's uploaded student list. Ask the school office to re-import the official student list.");
+  const roster=rosterDoc.data();
+  const rosterId=normalizedStudentId(rosterDoc.id||id);
   if(normalizedStudentName(fullName)!==normalizedStudentName(roster.fullName))throw Error("The name and اساس ګڼه do not match the official school list.");
-  const email=studentEmail(id);
+  const email=studentEmail(rosterId);
   registrationInProgress=true;
   const credential=await createUserWithEmailAndPassword(auth,email,password);
   const batch=writeBatch(db);
-  batch.set(doc(db,"studentIdIndex",id),{uid:credential.user.uid,studentName:roster.fullName});
+  batch.set(doc(db,"studentIdIndex",rosterId),{uid:credential.user.uid,studentName:roster.fullName});
   batch.set(doc(db,"users",credential.user.uid),{
-   role:"student",approved:true,active:true,studentId:id,fullName:roster.fullName,
+   role:"student",approved:true,active:true,studentId:rosterId,fullName:roster.fullName,
    grade:roster.grade||"",section:roster.section||"",createdAt:serverTimestamp()
   });
   await batch.commit();
@@ -1490,11 +1498,8 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
   const subjects=[],overallOutcomes=[];
   for(let r=headerRow+1;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
-   let subject="";
-   // Subject labels are in column A for Grades 1–6, but in column J
-   // for several upper-grade templates. Use the last populated label
-   // immediately to the left of each student's marks block.
-   for(let c=0;c<col;c++){const v=excelText(row[c]);if(v)subject=v;}
+   // Use the fixed subject-label column; scanning left can pick other students' marks.
+   const subject=excelText(excelCell(row,labelColumn));
    if(!subject)continue;
    const lower=subject.replace(/\s+/g,"").toLowerCase();
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
