@@ -623,6 +623,9 @@ function openStudentDetails(student){
   const tbody=document.createElement("tbody");
   (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
+  const overall=exam.overall||{};
+  const overallRows=[["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
+  if(overallRows.some(([,v])=>studentText(v)!=="")){const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
   if(studentText(exam.remarks)){const p=document.createElement("p");p.textContent="School remarks: "+exam.remarks;section.append(p);}
@@ -748,7 +751,7 @@ async function loadAdminStudents(){
     if(Object.keys(info).length)student.info={...student.info,...info};
     student.latestRecordTime=recordTime;
    }
-   student.exams.push({term:x.term||"",examType:x.examType||"annual",studentName:x.studentName||"",studentInfo:info,grade:x.grade||info.grade||"",subjects:Array.isArray(x.subjects)?x.subjects:[],officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
+   student.exams.push({term:x.term||"",examType:x.examType||"annual",studentName:x.studentName||"",studentInfo:info,grade:x.grade||info.grade||"",subjects:Array.isArray(x.subjects)?x.subjects:[],overall:x.overall||{},officialResult:x.officialResult??"",attendance:x.attendance||{},remarks:x.remarks||"",workbookName:x.workbookName||"",className:x.grade||info.grade||""});
   });
   adminStudentRecords=[...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
   renderStudentDirectory();
@@ -1279,6 +1282,9 @@ async function loadStudentWorkspace(user,profile){
    const body=document.createElement("tbody");
    (x.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=String(v??"—");tr.append(td);});body.append(tr);});
    table.append(body);section.append(table);
+   const overall=x.overall||{};
+   const overallRows=[["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
+   if(overallRows.some(([,v])=>studentText(v)!=="")){const overallTitle=document.createElement("h4");overallTitle.textContent="Overall examination results";section.append(overallTitle);appendInfoTable(section,overallRows);}
    const result=document.createElement("p");result.textContent="Official result: "+String(x.officialResult??"—");section.append(result);
    const a=x.attendance||{},attendance=document.createElement("p");attendance.textContent="Attendance — School days: "+String(a.schoolDays??"—")+" · Present: "+String(a.present??"—")+" · Absent: "+String(a.absent??"—")+" · Sick: "+String(a.sick??"—")+" · Leave: "+String(a.leave??"—");section.append(attendance);
    if(x.remarks){const note=document.createElement("p");note.textContent="School remarks: "+String(x.remarks);section.append(note);}
@@ -1683,7 +1689,7 @@ $("#publishBtn").onclick=async()=>{
      workbookGroup:r.grade||$("#resultClassName").value.trim(),
      workbookName:$("#resultFile").files[0]?.name||$("#resultClassName").value.trim()+" results",
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
-     officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
+     overall:r.overall||{},officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
     };
     batch.set(doc(db,"results",recordId),resultData);
