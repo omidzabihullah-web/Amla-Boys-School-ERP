@@ -730,13 +730,24 @@ function renderStudentDirectory(){
 
 function combineExamRecords(exams){
  const bySubject=new Map(),combined={term:"",examType:"combined",subjects:[],officialResult:"",overall:{},attendance:{},remarks:"",studentInfo:{},studentName:"",grade:"",splitMarks:false};
+ const attendanceByExam={midterm:{},annual:{}},combinedAttendance={};
+ const numericValue=value=>{
+  const normalized=studentText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();
+  if(!/^-?\d+(?:\.\d+)?$/.test(normalized))return null;
+  const number=Number(normalized);return Number.isFinite(number)?number:null;
+ };
  (exams||[]).forEach(exam=>{
   combined.term=combined.term||exam.term||"";
   combined.studentName=combined.studentName||exam.studentName||exam.studentInfo?.fullName||"";
   combined.studentInfo={...combined.studentInfo,...(exam.studentInfo||{})};
   combined.grade=combined.grade||exam.grade||exam.studentInfo?.grade||"";
   Object.entries(exam.overall||{}).forEach(([k,v])=>{if(studentText(v)!=="")combined.overall[k]=v;});
-  Object.entries(exam.attendance||{}).forEach(([k,v])=>{if(studentText(v)!=="")combined.attendance[k]=v;});
+  const examKind=String(exam.examType||"").trim().toLowerCase();
+  Object.entries(exam.attendance||{}).forEach(([k,v])=>{
+   if(studentText(v)==="")return;
+   if(examKind==="midterm"||examKind==="annual")attendanceByExam[examKind][k]=v;
+   else combinedAttendance[k]=v;
+  });
   if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
   const examKind=String(exam.examType||"").trim().toLowerCase();
   (exam.subjects||[]).forEach(mark=>{
@@ -762,8 +773,18 @@ function combineExamRecords(exams){
   if(studentText(exam.officialResult))combined.officialResult=combined.officialResult?combined.officialResult+" · "+exam.officialResult:exam.officialResult;
  });
  combined.subjects=[...bySubject.values()];
+ // Attendance in the combined record must include both examination periods.
+ const attendanceKeys=["schoolDays","present","absent","sick","leave"];
+ attendanceKeys.forEach(key=>{
+  const mid=numericValue(attendanceByExam.midterm[key]),annual=numericValue(attendanceByExam.annual[key]);
+  if(mid!==null||annual!==null)combined.attendance[key]=Number(((mid??0)+(annual??0)).toFixed(2));
+  else if(studentText(combinedAttendance[key])!=="")combined.attendance[key]=combinedAttendance[key];
+ });
+ // The combined total is the sum of midterm and annual totals when both are available.
+ const midtermTotal=numericValue(combined.overall.midtermTotal),annualTotal=numericValue(combined.overall.annualTotal);
+ if(midtermTotal!==null&&annualTotal!==null)combined.overall.officialTotal=Number((midtermTotal+annualTotal).toFixed(2));
  // The official subject marks are the authoritative final marks. Sum only
- // numeric official marks; percentage is based on 100 marks per subject.
+ // numeric official marks when separate exam totals are unavailable.
  const officialValues=combined.subjects.map(mark=>{
   const raw=studentText(mark.officialResult);
   if(!raw)return null;
@@ -774,7 +795,7 @@ function combineExamRecords(exams){
  if(officialValues.length){
   const total=officialValues.reduce((sum,value)=>sum+value,0);
   const maximum=officialValues.length*100;
-  combined.overall.officialTotal=Number(total.toFixed(2));
+  if(combined.overall.officialTotal===undefined)combined.overall.officialTotal=Number(total.toFixed(2));
   combined.overall.officialMaximum=maximum;
   combined.overall.officialPercentage=Number((total/maximum*100).toFixed(2));
  }
@@ -808,7 +829,7 @@ function openStudentDetails(student){
   (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   const overall=exam.overall||{};
-  const overallRows=[["Official total marks",overall.officialTotal],["Maximum official marks",overall.officialMaximum],["Official percentage",overall.officialPercentage],["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
+  const overallRows=[["Official total marks",overall.officialTotal],["Official percentage",overall.officialPercentage],["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
   if(overallRows.some(([,v])=>studentText(v)!=="")){const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
@@ -2374,7 +2395,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
    "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
    "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام",
-   "Midterm + Annual results":"د منځنۍ او کلنۍ ازموینې پایلې","Subject":"مضمون","Midterm marks":"د منځنۍ ازموینې نمرې","Annual marks":"د کلنۍ ازموینې نمرې","Official subject result":"د مضمون رسمي نمرې",
+   "Midterm + Annual results":"د منځنۍ او کلنۍ ازموینې پایلې","Subject":"مضمون","Midterm marks":"د منځنۍ ازموینې نمرې","Annual marks":"د کلنۍ ازموینې نمرې","Official subject result":"مجموعه",
    "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"رسمي فیصدي",
    "Midterm total marks":"د منځنۍ ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
    "Annual total marks":"د کلنۍ ازموینې د نمرو مجموعه","Annual percentage":"د کلنۍ ازموینې فیصدي","Annual grade":"د کلنۍ ازموینې درجه","Annual result":"د کلنۍ ازموینې نتیجه",
@@ -2402,7 +2423,7 @@ $("#publishExcelBtn").onclick=async()=>{
   },
   fa:{
    "Class":"صنف","Pass":"قبول","Fail":"ناکام",
-   "Midterm + Annual results":"نتایج امتحان وسط‌سال و سالانه","Subject":"مضمون","Midterm marks":"نمرات امتحان وسط‌سال","Annual marks":"نمرات امتحان سالانه","Official subject result":"نمره رسمی مضمون",
+   "Midterm + Annual results":"نتایج امتحان وسط‌سال و سالانه","Subject":"مضمون","Midterm marks":"نمرات امتحان وسط‌سال","Annual marks":"نمرات امتحان سالانه","Official subject result":"مجموعه",
    "Overall examination results":"نتایج عمومی امتحانات","Official total marks":"مجموع نمرات","Maximum official marks":"حداکثر مجموع نمرات","Official percentage":"فیصدی رسمی",
    "Midterm total marks":"مجموع نمرات وسط‌سال","Midterm percentage":"فیصدی وسط‌سال","Midterm grade":"درجه وسط‌سال","Midterm result":"نتیجه وسط‌سال",
    "Annual total marks":"مجموع نمرات سالانه","Annual percentage":"فیصدی سالانه","Annual grade":"درجه سالانه","Annual result":"نتیجه سالانه",
