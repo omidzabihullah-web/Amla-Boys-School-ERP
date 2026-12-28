@@ -279,10 +279,10 @@ body.signed-out>.school-header{display:none}
 <div class="admin-home" id="dashboardHome">
 <div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Manage Amla Boys School from one place.</p></div></div>
 <div class="admin-shortcuts">
- <a class="shortcut" href="#resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
- <a class="shortcut" href="#announcementSection" style="text-decoration:none"><div class="symbol">📢</div><b>Announcements</b><span>Notify students and share files</span></a>
- <a class="shortcut" href="#schoolInfoSection" style="text-decoration:none"><div class="symbol">📚</div><b>School Information</b><span>Publish schedules and Excel lists</span></a>
- <a class="shortcut" href="#manageInfoSection" style="text-decoration:none"><div class="symbol">🗂️</div><b>Published Records</b><span>Review and update shared information</span></a>
+ <a class="shortcut" href="#" data-view="resultsSection" style="text-decoration:none"><div class="symbol">📊</div><b>Examination Results</b><span>Import, preview and publish marks</span></a>
+ <a class="shortcut" href="#" data-view="announcementSection" style="text-decoration:none"><div class="symbol">📢</div><b>Announcements</b><span>Notify students and share files</span></a>
+ <a class="shortcut" href="#" data-view="schoolInfoSection" style="text-decoration:none"><div class="symbol">📚</div><b>School Information</b><span>Publish schedules and Excel lists</span></a>
+ <a class="shortcut" href="#" data-view="manageInfoSection" style="text-decoration:none"><div class="symbol">🗂️</div><b>Published Records</b><span>Review and update shared information</span></a>
 </div>
 <div class="dashboard-analytics">
  <section class="analytics-card"><div class="analytics-heading"><h3>School fund overview</h3><span>AFN</span></div><div id="dashboardFundChart" class="analytics-chart"><p class="muted">Loading fund summary…</p></div></section>
@@ -943,7 +943,7 @@ function showAdminView(viewId){
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
 }
 document.addEventListener("click",e=>{
- const link=e.target.closest(".admin-sidebar .side-link[data-view]");
+ const link=e.target.closest(".admin-sidebar .side-link[data-view], .admin-shortcuts .shortcut[data-view]");
  if(!link)return;
  e.preventDefault();
  showAdminView(link.dataset.view);
