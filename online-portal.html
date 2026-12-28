@@ -633,7 +633,7 @@ function openStudentDetails(student){
  [...examGroups.values()].forEach(group=>{
   const exam=combineExamRecords(group);if(!exam)return;
   const section=document.createElement("section");section.className="notice";
-  const title=document.createElement("h4");title.textContent="Midterm + Annual results · "+(exam.term||"");section.append(title);
+  const title=document.createElement("h4");title.textContent=(translations[portalLanguage?.value||currentPortalLanguage]?.["Midterm + Annual results"]||"Midterm + Annual results")+" · "+(exam.term||"");section.append(title);
   const subjectTable=document.createElement("table"),thead=document.createElement("thead"),hr=document.createElement("tr");
   ["Subject","Midterm marks","Annual marks","Official subject result"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});thead.append(hr);subjectTable.append(thead);
   const tbody=document.createElement("tbody");
@@ -1832,7 +1832,12 @@ $("#publishExcelBtn").onclick=async()=>{
   ps:{
    "Online Student Results & School Information Portal":"د زده کوونکو د پایلو او ښوونځي معلوماتو آنلاین پورټل",
    "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
-   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
+   "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام",
+   "Midterm + Annual results":"د منځنۍ او کلنۍ ازموینې پایلې","Subject":"مضمون","Midterm marks":"د منځنۍ ازموینې نمرې","Annual marks":"د کلنۍ ازموینې نمرې","Official subject result":"د مضمون رسمي نمرې",
+   "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"رسمي فیصدي",
+   "Midterm total marks":"د منځنۍ ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
+   "Annual total marks":"د کلنۍ ازموینې د نمرو مجموعه","Annual percentage":"د کلنۍ ازموینې فیصدي","Annual grade":"د کلنۍ ازموینې درجه","Annual result":"د کلنۍ ازموینې نتیجه",
+   "Official result: ":"رسمي نتیجه: ","School days":"د ښوونځي ورځې","Present":"حاضر","Absent":"غایب","Sick":"ناروغ","Leave":"رخصتي","School remarks: ":"د ښوونځي یادښتونه: ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
    "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
    "Student ID / Admin email":"د زده کوونکي پېژندشمېره / د مدیر برېښنالیک","Enter your Student ID or email":"د زده کوونکي پېژندشمېره یا برېښنالیک ولیکئ","Password":"پټ نوم","Enter your password":"خپل پټ نوم ولیکئ","Sign in to portal":"پورټل ته ننوتل",
    "Students:":"زده کوونکي:","use your اساس ګڼه and personal password.":"خپله اساس ګڼه او شخصي پټ نوم وکاروئ.","Administrator:":"مدیر:","use your registered email.":"خپل ثبت شوی برېښنالیک وکاروئ.",
@@ -1856,6 +1861,11 @@ $("#publishExcelBtn").onclick=async()=>{
   },
   fa:{
    "Class":"صنف","Pass":"قبول","Fail":"ناکام",
+   "Midterm + Annual results":"نتایج امتحان وسط‌سال و سالانه","Subject":"مضمون","Midterm marks":"نمرات امتحان وسط‌سال","Annual marks":"نمرات امتحان سالانه","Official subject result":"نمره رسمی مضمون",
+   "Overall examination results":"نتایج عمومی امتحانات","Official total marks":"مجموع نمرات","Maximum official marks":"حداکثر مجموع نمرات","Official percentage":"فیصدی رسمی",
+   "Midterm total marks":"مجموع نمرات وسط‌سال","Midterm percentage":"فیصدی وسط‌سال","Midterm grade":"درجه وسط‌سال","Midterm result":"نتیجه وسط‌سال",
+   "Annual total marks":"مجموع نمرات سالانه","Annual percentage":"فیصدی سالانه","Annual grade":"درجه سالانه","Annual result":"نتیجه سالانه",
+   "Official result: ":"نتیجه رسمی: ","School days":"روزهای مکتب","Present":"حاضر","Absent":"غایب","Sick":"مریض","Leave":"رخصتی","School remarks: ":"ملاحظات مکتب: ",
    "Amla Boys School":"لیسه پسرانه آمله","Amla Boys School — Online Portal":"لیسه پسرانه آمله — پورتال آنلاین",
    "Online Student Results & School Information Portal":"درگاه آنلاین نتایج شاگردان و معلومات مکتب",
    "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Students":"شاگردان","Statistics":"احصايه","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
