@@ -1391,8 +1391,8 @@ $("#registerBtn").onclick=async()=>{
   await batch.commit();
   registrationInProgress=false;
   await activateSignedInUser(credential.user);
-  $("#loginId").value=rawId;$("#password").value=password;
-  setMsg($("#registerMsg"),"Your account was created. You can now sign in with your اساس ګڼه and password.","success");
+  $("#loginId").value=rawId;$("#password").value="";
+  setMsg($("#registerMsg"),"Your account was created. You are signed in; your password was not saved in the form.","success");
   $("#registerPassword").value="";$("#registerPasswordConfirm").value="";
  }catch(e){
   registrationInProgress=false;
@@ -1401,7 +1401,14 @@ $("#registerBtn").onclick=async()=>{
   setMsg($("#registerMsg"),message,"error");
  }finally{btn.disabled=false;}
 };
-async function logout(){try{await signOut(auth);show(null);}catch(e){setMsg($("#loginMsg"),friendly(e),"error");}}
+async function logout(){
+ try{
+  await signOut(auth);
+  ["loginId","password","registerName","registerStudentId","registerPassword","registerPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
+  show(null);
+  setMsg($("#loginMsg"),"Signed out. Sign-in fields have been cleared.","success");
+ }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
+}
 onAuthStateChanged(auth,async user=>{
  if(registrationInProgress)return;
  if(!user){show(null);return;}
