@@ -1099,7 +1099,8 @@ function show(role){
  if(!role)window.__amlaAdminHistoryReady=false;
  if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
- $("#announcementsPanel").classList.toggle("hidden",!role);
+ const announcementsPanel=$("#announcementsPanel");
+ if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
  // Clear sign-in credentials whenever the user returns to the signed-out screen.
  if(!role){
   $("#loginId").value="";
