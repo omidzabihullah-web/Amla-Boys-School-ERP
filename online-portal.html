@@ -1693,6 +1693,15 @@ $("#publishBtn").onclick=async()=>{
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
     };
     batch.set(doc(db,"results",recordId),resultData);
+    // Keep the registration roster synchronized with the exact IDs and names
+    // from the results worksheet. The separate "لیست" sheet is used to validate
+    // IDs during import; published records provide the matching student profile.
+    batch.set(doc(db,"studentRoster",normalizedStudentId(r.studentId)),{
+     fullName:r.studentName,
+     grade:r.grade||$("#resultClassName").value.trim(),
+     section:r.studentInfo?.section||"",
+     updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid
+    },{merge:true});
    });
    await batch.commit();committed+=Math.min(400,resolved.length-i);
   }
