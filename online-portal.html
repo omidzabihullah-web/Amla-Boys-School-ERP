@@ -506,7 +506,7 @@ body.signed-out>.school-header{display:none}
  window.addEventListener("error",event=>{
   if(window.__amlaPortalModuleReady)return;
   const target=event.target;
-  startupFailure=(event.message||"Script/module resource failed")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
+  startupFailure=(event.message||"Script/module resource failed")+(event.filename?" | File: "+event.filename:"")+(event.lineno?" | Line: "+event.lineno:"")+(event.colno?" | Column: "+event.colno:"")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
   showStartupError();
  },true);
  window.addEventListener("unhandledrejection",event=>{
