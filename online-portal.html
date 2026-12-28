@@ -36,7 +36,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  .admin-sidebar{width:166px;min-width:0;height:calc(100vh - 112px);min-height:520px;max-height:900px;overflow-y:auto;background:linear-gradient(180deg,#073b7a,#062653);color:#fff;border-radius:17px;padding:12px 9px;display:flex;flex-direction:column;box-shadow:0 8px 22px #06265320;position:sticky;top:8px}
 .sidebar-brand{display:flex;align-items:center;gap:9px;padding:2px 6px 12px;border-bottom:1px solid #ffffff24}
 .sidebar-logo{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#fff;color:#0a4c96;display:grid;place-items:center;font-size:19px;font-weight:800}
-.sidebar-logout{width:100%;display:flex;align-items:center;gap:9px;padding:9px;border:0;border-bottom:1px solid #ffffff30;border-radius:0 0 10px 10px;background:transparent;color:#fff;font:600 11px inherit;text-align:left;cursor:pointer;margin:0 0 8px}.sidebar-logout .side-icon{width:24px;height:24px;display:grid;place-items:center;flex:0 0 24px}.sidebar-logout svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sidebar-logout:hover{background:#ffffff18}.sidebar-brand b{display:block;font-size:13px}.sidebar-brand small{display:block;color:#c5d8f2;margin-top:3px;font-size:10px}
+.sidebar-logout{width:100%;display:flex;align-items:center;gap:9px;padding:9px;border:0;border-bottom:1px solid #ffffff30;border-radius:0 0 10px 10px;background:transparent;color:#fff;font:600 11px Arial,sans-serif;text-align:left;cursor:pointer;margin:0 0 8px}.sidebar-logout .side-icon{width:24px;height:24px;display:grid;place-items:center;flex:0 0 24px}.sidebar-logout svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sidebar-logout:hover{background:#ffffff18}.sidebar-brand b{display:block;font-size:13px}.sidebar-brand small{display:block;color:#c5d8f2;margin-top:3px;font-size:10px}
 .sidebar-label{font-size:9px;letter-spacing:1px;color:#9bb8dc;font-weight:700;padding:13px 8px 6px}
 .side-link{display:flex;align-items:center;gap:9px;color:#e7f0ff;text-decoration:none;padding:9px 9px;border-radius:9px;font-size:11px;font-weight:600;margin:2px 0;white-space:nowrap}
 .side-link .side-icon{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;color:#c8ddfb}.side-link .side-icon svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.side-link.active .side-icon{color:#fff}
@@ -980,7 +980,7 @@ function showAdminView(viewId,options={}){
  if(viewId==="dashboardHome")loadDashboardCharts();
  if(viewId==="statisticsView")loadAcademicStatistics();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
- if(!options.fromHistory){try{history.pushState({adminView:viewId},"","#admin-"+viewId);}catch(e){}}
+ if(!options.fromHistory){try{history.pushState({adminView:"dashboardHome"},"","#admin-"+viewId);}catch(e){}}
 }
 function closeSidebar(){
  const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
