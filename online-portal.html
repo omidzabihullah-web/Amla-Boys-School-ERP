@@ -1606,41 +1606,158 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  }
  return overall;
 }
-function readClassStatistics(matrix){
- const stats={total:0,passed:0,failed:0,conditional:0,excused:0,excluded:0,participants:0};
- const normalize=v=>excelText(v).replace(/[\s\u200c\u200f\u200e]/g,"").toLowerCase();
- const patterns=[
-  ["passed",["دټولګيلوړتیا","دټولګيلوړتيا","ټولګيلوړتیا","ټولګيلوړتيا"]],
-  ["failed",["دټولګيتکرار","ټولګيتکرار"]],
-  ["conditional",["مشروط"]],
-  ["excused",["معذرتي","معذرت"]],
-  ["excluded",["محروم"]],
-  ["participants",["دازموینېګډونوال","دازموينېګډونوال","ګډونوال","حاضرین","حاضرين"]],
-  ["total",["ټولشمېر","ټولشمير","ټولټالزدهکوونکي","ټولټالشمېر","ټولټالشمير","totalstudents"]]
- ];
- const numberValue=v=>{
-  const raw=excelText(v).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();
-  if(!raw||!/^\d+(?:\.\d+)?$/.test(raw))return null;
-  const n=Number(raw);return Number.isFinite(n)?n:null;
+function readClassStatistics(workbook,resultMatrix,group){
+ const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
+ const num=v=>{
+  if(typeof v==="number"&&Number.isFinite(v))return v;
+  const t=excelText(v).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();
+  return /^\d+(?:\.\d+)?$/.test(t)?Number(t):null;
  };
- for(const row of matrix){
-  if(!Array.isArray(row))continue;
-  for(let c=0;c<row.length;c++){
-   const label=normalize(row[c]);if(!label)continue;
-   const match=patterns.find(([,terms])=>terms.some(term=>label.includes(normalize(term))));
-   if(!match)continue;
-   const key=match[0];if(stats[key]!==0)continue;
+ const blank=()=>({total:0,participants:0,passed:0,failed:0,conditional:0,excused:0,excluded:0,sourceSheet:"",sourceRange:""});
+ const setCategory=(stats,label,value)=>{
+  const t=clean(label);if(value===null)return;
+  if(t.includes("ټولشمېر")||t.includes("ټولشمیر")||t==="ټول")stats.total=value;
+  else if(t.includes("ازموینېګډونوال")||t.includes("ازموينيګډونوال")||t.includes("ازموینهکیشامل")||t.includes("ازموینکیشامل"))stats.participants=value;
+  else if(t.includes("دټولګيلوړتیا")||t.includes("دټولګيلوړتيا")||t.includes("ټولګيلوړتیا")||t.includes("ټولګيلوړتيا")||t.includes("بریالی")||t.includes("بریالي")||t==="کامیاب")stats.passed=value;
+  else if(t.includes("دټولګيتکرار")||t.includes("ټولګيتکرار")||t.includes("ناکام"))stats.failed=value;
+  else if(t.includes("مشروط"))stats.conditional=value;
+  else if(t.includes("معذرت"))stats.excused=value;
+  else if(t.includes("محروم"))stats.excluded=value;
+ };
+ const getSheet=(needles)=>{
+  const name=(workbook?.SheetNames||[]).find(n=>needles.some(k=>clean(n).includes(clean(k))));
+  return name?{name,matrix:XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,defval:"",raw:true})}:null;
+ };
+ const findLabelValue=(matrix,labelCol,valueCols,stats)=>{
+  for(let r=0;r<matrix.length;r++){
+   const label=matrix[r]?.[labelCol];if(!excelText(label))continue;
    let value=null;
-   for(let k=c+1;k<row.length;k++){value=numberValue(row[k]);if(value!==null)break;}
-   if(value===null){for(let k=0;k<c;k++){value=numberValue(row[k]);if(value!==null)break;}}
-   if(value!==null)stats[key]=value;
+   for(const c of valueCols){value=num(matrix[r]?.[c]);if(value!==null)break;}
+   if(value!==null)setCategory(stats,label,value);
+  }
+ };
+ // Grades 1–6: the annual summary is printed in repeated horizontal page blocks.
+ if(group==="1-6"){
+  for(let r=0;r<Math.min(resultMatrix.length,12);r++){
+   const row=resultMatrix[r]||[];
+   for(let c=0;c<row.length;c++){
+    if(!clean(row[c]).includes("کلني")||!clean(row[c]).includes("احصای")&&!clean(row[c]).includes("احصاي"))continue;
+    const st=blank();st.sourceSheet="د نتایجو جدول";st.sourceRange="annual summary block";
+    for(let rr=r+1;rr<=Math.min(r+7,resultMatrix.length-1);rr++){
+     const label=resultMatrix[rr]?.[c];if(!excelText(label))continue;
+     const value=num(resultMatrix[rr]?.[c+2]??resultMatrix[rr]?.[c+1]);
+     if(value!==null)setCategory(st,label,value);
+    }
+    if(st.total||st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+   }
   }
  }
- const categoryTotal=stats.passed+stats.failed+stats.conditional+stats.excused+stats.excluded;
- if(!stats.total)stats.total=categoryTotal;
- return categoryTotal?stats:null;
+ // Grades 7–9 have two workbook layouts: a compact "خلص جدول" summary,
+ // or a summary row embedded near the bottom of "د نتایجو جدول".
+ if(group==="7-9"){
+  const compact=getSheet(["خلصجدول"]);
+  if(compact){
+   const st=blank();st.sourceSheet=compact.name;st.sourceRange="H4:M10 (annual column M)";
+   const m=compact.matrix;
+   for(let r=0;r<m.length;r++){
+    const label=m[r]?.[7];if(!excelText(label))continue;
+    const value=num(m[r]?.[12]);if(value!==null)setCategory(st,label,value);
+   }
+   if(!st.total)st.total=num(m[3]?.[12])||0;
+   if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+  }
+  for(let r=0;r<resultMatrix.length;r++){
+   const row=resultMatrix[r]||[];
+   if(!row.some(v=>clean(v).includes("دکلنيازمینې")&&clean(v).includes("احصای")||clean(v).includes("دکلنيامتحان")&&clean(v).includes("احصای")))continue;
+   const st=blank();st.sourceSheet="د نتایجو جدول";st.sourceRange="annual summary headings D:H and count row below";
+   const cols={passed:-1,failed:-1,conditional:-1,excused:-1,excluded:-1,total:-1,participants:-1};
+   row.forEach((v,c)=>{
+    const t=clean(v);
+    if(t.includes("دټولګيلوړتیا")||t.includes("دټولګيلوړتيا"))cols.passed=c;
+    else if(t.includes("دټولګيتکرار"))cols.failed=c;
+    else if(t==="مشروط")cols.conditional=c;
+    else if(t.includes("معذرت"))cols.excused=c;
+    else if(t==="محروم")cols.excluded=c;
+    else if(t.includes("ټولشمېر")||t.includes("ټولشمیر"))cols.total=c;
+    else if(t.includes("ازموینېګډونوال"))cols.participants=c;
+   });
+   for(let rr=r+1;rr<Math.min(r+8,resultMatrix.length);rr++){
+    const candidate=resultMatrix[rr]||[];
+    const values=Object.entries(cols).filter(([,c])=>c>=0).map(([k,c])=>[k,num(candidate[c])]).filter(([,v])=>v!==null);
+    if(values.filter(([k])=>["passed","failed","conditional","excused","excluded"].includes(k)).length>=3){
+     values.forEach(([k,v])=>st[k]=v);
+     st.sourceRange+="; row "+(rr+1);break;
+    }
+   }
+   if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+  }
+ }
+ // Grades 10–11: annual headings D:H with formula totals several rows below.
+ if(group==="10-11"){
+  for(let r=0;r<resultMatrix.length;r++){
+   const row=resultMatrix[r]||[];
+   if(!row.some(v=>clean(v).includes("دکلنيازمینې")&&clean(v).includes("احصای")))continue;
+   const st=blank();st.sourceSheet="د نتایجو جدول";st.sourceRange="annual summary headings D:H";
+   const cols={passed:-1,failed:-1,conditional:-1,excused:-1,excluded:-1,total:-1,participants:-1};
+   row.forEach((v,c)=>{
+    const t=clean(v);
+    if(t.includes("دټولګيلوړتیا")||t.includes("دټولګيلوړتيا"))cols.passed=c;
+    else if(t.includes("دټولګيتکرار"))cols.failed=c;
+    else if(t==="مشروط")cols.conditional=c;
+    else if(t.includes("معذرت"))cols.excused=c;
+    else if(t==="محروم")cols.excluded=c;
+    else if(t.includes("ټولشمېر")||t.includes("ټولشمیر"))cols.total=c;
+    else if(t.includes("ازموینېګډونوال"))cols.participants=c;
+   });
+   for(let rr=r+1;rr<Math.min(r+8,resultMatrix.length);rr++){
+    const candidate=resultMatrix[rr]||[];
+    const values=Object.entries(cols).filter(([,c])=>c>=0).map(([k,c])=>[k,num(candidate[c])]).filter(([,v])=>v!==null);
+    if(values.filter(([k])=>["passed","failed","conditional","excused","excluded"].includes(k)).length>=3){
+     values.forEach(([k,v])=>st[k]=v);
+     if(values.some(([k,v])=>["passed","failed","conditional","excused","excluded"].includes(k)&&v>0)){st.sourceRange+="; row "+(rr+1);return st;}
+    }
+   }
+   // Some Excel copies have stale cached zeros in COUNTIF summary formulas.
+   // Reproduce those official COUNTIFs from their referenced final-result row, never from marks.
+   const ws=workbook?.Sheets?.["د نتایجو جدول"];
+   if(ws){
+    const headerRow=r+1;
+    const scanEnd=Math.min(r+8,resultMatrix.length);
+    for(let rr=headerRow;rr<scanEnd;rr++){
+     const candidate=resultMatrix[rr]||[];
+     for(const [key,c] of Object.entries(cols)){
+      if(c<0||!["passed","failed","conditional","excused","excluded"].includes(key))continue;
+      const addr=XLSX.utils.encode_cell({r:rr,c});
+      const formula=ws[addr]?.f||"";
+      const match=formula.match(/COUNTIF\(\$?(\d+):\$?\d+,\\?"([^"]+)\\?"\)/i)||formula.match(/COUNTIF\((\d+):\d+,"([^"]+)"\)/i);
+      if(match){
+       const sourceRow=Number(match[1])-1,source=resultMatrix[sourceRow]||[],term=clean(match[2]);
+       st[key]=source.filter(v=>clean(v)===term).length;
+       st.sourceRange+="; COUNTIF source row "+(sourceRow+1);
+      }
+     }
+    }
+   }
+   if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+  }
+ }
+ // Grade 12: a separate "نتایج" sheet, with annual counts in column AQ.
+ if(group==="12"){
+  const summary=getSheet(["نتایج"]);
+  if(summary){
+   const st=blank();st.sourceSheet=summary.name;st.sourceRange="AI1:AQ8 (annual column AQ)";
+   const m=summary.matrix;
+   for(let r=0;r<m.length;r++){
+    const label=m[r]?.[34];if(!excelText(label))continue;
+    const value=num(m[r]?.[42]);if(value!==null)setCategory(st,label,value);
+   }
+   if(!st.total)st.total=num(m[1]?.[42])||0;
+   if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+  }
+ }
+ return null;
 }
-function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType="combined"){
+function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType="combined",workbook){
  const profile=importerProfiles[group];
  const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
  if(!idLabel)throw Error('Could not find the "د اساس ګڼه" field in the results worksheet.');
@@ -1658,7 +1775,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
  const gradeValue=String(manualGrade||"").trim();
  const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
- const classStatistics=readClassStatistics(resultMatrix);
+ const classStatistics=readClassStatistics(workbook,resultMatrix,group);
  const records=[],seen=new Map();
  for(const student of students){
   const id=student.id;
