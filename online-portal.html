@@ -1556,7 +1556,9 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
    const row=resultMatrix[r]||[];
    // Use the fixed subject-label column; scanning left can pick other students' marks.
    const subject=excelText(excelCell(row,labelColumn));
-   if(!subject)continue;
+   // Subject names are stored in column A of the official results sheet.
+   // Reject numeric/formula totals accidentally read from a marks column.
+   if(!subject||!/[A-Za-z\u0600-\u06FF]/u.test(subject))continue;
    const lower=subject.replace(/\s+/g,"").toLowerCase();
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
    if(["پایله","پايله","نتیجه","نتیجه‌نهایی","نتیجه‌نهایي","finalresult","overallresult"].some(x=>lower.includes(x))){
