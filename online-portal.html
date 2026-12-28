@@ -656,7 +656,10 @@ function appendInfoTable(container,rows){
  rows.filter(([k,v])=>studentText(v)!=="").forEach(([k,v])=>{const tr=document.createElement("tr"),th=document.createElement("th"),td=document.createElement("td");th.textContent=k;td.textContent=String(v);tr.append(th,td);body.append(tr);});
  table.append(body);container.append(table);
 }
+let languageBeforeStudentDialog="en";
 function openStudentDetails(student){
+ languageBeforeStudentDialog=portalLanguage?.value||currentPortalLanguage||"en";
+ translatePortal("ps");
  $("#studentDialogName").textContent=student.name||"Student";
  $("#studentDialogSubtitle").textContent="Student ID: "+student.id+" · Grade: "+(student.grade||"—");
  const body=$("#studentDialogBody");body.innerHTML="";
@@ -818,8 +821,13 @@ async function loadAdminStudents(){
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
 $("#studentSearchMode")?.addEventListener("change",renderStudentDirectory);
 $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
-$("#closeStudentDialog")?.addEventListener("click",()=>$("#studentDetailsDialog").close());
-$("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))$("#studentDetailsDialog").close();});
+function closeStudentDetailsDialog(){
+ const dialog=$("#studentDetailsDialog");if(dialog?.open)dialog.close();
+ translatePortal(languageBeforeStudentDialog||"en");
+}
+$("#closeStudentDialog")?.addEventListener("click",closeStudentDetailsDialog);
+$("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))closeStudentDetailsDialog();});
+$("#studentDetailsDialog")?.addEventListener("close",()=>translatePortal(languageBeforeStudentDialog||"en"));
 
 function openSettingsPage(pageId,options={}){
  const menu=$("#settingsMenu"),pages=$("#settingsPages");if(!menu||!pages)return;
@@ -1131,6 +1139,11 @@ function show(role){
  if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
  // Clear sign-in credentials whenever the user returns to the signed-out screen.
  if(!role){
+  // Restore the device language selected before the student session began.
+  try{
+   const previousLanguage=localStorage.getItem("amlaLanguageBeforeStudent");
+   if(previousLanguage){localStorage.setItem("amlaPortalLanguage",previousLanguage);localStorage.removeItem("amlaLanguageBeforeStudent");currentPortalLanguage=previousLanguage;translatePortal(previousLanguage);}
+  }catch(e){}
   $("#loginId").value="";
   $("#password").value="";
   $("#password").type="password";
@@ -1473,7 +1486,10 @@ async function activateSignedInUser(user){
  const profile=snap.data();
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
  if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();}
- else if(profile.role==="student"){currentPortalLanguage="ps";try{localStorage.setItem("amlaPortalLanguage","ps")}catch(e){}translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);}
+ else if(profile.role==="student"){
+  try{if(!localStorage.getItem("amlaLanguageBeforeStudent"))localStorage.setItem("amlaLanguageBeforeStudent",localStorage.getItem("amlaPortalLanguage")||"en");}catch(e){}
+  currentPortalLanguage="ps";translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);
+ }
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
 $("#loginBtn").onclick=async()=>{
@@ -2214,7 +2230,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Manage published school information":"د ښوونځي خپاره شوي معلومات اداره کړئ","Student accounts and official roster":"د زده کوونکو حسابونه او رسمي نوملړ","Official student list (.xlsx or .xls)":"د زده کوونکو رسمي نوملړ (.xlsx یا .xls)","Import / update student list":"د زده کوونکو نوملړ واردول / تازه کول",
    "Settings":"امستنې","Manage your administrator session and review portal information.":"خپل د مدیر حساب اداره او د پورټل معلومات وګورئ.","Appearance":"بڼه","Choose a comfortable display theme for the portal.":"د پورټل لپاره د ښودلو مناسبه بڼه وټاکئ.",
    "Enable dark mode":"تیاره بڼه فعاله کړئ","Enable light mode":"روښانه بڼه فعاله کړئ","Light mode is active. Your choice is saved on this device.":"روښانه بڼه فعاله ده. ستاسو ټاکنه په همدې وسیله کې خوندي کېږي.","Dark mode is active. Your choice is saved on this device.":"تیاره بڼه فعاله ده. ستاسو ټاکنه په همدې وسیله کې خوندي کېږي.",
-   "Account information":"د حساب معلومات","Signed-in account":"ننوتلی حساب","Account role":"د حساب دنده","Administrator":"مدیر","Session status":"د ناستې حالت","Active":"فعال",
+   "Account information":"د حساب معلومات","Student details":"د زده کوونکي معلومات","Student information":"د زده کوونکي معلومات","Student ID":"د زده کوونکي اساس ګڼه","Student ID: ":"د زده کوونکي اساس ګڼه: ","Grade: ":"ټولګی: ","Student name":"د زده کوونکي نوم","Father's name":"د پلار نوم","Grandfather's name":"د نیکه نوم","Student ID (اساس ګڼه)":"اساس ګڼه","Class / Grade":"ټولګی / درجه","Section":"څانګه","Academic year":"تعلیمي کال","National ID":"د تذکرې شمېره","Address":"پته","Examination history":"د ازموینو مخینه","Official result: ":"رسمي پایله: ","School days":"د ښوونځي ورځې","Present":"حاضر","Absent":"غایب","Sick":"ناروغ","Leave":"رخصتي","School remarks: ":"د ښوونځي یادښتونه: ","No matching student found.":"هیڅ برابر زده کوونکی ونه موندل شو.","Signed-in account":"ننوتلی حساب","Account role":"د حساب دنده","Administrator":"مدیر","Session status":"د ناستې حالت","Active":"فعال",
    "Security and privacy":"امنیت او محرمیت","Never share your administrator password with anyone.":"خپل د مدیر پټ نوم له هېچا سره مه شریکوئ.","Use a strong password that is not used on other websites.":"قوي پټ نوم وکاروئ چې په نورو وېبپاڼو کې مو نه وي کارولی.","Always sign out after using a shared phone or computer.":"له ګډ ټیلیفون یا کمپیوټر څخه تر کار وروسته ووځئ.","Only publish verified school information and examination results.":"یوازې تایید شوي د ښوونځي معلومات او د ازموینو پایلې خپرې کړئ.",
    "Portal information":"د پورټل معلومات","Application":"غوښتنلیک","Developer":"جوړوونکی","Marks scale":"د نمرو کچه","Sign out":"وتل","End your administrator session on this device. You will need to sign in again to access the admin panel.":"په دې وسیله کې د مدیر له حسابه ووځئ. د مدیر برخې ته د بیا ننوتلو لپاره باید بیا ننوځئ.","Sign out of administrator account":"د مدیر له حسابه وتل",
    "About this portal":"د دې پورټل په اړه","A digital service for Amla Boys School.":"د املاء هلکانو ښوونځي ډیجیټلي خدمت.","What this portal provides":"دا پورټل څه خدمات وړاندې کوي","Student account registration and secure sign-in.":"د زده کوونکو حساب جوړول او خوندي ننوتل.","Access to published examination results and academic records.":"خپرو شویو پایلو او تعلیمي اسنادو ته لاسرسی.","School announcements, notices and shared information.":"د ښوونځي خبرتیاوې او شریک شوي معلومات.","Administrative tools for publishing results and school updates.":"د پایلو او تازه معلوماتو د خپرولو مدیریتي وسایل.","Examination records":"د ازموینې ریکارډونه","Published examination results are shown exactly as provided in the school Excel workbook.":"خپاره شوې ازموینې پایلې د ښوونځي په اېکسل فایل کې د ثبت شویو معلوماتو له مخې کټ مټ ښودل کېږي.","Developed by":"جوړوونکی","Language / ژبه / زبان":"ژبه","Portal language":"د پورټل ژبه","Choose the language used throughout the portal.":"د پورټل د ټولو برخو لپاره ژبه وټاکئ.","Your language choice is saved on this device.":"ستاسو د ژبې ټاکنه په همدې وسیله کې خوندي کېږي."
@@ -2245,7 +2261,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Manage published school information":"مدیریت معلومات نشرشده مکتب","Student accounts and official roster":"حساب‌های شاگردان و فهرست رسمی","Official student list (.xlsx or .xls)":"فهرست رسمی شاگردان (.xlsx یا .xls)","Import / update student list":"وارد کردن / به‌روزرسانی فهرست شاگردان",
    "Settings":"تنظیمات","Manage your administrator session and review portal information.":"نشست مدیر را مدیریت و معلومات درگاه را بررسی کنید.","Appearance":"ظاهر","Choose a comfortable display theme for the portal.":"نمایش دلخواه درگاه را انتخاب کنید.",
    "Enable dark mode":"فعال‌سازی حالت تاریک","Enable light mode":"فعال‌سازی حالت روشن","Light mode is active. Your choice is saved on this device.":"حالت روشن فعال است. انتخاب شما در همین دستگاه ذخیره می‌شود.","Dark mode is active. Your choice is saved on this device.":"حالت تاریک فعال است. انتخاب شما در همین دستگاه ذخیره می‌شود.",
-   "Account information":"معلومات حساب","Signed-in account":"حساب واردشده","Account role":"نقش حساب","Administrator":"مدیر","Session status":"وضعیت نشست","Active":"فعال",
+   "Account information":"معلومات حساب","Student details":"معلومات شاگرد","Student information":"معلومات شاگرد","Student ID":"شماره شاگرد","Student ID: ":"شماره شاگرد: ","Grade: ":"صنف: ","Student name":"نام شاگرد","Father's name":"نام پدر","Grandfather's name":"نام پدرکلان","Student ID (اساس ګڼه)":"اساس ګڼه","Class / Grade":"صنف / درجه","Section":"بخش","Academic year":"سال تعلیمی","National ID":"شماره تذکره","Address":"آدرس","Examination history":"سوابق امتحانات","Official result: ":"نتیجه رسمی: ","School days":"روزهای مکتب","Present":"حاضر","Absent":"غایب","Sick":"مریض","Leave":"رخصتی","School remarks: ":"ملاحظات مکتب: ","No matching student found.":"شاگرد مطابق پیدا نشد.","Signed-in account":"حساب واردشده","Account role":"نقش حساب","Administrator":"مدیر","Session status":"وضعیت نشست","Active":"فعال",
    "Security and privacy":"امنیت و محرمیت","Never share your administrator password with anyone.":"رمز عبور مدیر را با هیچ‌کس شریک نسازید.","Use a strong password that is not used on other websites.":"از رمز عبور قوی و غیرتکراری استفاده کنید.","Always sign out after using a shared phone or computer.":"پس از استفاده از تلفن یا کمپیوتر مشترک خارج شوید.","Only publish verified school information and examination results.":"تنها معلومات تأییدشده مکتب و نتایج امتحانات را نشر کنید.",
    "Portal information":"معلومات درگاه","Application":"برنامه","Developer":"سازنده","Marks scale":"مقیاس نمرات","Sign out":"خروج","End your administrator session on this device. You will need to sign in again to access the admin panel.":"از حساب مدیر در این دستگاه خارج شوید. برای دسترسی دوباره باید وارد شوید.","Sign out of administrator account":"خروج از حساب مدیر",
    "About this portal":"درباره این درگاه","A digital service for Amla Boys School.":"خدمات دیجیتالی برای مکتب املاء.","What this portal provides":"خدمات این درگاه","Student account registration and secure sign-in.":"ثبت حساب شاگرد و ورود امن.","Access to published examination results and academic records.":"دسترسی به نتایج نشرشده و سوابق تعلیمی.","School announcements, notices and shared information.":"اطلاعیه‌ها و معلومات شریک‌شده مکتب.","Administrative tools for publishing results and school updates.":"ابزارهای مدیریتی برای نشر نتایج و معلومات تازه.","Examination records":"سوابق امتحان","Published examination results are shown exactly as provided in the school Excel workbook.":"نتایج منتشرشدهٔ امتحان دقیقاً مطابق معلومات ثبت‌شده در فایل اکسل مکتب نمایش داده می‌شود.","Developed by":"ساخته‌شده توسط","Language / ژبه / زبان":"زبان","Portal language":"زبان درگاه","Choose the language used throughout the portal.":"زبان مورد استفاده در تمام بخش‌های درگاه را انتخاب کنید.","Your language choice is saved on this device.":"انتخاب زبان شما در همین دستگاه ذخیره می‌شود."
