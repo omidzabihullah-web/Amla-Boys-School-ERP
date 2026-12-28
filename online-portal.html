@@ -828,7 +828,7 @@ function openStudentDetails(student){
   (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   const overall=exam.overall||{};
-  const overallRows=[["Official total marks",overall.officialTotal],["Official percentage",overall.officialPercentage],["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
+  const overallRows=[["Midterm total marks",overall.midtermTotal],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Official total marks",overall.officialTotal],["Official percentage",overall.officialPercentage],["Overall grade",overall.officialGrade],["Overall result",overall.officialResult]];
   if(overallRows.some(([,v])=>studentText(v)!=="")){const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
@@ -2395,8 +2395,8 @@ $("#publishExcelBtn").onclick=async()=>{
    "Amla Boys School":"املې هلکانو لېسه","Amla Boys School — Online Portal":"املې هلکانو لېسه — آنلاین پورټل",
    "MAIN MENU":"اصلي غورنۍ","Dashboard":"ډشبورډ","Students":"زده کوونکي","Statistics":"احصايه","Class":"ټولګی","Pass":"کامیاب","Fail":"ناکام",
    "Midterm + Annual results":"د منځنۍ او کلنۍ ازموینې پایلې","Subject":"مضمون","Midterm marks":"د منځنۍ ازموینې نمرې","Annual marks":"د کلنۍ ازموینې نمرې","Official subject result":"مجموعه",
-   "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"رسمي فیصدي",
-   "Midterm total marks":"د منځنۍ ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
+   "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"فیصدي","Overall grade":"درجه","Overall result":"نتیجه",
+   "Midterm total marks":"د چهارنیمې ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
    "Annual total marks":"د کلنۍ ازموینې د نمرو مجموعه","Annual percentage":"د کلنۍ ازموینې فیصدي","Annual grade":"د کلنۍ ازموینې درجه","Annual result":"د کلنۍ ازموینې نتیجه",
    "Official result: ":"رسمي نتیجه: ","School days":"د ښوونځي ورځې","Present":"حاضر","Absent":"غایب","Sick":"ناروغ","Leave":"رخصتي","School remarks: ":"د ښوونځي یادښتونه: ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
    "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
