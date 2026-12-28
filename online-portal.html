@@ -1392,7 +1392,7 @@ $("#importRosterBtn").onclick=async()=>{
    matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
    for(let r=0;r<Math.min(matrix.length,20);r++){const map={name:-1,id:-1,grade:-1,section:-1};(matrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});if(map.name>=0&&map.id>=0&&map.grade>=0){headerIndex=r;cols=map;break;}}
   }
-  if(headerIndex<0)throw Error('Could not find student name and اساس ګڼه headings. Use a standard roster, or upload the school's results workbook with its "لیست" sheet.');
+  if(headerIndex<0)throw Error("Could not find student name and اساس ګڼه headings. Use a standard roster, or upload the school's results workbook with its 'لیست' sheet.");
   const records=[],seen=new Set();
   for(let r=headerIndex+1;r<matrix.length;r++){
    const row=matrix[r]||[],fullName=String(row[cols.name]||"").trim(),id=normalizedStudentId(row[cols.id]);
