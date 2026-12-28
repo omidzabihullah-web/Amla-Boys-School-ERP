@@ -1022,6 +1022,10 @@ $("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
 function showAdminView(viewId,options={}){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","statisticsView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
+ // Every normal navigation to Settings opens its menu, never a previously opened subpage.
+ // popstate restores a subpage explicitly after this function returns.
+ if(viewId==="settingsView")closeSettingsPage();
+ else closeSettingsPage();
  if(viewId==="studentsView")loadAdminStudents();
  if(viewId==="resultsSection")loadPublishedResults();
  if(viewId==="dashboardHome")loadDashboardCharts();
@@ -1051,12 +1055,18 @@ $("#sidebarBackdrop")?.addEventListener("click",()=>{if(history.state?.drawerOpe
 $("#sidebarLogout")?.addEventListener("click",logout);
 window.addEventListener("popstate",e=>{
  if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
- const state=e.state||{adminView:"dashboardHome"};
+ const state=e.state||{adminView:"dashboardHome",appRoot:true};
  const viewId=state.adminView||"dashboardHome";
  showAdminView(viewId,{fromHistory:true});
+ // Restore a nested Settings page only when the history entry explicitly names it.
  if(viewId==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});
  else closeSettingsPage();
  if(state.drawerOpen)openSidebar();else closeSidebar();
+ // Keep one harmless root history entry so Android's Back button returns to the
+ // dashboard instead of immediately closing the WebView when the portal is at root.
+ if(state.appRoot&&!state.appBackGuard){
+  try{history.pushState({adminView:"dashboardHome",appRoot:true,appBackGuard:true,drawerOpen:false},"","#admin-dashboardHome");}catch(err){}
+ }
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSidebar();});
 
@@ -1115,7 +1125,7 @@ function show(role){
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
  if(!role)window.__amlaAdminHistoryReady=false;
- if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true,drawerOpen:false},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
+ if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true,drawerOpen:false},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true,appBackGuard:true,drawerOpen:false},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
  const announcementsPanel=$("#announcementsPanel");
  if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
