@@ -749,7 +749,6 @@ function combineExamRecords(exams){
    else combinedAttendance[k]=v;
   });
   if(studentText(exam.remarks))combined.remarks=combined.remarks?combined.remarks+" · "+exam.remarks:exam.remarks;
-  const examKind=String(exam.examType||"").trim().toLowerCase();
   (exam.subjects||[]).forEach(mark=>{
    const key=String(mark.subject||mark.subjectName||"").trim();
    if(!key)return;
