@@ -497,7 +497,9 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-ap
 import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,doc,getDoc,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
-import*as XLSX from"https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm";
+let XLSXModule=null;
+async function loadXLSX(){if(!XLSXModule)XLSXModule=await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");return XLSXModule;}
+
 
 const firebaseConfig={
  apiKey:"AIzaSyBpTsNGEE27dMsXKhEeYXMbHSRStuIBjOM",
@@ -1019,6 +1021,7 @@ async function loadAdminPublishedInformation(){
    picker.onchange=async()=>{
     const file=picker.files[0];if(!file)return;
     try{
+     const XLSX=await loadXLSX();
      if(file.size>15*1024*1024)throw Error("Maximum Excel file size is 15 MB.");
      const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
      let sheetName=workbook.SheetNames[0];
@@ -1334,6 +1337,7 @@ onAuthStateChanged(auth,async user=>{
 $("#importRosterBtn").onclick=async()=>{
  const file=$("#rosterFile").files[0],btn=$("#importRosterBtn");btn.disabled=true;
  try{
+  const XLSX=await loadXLSX();
   if(!file)throw Error("Choose the official student Excel workbook first.");
   if(file.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
@@ -1576,6 +1580,7 @@ $("#previewBtn").onclick=async()=>{
   const f=$("#resultFile").files[0],term=$("#resultTerm").value.trim(),manualGrade=$("#resultClassName").value.trim(),examType="combined",group=$("#resultGrade").value;
   if(!f||!term||!manualGrade)throw Error("Choose the Excel workbook, enter the academic year and enter the grade/class name (for example: اول الف).");
   if(f.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
+  const XLSX=await loadXLSX();
   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true,cellNF:false,cellText:false});
   const resultSheetName=findResultsSheet(wb);
   const listSheetName=wb.SheetNames.find(n=>normalSheetName(n)==="لیست");
@@ -1647,14 +1652,16 @@ $("#excelFile").onchange=async()=>{
  try{
   const f=$("#excelFile").files[0];if(!f)return;
   if(f.size>15*1024*1024)throw Error("Maximum Excel file size is 15 MB.");
+  const XLSX=await loadXLSX();
   excelWorkbook=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
   excelWorkbook.SheetNames.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;$("#sheetSelect").append(o);});
   $("#sheetSelect").disabled=false;$("#previewExcelBtn").disabled=false;
   setMsg($("#excelMsg"),"Workbook loaded. Select a worksheet and preview it.","success");
  }catch(e){excelWorkbook=null;setMsg($("#excelMsg"),friendly(e),"error");}
 };
-$("#previewExcelBtn").onclick=()=>{
+$("#previewExcelBtn").onclick=async()=>{
  try{
+  const XLSX=await loadXLSX();
   const n=$("#sheetSelect").value;if(!excelWorkbook||!n)throw Error("Select a worksheet first.");
   const matrix=XLSX.utils.sheet_to_json(excelWorkbook.Sheets[n],{header:1,defval:"",raw:false});
   const rows=matrix.filter(r=>r.some(v=>String(v??"").trim()!==""));
