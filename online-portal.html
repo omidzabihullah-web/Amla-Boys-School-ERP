@@ -1547,7 +1547,7 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
 function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  const overall={};
  for(let r=0;r<matrix.length;r++){
-  const label=excelText(excelCell(matrix[r],labelColumn)).replace(/\\s+/g,"").toLowerCase();
+  const label=excelText(excelCell(matrix[r],labelColumn)).replace(/\s+/g,"").toLowerCase();
   if(!label)continue;
   let key="";
   if(["ټولټالنمرې","ټولېنمرې","مجموعهنمرات","مجموع","ټولټال","totalmarks","total"].some(x=>label.includes(x)))key="Total";
