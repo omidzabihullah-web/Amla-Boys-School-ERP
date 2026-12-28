@@ -1919,7 +1919,7 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
 }
 function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  const overall={};
- const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
+ const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
  for(let r=0;r<matrix.length;r++){
   const row=matrix[r]||[];
   // Labels in the official Grades 7–9 sheet are not consistently confined
