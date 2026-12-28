@@ -1174,21 +1174,19 @@ async function loadDashboardCharts(){
    {label:"Income",value:income,display:fundMoney(income),kind:"income"},
    {label:"Expenses",value:expense,display:fundMoney(expense),kind:"expense"}
   ],"Remaining balance: "+fundMoney(income-expense));
-  let present=0,absent=0,sick=0,leave=0,attendanceRecords=0;
-  let passed=0,failed=0;
+  const workbookStats=new Map();
   resultSnap.forEach(d=>{
-   const x=d.data();if(x.published!==true)return;
-   const examType=String(x.examType||"annual").toLowerCase();
-   if(examType!=="annual"&&examType!=="combined")return;
-   const outcome=String(x.overall?.annualResult??"").trim();
-   if(outcome.includes("د ټولګي لوړتيا"))passed++;
-   else if(outcome.includes("ټولګي تکرار"))failed++;
+   const x=d.data();if(x.published!==true||!x.classStatistics)return;
+   const key=publishedWorkbookKey(x);
+   if(!workbookStats.has(key))workbookStats.set(key,x.classStatistics);
   });
-  const decided=passed+failed;
-  if(!decided){
-   passingBox.textContent="No recognizable pass/fail labels were found in published official subject results. The portal does not infer outcomes from marks.";
+  const totals={total:0,passed:0,failed:0,conditional:0,excused:0,excluded:0};
+  workbookStats.forEach(st=>Object.keys(totals).forEach(k=>totals[k]+=Number(st[k])||0));
+  const {total,passed,failed,conditional,excused,excluded}=totals;
+  if(!total){
+   passingBox.textContent="No official class summary was found in the published Excel sheets. Please import and publish the workbook summary.";
   }else{
-   const percent=passed/decided*100;
+   const percent=passed/total*100;
    const wrap=document.createElement("div");wrap.style.cssText="display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:8px 0";
    const ring=document.createElement("div");ring.style.cssText="width:142px;height:142px;position:relative;flex:0 0 142px";
    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 120 120");svg.setAttribute("width","142");svg.setAttribute("height","142");svg.style.transform="rotate(-90deg)";
@@ -1200,10 +1198,14 @@ async function loadDashboardCharts(){
    const caption=document.createElement("span");caption.className="muted";caption.style.fontSize="12px";caption.textContent="Passed";
    center.append(number,caption);ring.append(svg,center);
    const legend=document.createElement("div");legend.style.cssText="display:grid;gap:10px;min-width:130px";
-   const passedLine=document.createElement("div");passedLine.textContent="● Passed: "+passed;passedLine.style.cssText="color:#15966a;font-weight:700";
-   const failedLine=document.createElement("div");failedLine.textContent="● Failed: "+failed;failedLine.style.cssText="color:#d97706;font-weight:700";
-   const totalLine=document.createElement("div");totalLine.className="muted";totalLine.textContent="Total classified: "+decided;
-   legend.append(passedLine,failedLine,totalLine);wrap.append(ring,legend);passingBox.replaceChildren(wrap);
+   const statLine=(label,value,color)=>{const line=document.createElement("div");line.textContent="● "+label+": "+value;line.style.cssText="font-weight:700;"+(color?"color:"+color:"");return line;};
+   const passedLine=statLine("ټولګي لوړتيا",passed,"#15966a");
+   const failedLine=statLine("ټولګي تکرار",failed,"#d97706");
+   const conditionalLine=statLine("مشروط",conditional,"#b7791f");
+   const excusedLine=statLine("معذرتي",excused,"#64748b");
+   const excludedLine=statLine("محروم",excluded,"#b45353");
+   const totalLine=document.createElement("div");totalLine.className="muted";totalLine.textContent="ټول زده کوونکي: "+total;
+   legend.append(passedLine,failedLine,conditionalLine,excusedLine,excludedLine,totalLine);wrap.append(ring,legend);passingBox.replaceChildren(wrap);
   }
  }catch(e){
   if(fundBox)fundBox.textContent="Fund summary is unavailable.";
@@ -1604,6 +1606,40 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  }
  return overall;
 }
+function readClassStatistics(matrix){
+ const stats={total:0,passed:0,failed:0,conditional:0,excused:0,excluded:0,participants:0};
+ const normalize=v=>excelText(v).replace(/[\s\u200c\u200f\u200e]/g,"").toLowerCase();
+ const patterns=[
+  ["passed",["دټولګيلوړتیا","دټولګيلوړتيا","ټولګيلوړتیا","ټولګيلوړتيا"]],
+  ["failed",["دټولګيتکرار","ټولګيتکرار"]],
+  ["conditional",["مشروط"]],
+  ["excused",["معذرتي","معذرت"]],
+  ["excluded",["محروم"]],
+  ["participants",["دازموینېګډونوال","دازموينېګډونوال","ګډونوال","حاضرین","حاضرين"]],
+  ["total",["ټولشمېر","ټولشمير","ټولټالزدهکوونکي","ټولټالشمېر","ټولټالشمير","totalstudents"]]
+ ];
+ const numberValue=v=>{
+  const raw=excelText(v).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();
+  if(!raw||!/^\d+(?:\.\d+)?$/.test(raw))return null;
+  const n=Number(raw);return Number.isFinite(n)?n:null;
+ };
+ for(const row of matrix){
+  if(!Array.isArray(row))continue;
+  for(let c=0;c<row.length;c++){
+   const label=normalize(row[c]);if(!label)continue;
+   const match=patterns.find(([,terms])=>terms.some(term=>label.includes(normalize(term))));
+   if(!match)continue;
+   const key=match[0];if(stats[key]!==0)continue;
+   let value=null;
+   for(let k=c+1;k<row.length;k++){value=numberValue(row[k]);if(value!==null)break;}
+   if(value===null){for(let k=0;k<c;k++){value=numberValue(row[k]);if(value!==null)break;}}
+   if(value!==null)stats[key]=value;
+  }
+ }
+ const categoryTotal=stats.passed+stats.failed+stats.conditional+stats.excused+stats.excluded;
+ if(!stats.total)stats.total=categoryTotal;
+ return categoryTotal?stats:null;
+}
 function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,examType="combined"){
  const profile=importerProfiles[group];
  const idLabel=findLabelRow(resultMatrix,["داساسګڼه","اساسګڼه"],Math.max(1,...resultMatrix.map(r=>r.length)));
@@ -1622,6 +1658,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
  const gradeValue=String(manualGrade||"").trim();
  const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
+ const classStatistics=readClassStatistics(resultMatrix);
  const records=[],seen=new Map();
  for(const student of students){
   const id=student.id;
@@ -1670,7 +1707,7 @@ function buildStudentExamRecord(resultMatrix,listMatrix,group,term,manualGrade,e
   records.push({
    studentId:id,studentName:fullName,term,examType:"combined",grade:gradeValue,splitMarks:false,
    studentInfo:info,subjects:selectedMarks.map(x=>({subject:x.subject,marks:x.annualMarks||x.midtermMarks,midtermMarks:x.midtermMarks,annualMarks:x.annualMarks,officialResult:x.officialResult})),
-   overall,officialResult,attendance,remarks:""
+   overall,officialResult,attendance,classStatistics,remarks:""
   });
  }
  if(!records.length)throw Error("No examination marks or attendance values were found in the results worksheet. Check that Excel formulas have calculated values saved in the file.");
@@ -1729,7 +1766,7 @@ $("#publishBtn").onclick=async()=>{
      workbookGroup:r.grade||$("#resultClassName").value.trim(),
      workbookName:$("#resultFile").files[0]?.name||$("#resultClassName").value.trim()+" results",
      splitMarks:r.splitMarks===true,term:r.term,examType:r.examType,subjects:r.subjects,
-     overall:r.overall||{},officialResult:r.officialResult,attendance:r.attendance,remarks:r.remarks,
+     overall:r.overall||{},officialResult:r.officialResult,attendance:r.attendance,classStatistics:r.classStatistics||null,remarks:r.remarks,
      published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
     };
     batch.set(doc(db,"results",recordId),resultData);
