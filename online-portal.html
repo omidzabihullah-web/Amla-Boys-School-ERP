@@ -597,6 +597,22 @@ function combineExamRecords(exams){
   if(studentText(exam.officialResult))combined.officialResult=combined.officialResult?combined.officialResult+" · "+exam.officialResult:exam.officialResult;
  });
  combined.subjects=[...bySubject.values()];
+ // The official subject marks are the authoritative final marks. Sum only
+ // numeric official marks; percentage is based on 100 marks per subject.
+ const officialValues=combined.subjects.map(mark=>{
+  const raw=studentText(mark.officialResult);
+  if(!raw)return null;
+  const normalized=raw.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();
+  if(!/^-?\d+(?:\.\d+)?$/.test(normalized))return null;
+  const value=Number(normalized);return Number.isFinite(value)?value:null;
+ }).filter(value=>value!==null);
+ if(officialValues.length){
+  const total=officialValues.reduce((sum,value)=>sum+value,0);
+  const maximum=officialValues.length*100;
+  combined.overall.officialTotal=Number(total.toFixed(2));
+  combined.overall.officialMaximum=maximum;
+  combined.overall.officialPercentage=Number((total/maximum*100).toFixed(2));
+ }
  return combined.subjects.length||Object.keys(combined.attendance).length||combined.remarks?combined:null;
 }
 function appendInfoTable(container,rows){
@@ -624,7 +640,7 @@ function openStudentDetails(student){
   (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   const overall=exam.overall||{};
-  const overallRows=[["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
+  const overallRows=[["Official total marks",overall.officialTotal],["Maximum official marks",overall.officialMaximum],["Official percentage",overall.officialPercentage],["Midterm total marks",overall.midtermTotal],["Midterm percentage",overall.midtermPercentage],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Annual percentage",overall.annualPercentage],["Annual grade",overall.annualGrade],["Annual result",overall.annualResult]];
   if(overallRows.some(([,v])=>studentText(v)!=="")){const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
