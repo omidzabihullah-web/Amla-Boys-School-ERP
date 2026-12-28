@@ -1212,9 +1212,11 @@ $("#clearFundHistory").onclick=async()=>{
 };
 /* Student registration and login */
 function normalizedStudentId(value){
- return String(value||"").trim().toLowerCase()
+ return String(value??"").normalize("NFKC").trim().toLowerCase()
   .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
-  .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[\\u200B-\\u200D\\uFEFF\\s]/g,"")
+  .replace(/\\.0+$/,"");
 }
 function normalizedStudentName(value){return String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();}
 function studentEmail(id){return internalEmail(id);}
