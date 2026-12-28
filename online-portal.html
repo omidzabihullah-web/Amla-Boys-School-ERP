@@ -1337,15 +1337,39 @@ $("#importRosterBtn").onclick=async()=>{
   if(!file)throw Error("Choose the official student Excel workbook first.");
   if(file.size>15*1024*1024)throw Error("Maximum workbook size is 15 MB.");
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
-  const matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
-  let headerIndex=-1,cols={name:-1,id:-1,grade:-1,section:-1};
   const findHeader=(v)=>{const x=String(v||"").trim().toLowerCase().replace(/\s/g,"");if(["name","studentname","fullname","نوم","دزدهکوونکي نوم","دزدهکوونکينوم"].includes(x))return"name";if(["studentid","اساسګڼه","اساسشمېره","اساسشمیره"].includes(x))return"id";if(["grade","class","ټولګی","ټولګي","صنف"].includes(x))return"grade";if(["section","شعبه","بخش"].includes(x))return"section";return"";};
-  for(let r=0;r<Math.min(matrix.length,20);r++){const map={name:-1,id:-1,grade:-1,section:-1};(matrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});if(map.name>=0&&map.id>=0&&map.grade>=0){headerIndex=r;cols=map;break;}}
-  if(headerIndex<0)throw Error("Could not find headings for student name, اساس ګڼه and grade in the first 20 rows. Add clear column headings.");
+  let matrix=null,headerIndex=-1,cols={name:-1,id:-1,grade:-1,section:-1},templateList=false,templateGrade="";
+  const listSheetName=(wb.SheetNames||[]).find(n=>normalSheetName(n)==="لیست");
+  if(listSheetName){
+   const listMatrix=XLSX.utils.sheet_to_json(wb.Sheets[listSheetName],{header:1,defval:"",raw:false});
+   // The official Grades 1–6 workbook stores student names in column E,
+   // اساس ګڼه in H, and the class name in B4; row 2 contains the headings.
+   for(let r=0;r<Math.min(listMatrix.length,20);r++){
+    const map={name:-1,id:-1,grade:-1,section:-1};
+    (listMatrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});
+    if(map.name>=0&&map.id>=0){
+     matrix=listMatrix;headerIndex=r;cols=map;templateList=true;
+     templateGrade=String(listMatrix[3]?.[1]||"").trim();
+     break;
+    }
+   }
+   if(!templateList&&listMatrix.length>3&&String(listMatrix[1]?.[4]||"").trim()==="نوم"&&String(listMatrix[1]?.[7]||"").includes("اساس")){
+    matrix=listMatrix;headerIndex=1;cols={name:4,id:7,grade:-1,section:-1};templateList=true;
+    templateGrade=String(listMatrix[3]?.[1]||"").trim();
+   }
+  }
+  if(!matrix){
+   matrix=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:false});
+   for(let r=0;r<Math.min(matrix.length,20);r++){const map={name:-1,id:-1,grade:-1,section:-1};(matrix[r]||[]).forEach((v,c)=>{const k=findHeader(v);if(k)map[k]=c;});if(map.name>=0&&map.id>=0&&map.grade>=0){headerIndex=r;cols=map;break;}}
+  }
+  if(headerIndex<0)throw Error('Could not find student name and اساس ګڼه headings. Use a standard roster, or upload the school's results workbook with its "لیست" sheet.');
   const records=[],seen=new Set();
   for(let r=headerIndex+1;r<matrix.length;r++){
-   const row=matrix[r]||[],fullName=String(row[cols.name]||"").trim(),id=normalizedStudentId(row[cols.id]),grade=String(row[cols.grade]||"").trim(),section=cols.section>=0?String(row[cols.section]||"").trim():"";
+   const row=matrix[r]||[],fullName=String(row[cols.name]||"").trim(),id=normalizedStudentId(row[cols.id]);
+   const grade=cols.grade>=0?String(row[cols.grade]||"").trim():templateGrade;
+   const section=cols.section>=0?String(row[cols.section]||"").trim():"";
    if(!fullName&&!id&&!grade)continue;
+   if(!fullName&&!id)continue;
    if(!fullName||!id||!grade)throw Error("Incomplete student data at Excel row "+(r+1)+".");
    if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Invalid اساس ګڼه at Excel row "+(r+1)+".");
    if(seen.has(id))throw Error("Duplicate اساس ګڼه in workbook: "+id);
