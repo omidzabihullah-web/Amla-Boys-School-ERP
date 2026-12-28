@@ -849,6 +849,8 @@ async function loadAcademicStatistics(){
  }catch(e){summary.textContent="Could not load statistics: "+friendly(e);const other=$("#statisticsOtherSummary");if(other)other.textContent="Could not load school-wide statistics: "+friendly(e);}
 }
 function renderSchoolWideStatistics(records,extra,selectedYear){
+ let attendanceRecords=0,present=0,absent=0,sick=0,leave=0;
+ extra=extra||{fund:[],announcements:0,schoolInfo:0};
  const yearRecords=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
  const uniqueIds=new Set(yearRecords.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
  yearRecords.forEach(x=>{
@@ -856,8 +858,9 @@ function renderSchoolWideStatistics(records,extra,selectedYear){
   if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))attendanceRecords++;
   present+=dashboardNumber(a.present);absent+=dashboardNumber(a.absent);sick+=dashboardNumber(a.sick);leave+=dashboardNumber(a.leave);
  });
- const income=extra.fund.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
- const expense=extra.fund.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+ const fundRecords=Array.isArray(extra.fund)?extra.fund:[];
+ const income=fundRecords.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+ const expense=fundRecords.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
  const box=$("#statisticsOtherSummary");if(box)box.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+uniqueIds.size+" unique students in published results";
  const cards=$("#statisticsOtherCards");if(!cards)return;cards.replaceChildren();
  const items=[
