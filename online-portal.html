@@ -535,7 +535,7 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 </script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import{getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import{getAuth,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 let XLSXModule=null;
@@ -552,6 +552,7 @@ const firebaseConfig={
  measurementId:"G-7RC6FW1DXR"
 };
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),$=s=>document.querySelector(s);
+const authPersistence=setPersistence(auth,browserLocalPersistence);
 const firestorePersistence=enableIndexedDbPersistence(db).catch(error=>{if(error.code!=="failed-precondition"&&error.code!=="unimplemented")console.warn("Offline cache unavailable",error);});
 async function readDocs(queryRef){await firestorePersistence;try{return await getDocs(queryRef);}catch(error){if(!navigator.onLine){try{return await getDocsFromCache(queryRef);}catch(cacheError){}}throw error;}}
 async function readDoc(docRef){await firestorePersistence;try{return await getDoc(docRef);}catch(error){if(!navigator.onLine){try{return await getDocFromCache(docRef);}catch(cacheError){}}throw error;}}
@@ -1377,7 +1378,8 @@ $("#loginBtn").onclick=async()=>{
  try{
   if(!raw||!password)throw Error("Enter your student ID or administrator email and password.");
   const email=raw.includes("@")?raw:studentEmail(raw);
-  const credential=await signInWithEmailAndPassword(auth,email,password);
+  await authPersistence;
+   const await authPersistence;credential=await signInWithEmailAndPassword(auth,email,password);
   await activateSignedInUser(credential.user);
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
 };
@@ -1400,7 +1402,7 @@ $("#registerBtn").onclick=async()=>{
   const email=studentEmail(rosterId);
   registrationInProgress=true;
   let credential;
-  try{credential=await createUserWithEmailAndPassword(auth,email,password);}
+  try{await authPersistence;credential=await createUserWithEmailAndPassword(auth,email,password);}
   catch(authError){
    if(authError.code!=="auth/email-already-in-use")throw authError;
    credential=await signInWithEmailAndPassword(auth,email,password);
@@ -1426,7 +1428,7 @@ $("#registerBtn").onclick=async()=>{
 };
 async function logout(){
  try{
-  await signOut(auth);
+  await authPersistence;await signOut(auth);
   ["loginId","password","registerName","registerStudentId","registerPassword","registerPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
   show(null);
   setMsg($("#loginMsg"),"Signed out. Sign-in fields have been cleared.","success");
@@ -1442,6 +1444,7 @@ function updateNetworkStatus(){
 window.addEventListener("offline",()=>{if(networkStatus)networkStatus.dataset.offlineSeen="yes";updateNetworkStatus();});
 window.addEventListener("online",()=>{updateNetworkStatus();if(networkStatus?.dataset.offlineSeen==="yes")setTimeout(()=>window.location.reload(),900);});
 updateNetworkStatus();
+await authPersistence;
 onAuthStateChanged(auth,async user=>{
  if(registrationInProgress)return;
  if(!user){show(null);return;}
