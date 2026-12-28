@@ -2112,17 +2112,19 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
  let examHeader=findExamHeader(resultMatrix,students[0].column);
  if(group==="7-9"){
-  // Official Grades 7–9 layout: subject names in A; each student block starts at B/F/J...
-  // Midterm, Annual and Official marks are the next three columns (C/D/E for student one).
-  const cleanHeader=v=>excelText(v).replace(/\\s+/g,"").toLowerCase();
+  // Official Grades 7–9 workbook: each student has three adjacent result
+  // columns (Midterm, Annual, Official) beginning at the ID/name column.
+  const cleanHeader=v=>excelText(v).replace(/[\s\u200c\u200f\u200e]/g,"").toLowerCase();
   const hasMid=v=>{const x=cleanHeader(v);return x.includes("څلورنیم")||x.includes("چهارنیم")||x.includes("چهارونیم")||x.includes("midterm");};
   const hasAnnual=v=>{const x=cleanHeader(v);return x.includes("کلنۍ")||x.includes("کلني")||x.includes("سالانه")||x.includes("annual");};
   const hasFinal=v=>{const x=cleanHeader(v);return x.includes("وروستۍپایله")||x.includes("وروستۍپايله")||x.includes("نتیجه")||x.includes("پایله")||x.includes("پايله")||x.includes("final");};
-  for(let r=0;r<resultMatrix.length;r++){const row=resultMatrix[r]||[];if(hasMid(row[students[0].column+1])&&hasAnnual(row[students[0].column+2])&&hasFinal(row[students[0].column+3])){examHeader={row:r,midtermOffset:1,annualOffset:2,officialOffset:3};break;}}
+  const r=resultMatrix.findIndex(row=>hasMid(row?.[students[0].column])&&hasAnnual(row?.[students[0].column+1])&&hasFinal(row?.[students[0].column+2]));
+  if(r<0)throw Error("The Grades 7–9 result headings were not found in the expected three-column student block.");
+  examHeader={row:r,midtermOffset:0,annualOffset:1,officialOffset:2};
  }
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
  const headerRow=examHeader.row;
- const labelColumn=group==="7-9"?0:(idLabel.column>0?idLabel.column-1:0);
+ const labelColumn=group==="7-9"?8:(idLabel.column>0?idLabel.column-1:0);
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
@@ -2130,6 +2132,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  const yearValue=(()=>{for(let r=0;r<Math.min(headerRow,20);r++){const row=resultMatrix[r]||[];for(let c=0;c<students[0].column;c++){const v=excelText(row[c]);if(v.includes("ښوونیزکال")||v.toLowerCase().includes("academic year")){for(let k=c+1;k<Math.min(students[0].column,c+5);k++)if(excelText(row[k]))return row[k];}}}return term;})();
  const classStatistics=readClassStatistics(XLSX,workbook,resultMatrix,group);
  const records=[],seen=new Map();
+ const grade79Subjects=group==="7-9"?new Set((listMatrix[1]||[]).slice(10,30).map(excelText).filter(Boolean)):null;
  for(const student of students){
   const id=student.id;
   if(seen.has(id)){
@@ -2151,6 +2154,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
    // Subject names are stored in column A of the official results sheet.
    // Reject numeric/formula totals accidentally read from a marks column.
    if(!subject||!/[A-Za-z\u0600-\u06FF]/u.test(subject))continue;
+   if(group==="7-9"&&!grade79Subjects.has(subject))continue;
    const lower=subject.replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
    if(group==="7-9"&&["ــ","نگران","نګرانی","مبارز","محروم","مشروط","معذرت","بریالی","بریالي","ناکام","مجموعه","اوسط","ټولټال"].includes(lower))continue;
    const midterm=excelCell(row,col+examHeader.midtermOffset),annual=excelCell(row,col+examHeader.annualOffset),official=excelCell(row,col+examHeader.officialOffset);
@@ -2163,7 +2167,12 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
    if([midterm,annual,official].every(v=>excelText(v)===""))continue;
    subjects.push({subject,marks:annual||midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
   }
-  const attendance=readStudentAttendance(resultMatrix,col,labelColumn);
+  let attendance;
+  if(group==="7-9"){
+   const listRow=listMatrix.find((row,index)=>index>=3&&normalizedStudentId(excelCell(row,7))===id);
+   if(!listRow)throw Error("Student ID "+id+" was not found in the official list sheet.");
+   attendance={schoolDays:excelCell(listRow,30),present:excelCell(listRow,31),absent:excelCell(listRow,32),sick:excelCell(listRow,33),leave:excelCell(listRow,34)};
+  }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
   const overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
   const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes].filter(v=>excelText(v)!=="").join(" · ");
   const selectedMarks=subjects.filter(x=>excelText(x.midtermMarks)!==""||excelText(x.annualMarks)!=="");
