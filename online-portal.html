@@ -270,7 +270,7 @@ body.signed-out>.school-header{display:none}
  <a class="side-link" href="#" data-view="timetableView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18M8 13h2m4 0h2m-8 4h2m4 0h2"/></svg></span> Timetable</a>
  <a class="side-link" href="#" data-view="libraryView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5zM4 5h16M8 7v13"/></svg></span> Library</a>
  <a class="side-link" href="#" data-view="statisticsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9v-7"/></svg></span> Statistics</a>
- <a class="side-link" href="#" data-view="reportsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9v-7"/></svg></span> Reports</a>
+
  <a class="side-link" href="#" data-view="settingsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.7-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 2z"/></svg></span> Settings</a>
   <a class="side-link" href="#" data-view="aboutView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span> About</a>
  <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
@@ -385,7 +385,7 @@ body.signed-out>.school-header{display:none}
   <div id="statisticsTeacherNote" class="muted">Teacher records are not available in the portal yet. A reliable teacher count will appear after teacher profiles are implemented.</div>
  </div>
 </section>
-<section class="admin-section module-placeholder hidden" id="reportsView"><h2>Reports</h2><p>School reports are not yet implemented.</p></section>
+
 <section class="admin-section hidden" id="settingsView">
  <div class="row"><div><h2>Settings</h2><p class="muted">Choose a setting to open its own screen.</p></div><span class="pill">Administrator controls</span></div>
  <div id="settingsMenu" class="settings-menu">
@@ -456,7 +456,7 @@ body.signed-out>.school-header{display:none}
 <hr><h2>My results</h2><div id="studentResults"></div>
 <hr><h2>School information</h2><div id="studentInformation"></div>
 </section>
-<section id="announcementsPanel" class="panel hidden"><h2>School announcements</h2><div id="announcements"></div></section>
+
 </main>
 <footer>Amla Boys School Online Portal · APK created by <strong>Zabihullah Omid</strong></footer>
 
@@ -1045,7 +1045,25 @@ async function loadAdminPublishedInformation(){
  const docs=[];
  s.forEach(d=>{const x=d.data();if(x.kind==="spreadsheet")docs.push({id:d.id,...x});});
  docs.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
- if(!docs.length){box.textContent="No published Excel information to manage.";return;}
+ const resultSnap=await getDocs(collection(db,"results"));
+ const resultGroups=new Map();
+ resultSnap.forEach(d=>{
+  const x=d.data();if(x.published!==true)return;
+  const key=publishedWorkbookKey(x);
+  if(!resultGroups.has(key))resultGroups.set(key,{name:x.workbookName||((x.workbookGroup||x.grade||"Class")+" results"),grade:x.workbookGroup||x.grade||"",term:x.term||"",count:0});
+  resultGroups.get(key).count++;
+ });
+ if(!docs.length&&!resultGroups.size){box.textContent="No published school information or examination records are available yet.";return;}
+ if(resultGroups.size){
+  const heading=document.createElement("h3");heading.textContent="Published examination records";box.append(heading);
+  resultGroups.forEach(x=>{
+   const card=document.createElement("div");card.className="notice";
+   const title=document.createElement("b");title.textContent=x.name;
+   const detail=document.createElement("p");detail.className="muted";detail.textContent=[x.grade,x.term,x.count+" student records"].filter(Boolean).join(" · ");
+   card.append(title,detail);box.append(card);
+  });
+ }
+ if(docs.length){const heading=document.createElement("h3");heading.textContent="Published school information";box.append(heading);}
  docs.forEach(x=>{
   const card=document.createElement("div");card.className="notice";
   const title=document.createElement("b");title.textContent=x.title||"School information";
@@ -1150,6 +1168,7 @@ async function loadDashboardCharts(){
   ],"Remaining balance: "+fundMoney(income-expense));
   let present=0,absent=0,sick=0,leave=0,attendanceRecords=0;
   let passed=0,failed=0;
+  const passMark=40;
   const passTerms=["کامیاب","موفق","پاس","pass","passed","successful"];
   const failTerms=["ناکام","ناموفق","مردود","فیل","fail","failed"];
   resultSnap.forEach(d=>{
@@ -1163,6 +1182,10 @@ async function loadDashboardCharts(){
     if(!outcome)return;
     if(passTerms.some(term=>outcome.includes(term)))passed++;
     else if(failTerms.some(term=>outcome.includes(term)))failed++;
+    else if(outcome!==""&&Number.isFinite(dashboardNumber(outcome))){
+     const mark=dashboardNumber(outcome);
+     if(mark>=passMark)passed++;else failed++;
+    }
    });
   });
   if(!attendanceRecords){
@@ -1186,7 +1209,7 @@ async function loadDashboardCharts(){
    const track=document.createElement("div");track.className="analytics-track";track.style.height="14px";track.style.marginTop="12px";
    const fill=document.createElement("div");fill.className="analytics-fill";fill.style.width=percent+"%";track.append(fill);
    const counts=document.createElement("div");counts.className="analytics-legend";counts.textContent="Passed: "+passed+" · Failed: "+failed+" · Unclassified: excluded";
-   const note=document.createElement("div");note.className="analytics-foot";note.textContent="Based only on explicit pass/fail labels in published subject results; no marks or pass/fail decisions are calculated.";
+   const note=document.createElement("div");note.className="analytics-foot";note.textContent="Calculated from published official subject marks using the school's 40/100 passing mark; explicit pass/fail labels are also counted.";
    wrap.append(number,caption,track,counts,note);passingBox.replaceChildren(wrap);
   }
  }catch(e){
