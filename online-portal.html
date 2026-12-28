@@ -1942,6 +1942,47 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  }
  return overall;
 }
+function readGrade79OfficialSummary(XLSX,workbook,studentId){
+ const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ]/g,"").toLowerCase();
+ const id=normalizedStudentId(studentId);
+ const sheetName=(workbook?.SheetNames||[]).find(n=>clean(n).includes(clean("بریالی- مشروط- ناکام محروم")));
+ if(!sheetName)return null;
+ const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
+ const idRow=matrix[8]||[];
+ let col=-1;
+ for(let c=3;c<idRow.length;c+=3){if(normalizedStudentId(idRow[c])===id){col=c;break;}}
+ if(col<0)return null;
+ const at=(row,c)=>matrix[row]?.[c]??"";
+ return {
+  midtermTotal:at(29,col),annualTotal:at(29,col+1),officialTotal:at(29,col+2),
+  officialPercentage:at(30,col+2),
+  midtermResult:at(31,col),officialResult:at(31,col+1),
+  midtermGrade:at(32,col),officialGrade:at(32,col+1),
+  sourceSheet:sheetName
+ };
+}
+function readGrade79ClassStatistics(XLSX,workbook){
+ const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ]/g,"").toLowerCase();
+ const sheetName=(workbook?.SheetNames||[]).find(n=>clean(n).includes(clean("بریالی- مشروط- ناکام محروم")));
+ if(!sheetName)return null;
+ const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
+ const ids=matrix[8]||[],results=matrix[31]||[];
+ const stats={total:0,participants:0,passed:0,failed:0,conditional:0,excused:0,excluded:0,sourceSheet:sheetName,sourceRange:"row 9 student IDs; row 32 annual result column"};
+ const norm=v=>clean(v).replace(/[ـ]/g,"");
+ for(let c=3;c<ids.length;c+=3){
+  if(!normalizedStudentId(ids[c]))continue;
+  stats.total++;
+  const status=norm(results[c+1]);
+  if(!status)continue;
+  if(status.includes("محروم"))stats.excluded++;
+  else if(status.includes("معذرت"))stats.excused++;
+  else if(status.includes("مشروط"))stats.conditional++;
+  else if(status.includes("دټولګيتکرار")||status.includes("ناکام"))stats.failed++;
+  else if(status.includes("دټولګيلوړتیا")||status.includes("دټولګيلوړتيا")||status.includes("بریالی")||status.includes("بریالي"))stats.passed++;
+ }
+ stats.participants=stats.passed+stats.failed+stats.conditional+stats.excused+stats.excluded;
+ return stats.total?stats:null;
+}
 function readClassStatistics(XLSX,workbook,resultMatrix,group){
  const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
  const num=v=>{
@@ -1991,6 +2032,8 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
  // Grades 7–9 have two workbook layouts: a compact "خلص جدول" summary,
  // or a summary row embedded near the bottom of "د نتایجو جدول".
  if(group==="7-9"){
+  const official=readGrade79ClassStatistics(XLSX,workbook);
+  if(official)return official;
   const compact=getSheet(["خلصجدول"]);
   if(compact){
    const st=blank();st.sourceSheet=compact.name;st.sourceRange="H4:M10 (annual column M)";
@@ -2206,7 +2249,17 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
     attendance={schoolDays:add(mid.schoolDays,annual.schoolDays),present:add(mid.present,annual.present),absent:add(mid.absent,annual.absent),sick:add(mid.sick,annual.sick),leave:add(mid.leave,annual.leave)};
    }
   }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
-  const overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
+  let overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
+  if(group==="7-9"){
+   const officialSummary=readGrade79OfficialSummary(XLSX,workbook,id);
+   if(officialSummary)overall={
+    ...overall,
+    midtermTotal:officialSummary.midtermTotal,annualTotal:officialSummary.annualTotal,
+    officialTotal:officialSummary.officialTotal,officialPercentage:officialSummary.officialPercentage,
+    midtermGrade:officialSummary.midtermGrade,midtermResult:officialSummary.midtermResult,
+    officialGrade:officialSummary.officialGrade,officialResult:officialSummary.officialResult
+   };
+  }
   const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes].filter(v=>excelText(v)!=="").join(" · ");
   const selectedMarks=subjects.filter(x=>excelText(x.midtermMarks)!==""||excelText(x.annualMarks)!=="");
   const hasAttendance=Object.values(attendance).some(v=>excelText(v)!=="");
