@@ -807,15 +807,19 @@ $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
 $("#closeStudentDialog")?.addEventListener("click",()=>$("#studentDetailsDialog").close());
 $("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))$("#studentDetailsDialog").close();});
 
-document.querySelectorAll(".settings-option[data-settings-page]").forEach(button=>button.addEventListener("click",()=>{
- const menu=$("#settingsMenu"),pages=$("#settingsPages");
+function openSettingsPage(pageId,options={}){
+ const menu=$("#settingsMenu"),pages=$("#settingsPages");if(!menu||!pages)return;
  menu.classList.add("hidden");pages.classList.remove("hidden");
- document.querySelectorAll(".settings-page").forEach(page=>page.classList.toggle("hidden",page.id!==button.dataset.settingsPage));
-}));
-$("#settingsBack").addEventListener("click",()=>{
- $("#settingsPages").classList.add("hidden");$("#settingsMenu").classList.remove("hidden");
+ document.querySelectorAll(".settings-page").forEach(page=>page.classList.toggle("hidden",page.id!==pageId));
+ if(!options.fromHistory){try{history.pushState({adminView:"settingsView",settingsPage:pageId},"","#admin-settings-"+pageId);}catch(e){}}
+}
+function closeSettingsPage(){
+ const menu=$("#settingsMenu"),pages=$("#settingsPages");if(!menu||!pages)return;
+ pages.classList.add("hidden");menu.classList.remove("hidden");
  document.querySelectorAll(".settings-page").forEach(page=>page.classList.add("hidden"));
-});
+}
+document.querySelectorAll(".settings-option[data-settings-page]").forEach(button=>button.addEventListener("click",()=>openSettingsPage(button.dataset.settingsPage)));
+$("#settingsBack").addEventListener("click",()=>{if(history.state?.settingsPage)history.back();else closeSettingsPage();});
 let academicStatisticsCache=[];
 let academicStatisticsYearCount=0;
 let schoolStatisticsExtra={fund:[],announcements:0,schoolInfo:0};
@@ -980,7 +984,7 @@ function showAdminView(viewId,options={}){
  if(viewId==="dashboardHome")loadDashboardCharts();
  if(viewId==="statisticsView")loadAcademicStatistics();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
- if(!options.fromHistory){try{history.pushState({adminView:"dashboardHome"},"","#admin-"+viewId);}catch(e){}}
+ if(!options.fromHistory){try{history.pushState({adminView:viewId},"","#admin-"+viewId);}catch(e){}}
 }
 function closeSidebar(){
  const layout=$(".admin-layout"),button=$("#sidebarToggle");if(!layout||!button)return;
@@ -992,7 +996,7 @@ $("#sidebarToggle")?.addEventListener("click",()=>{
 });
 $("#sidebarBackdrop")?.addEventListener("click",closeSidebar);
 $("#sidebarLogout")?.addEventListener("click",logout);
-window.addEventListener("popstate",e=>{if($("#adminPanel")&&!$("#adminPanel").classList.contains("hidden")){showAdminView(e.state?.adminView||"dashboardHome",{fromHistory:true});closeSidebar();}});
+window.addEventListener("popstate",e=>{if($("#adminPanel")&&!$("#adminPanel").classList.contains("hidden")){const state=e.state||{};showAdminView(state.adminView||"dashboardHome",{fromHistory:true});if(state.adminView==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});else closeSettingsPage();closeSidebar();}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSidebar();});
 
 document.addEventListener("click",e=>{
