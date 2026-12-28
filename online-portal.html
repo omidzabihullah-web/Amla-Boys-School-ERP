@@ -1159,7 +1159,11 @@ function makeExcelTable(headers,rows){
 }
 
 async function loadAnnouncements(){
- const box=$("#announcements");box.innerHTML="";
+ const box=$("#announcements");
+ // Some portal layouts omit the announcements container; do not let an optional
+ // panel crash student sign-in or prevent the rest of the workspace from loading.
+ if(!box)return;
+ box.innerHTML="";
  const s=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
  s.forEach(d=>{
   const a=d.data();if(a.kind==="spreadsheet")return;
