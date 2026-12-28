@@ -1059,37 +1059,36 @@ async function loadAcademicStatistics(){
  }catch(e){summary.textContent="Could not load statistics: "+friendly(e);const other=$("#statisticsOtherSummary");if(other)other.textContent="Could not load school-wide statistics: "+friendly(e);}
 }
 function renderSchoolWideStatistics(records,extra,selectedYear){
- let attendanceRecords=0,present=0,absent=0,sick=0,leave=0;
- extra=extra||{fund:[],announcements:0,schoolInfo:0};
  const yearRecords=records.filter(x=>!selectedYear||studentText(x.term||x.studentInfo?.schoolYear||"").trim()===selectedYear);
- const uniqueIds=new Set(yearRecords.map(x=>normalizedStudentId(x.studentId||x.studentInfo?.studentId||x.studentInfo?.["اساس ګڼه"]||"")).filter(Boolean));
- yearRecords.forEach(x=>{
-  const a=x.attendance||{};
-  if(["present","absent","sick","leave"].some(k=>a[k]!==undefined&&a[k]!==null&&a[k]!==""))attendanceRecords++;
-  present+=dashboardNumber(a.present);absent+=dashboardNumber(a.absent);sick+=dashboardNumber(a.sick);leave+=dashboardNumber(a.leave);
+ // Each published workbook's classStatistics is copied onto its student records.
+ // Count it once per workbook, then add the workbook totals together.
+ const seen=new Set(),totals={total:0,participants:0,passed:0,failed:0,conditional:0,excused:0,excluded:0};
+ yearRecords.forEach(record=>{
+  const stats=record.classStatistics;
+  if(!stats||typeof stats!=="object")return;
+  const grade=studentText(record.grade||record.studentInfo?.grade||"");
+  const workbookKey=String(record.workbookId||[record.workbookName||"",grade,record.term||"",record.examType||""].join("|"));
+  if(seen.has(workbookKey))return;
+  seen.add(workbookKey);
+  Object.keys(totals).forEach(key=>{totals[key]+=dashboardNumber(stats[key]);});
  });
- const fundRecords=Array.isArray(extra.fund)?extra.fund:[];
- const income=fundRecords.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
- const expense=fundRecords.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
- const box=$("#statisticsOtherSummary");if(box){box.textContent=(selectedYear?"Academic year "+selectedYear:"All academic years")+" · "+uniqueIds.size+" unique students in published results";if(extra.loadWarnings?.length)box.textContent+=" · "+extra.loadWarnings.join(" · ");}
+ const box=$("#statisticsOtherSummary");
+ if(box)box.textContent=selectedYear?"تعلیمي کال "+selectedYear:"د ټولو خپرو شویو پایلو مجموعه";
  const cards=$("#statisticsOtherCards");if(!cards)return;cards.replaceChildren();
  const items=[
-  ["Teachers","Not available"],
-  ["Unique students",uniqueIds.size],
-  ["Attendance entries",attendanceRecords],
-  ["Present (recorded)",present],
-  ["Absent (recorded)",absent],
-  ["Sick / leave",sick+" / "+leave],
-  ["School fund income",fundMoney(income)],
-  ["School fund expenses",fundMoney(expense)],
-  ["Fund balance",fundMoney(income-expense)],
-  ["Announcements",extra.announcements],
-  ["Published school information sheets",extra.schoolInfo]
+  ["تعداد داخله",totals.total],
+  ["شامل امتحان",totals.participants],
+  ["ټولګي لوړتيا",totals.passed],
+  ["ټولګي تکرار",totals.failed],
+  ["مشروط",totals.conditional],
+  ["معذرتي",totals.excused],
+  ["محروم",totals.excluded]
  ];
  items.forEach(([label,value])=>{
   const card=document.createElement("div");card.className="shortcut";
   const b=document.createElement("b");b.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(b,span);cards.append(card);
  });
+ translatePortal(currentPortalLanguage);
 }
 function renderAcademicStatistics(records,selectedYear){
  const summary=$("#statisticsSummary");
