@@ -1182,9 +1182,12 @@ async function loadDashboardCharts(){
     if(!outcome)return;
     if(passTerms.some(term=>outcome.includes(term)))passed++;
     else if(failTerms.some(term=>outcome.includes(term)))failed++;
-    else if(outcome!==""&&Number.isFinite(dashboardNumber(outcome))){
-     const mark=dashboardNumber(outcome);
-     if(mark>=passMark)passed++;else failed++;
+    else{
+     const numericText=outcome.replace(/[۰-۹٠-٩]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(ch)%10)).replace(/,/g,"").trim();
+     if(/^-?\d+(?:\.\d+)?$/.test(numericText)){
+      const mark=Number(numericText);
+      if(mark>=passMark)passed++;else failed++;
+     }
     }
    });
   });
