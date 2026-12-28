@@ -494,16 +494,27 @@ body.signed-out>.school-header{display:none}
 
 <script>
 (function(){
+ let startupFailure="No detailed browser error was captured.";
  const showStartupError=()=>{
   if(window.__amlaPortalModuleReady)return;
   const box=document.getElementById("loginMsg");
-  if(box){box.textContent="The portal could not load its sign-in services. Check your internet connection (or VPN if Firebase is blocked on your network), then reload the portal. If this continues, send this message to the school administrator.";box.classList.remove("hidden");box.classList.add("error");}
+  if(box){box.textContent="Portal startup failed before Firebase sign-in loaded. Diagnostic: "+startupFailure;box.classList.remove("hidden");box.classList.add("error");}
  };
  window.__amlaPortalStartupTimer=setTimeout(showStartupError,10000);
  const loginButton=document.getElementById("loginBtn");
  if(loginButton)loginButton.addEventListener("click",()=>{if(!window.__amlaPortalModuleReady)showStartupError();},true);
- window.addEventListener("error",()=>{if(!window.__amlaPortalModuleReady)showStartupError();});
- window.addEventListener("unhandledrejection",()=>{if(!window.__amlaPortalModuleReady)showStartupError();});
+ window.addEventListener("error",event=>{
+  if(window.__amlaPortalModuleReady)return;
+  const target=event.target;
+  startupFailure=(event.message||"Script/module resource failed")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
+  showStartupError();
+ },true);
+ window.addEventListener("unhandledrejection",event=>{
+  if(window.__amlaPortalModuleReady)return;
+  const reason=event.reason;
+  startupFailure=reason?(reason.stack||reason.message||String(reason)):"Unhandled promise rejection";
+  showStartupError();
+ });
 })();
 </script>
 <script type="module">
