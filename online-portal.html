@@ -135,7 +135,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .passing-donut-center strong{font-size:clamp(25px,6vw,34px);line-height:1.1;color:#075b9d;font-weight:800;letter-spacing:-.7px}
 .passing-donut-center span{font-size:12px;color:#687b90;margin-top:5px;font-weight:600}
 .passing-chart-legend{display:grid;gap:12px;min-width:150px;flex:1 1 150px;max-width:260px}
-.passing-legend-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:clamp(13px,3.5vw,16px);font-weight:650;color:#294762}
+.passing-legend-row{display:grid;direction:rtl;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:9px;font-size:clamp(13px,3.5vw,16px);font-weight:650;color:#294762;text-align:right}.passing-legend-row strong{direction:ltr;text-align:left;justify-self:start}
 .passing-legend-row i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 3px #00000008}
 .passing-legend-row strong{font-size:1.05em;font-weight:800;font-variant-numeric:tabular-nums}
 .passing-total-students{margin-top:4px;padding:12px 13px;border-radius:12px;background:linear-gradient(100deg,#eaf3fc,#f4f8fd);border:1px solid #dce9f6;color:#073b70;font-size:clamp(15px,4vw,19px);font-weight:850;line-height:1.35;letter-spacing:.05px;text-align:center;box-shadow:0 3px 10px #0b3d7010}
@@ -1516,7 +1516,7 @@ async function loadDashboardCharts(){
    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 120 120");svg.setAttribute("role","img");svg.setAttribute("aria-label","Annual result distribution");
    const circumference=2*Math.PI*46;
    const categories=[
-    {label:"ټولګي لوړه",value:passed,color:"#07966b"},
+    {label:"ټولګي لوړتيا",value:passed,color:"#07966b"},
     {label:"ټولګي تکرار",value:failed,color:"#e58a16"},
     {label:"مشروط",value:conditional,color:"#c58a12"},
     {label:"معذرتي",value:excused,color:"#547da8"},
