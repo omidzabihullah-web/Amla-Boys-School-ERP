@@ -1943,7 +1943,7 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  return overall;
 }
 function readGrade79OfficialSummary(XLSX,workbook,studentId){
- const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ]/g,"").toLowerCase();
+ const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
  const id=normalizedStudentId(studentId);
  const sheetName=(workbook?.SheetNames||[]).find(n=>clean(n).includes(clean("بریالی- مشروط- ناکام محروم")));
  if(!sheetName)return null;
@@ -1962,7 +1962,7 @@ function readGrade79OfficialSummary(XLSX,workbook,studentId){
  };
 }
 function readGrade79ClassStatistics(XLSX,workbook){
- const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ]/g,"").toLowerCase();
+ const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
  const sheetName=(workbook?.SheetNames||[]).find(n=>clean(n).includes(clean("بریالی- مشروط- ناکام محروم")));
  if(!sheetName)return null;
  const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
