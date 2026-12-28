@@ -831,8 +831,8 @@ function openStudentDetails(student){
   (exam.subjects||[]).forEach(mark=>{const tr=document.createElement("tr");[mark.subject,mark.midtermMarks??"",mark.annualMarks??"",mark.officialResult].forEach(v=>{const td=document.createElement("td");td.textContent=studentText(v)||"—";tr.append(td);});tbody.append(tr);});
   subjectTable.append(tbody);section.append(subjectTable);
   const overall=exam.overall||{};
-  const overallRows=[["Midterm total marks",overall.midtermTotal],["Midterm grade",overall.midtermGrade],["Midterm result",overall.midtermResult],["Annual total marks",overall.annualTotal],["Official total marks",overall.officialTotal],["Official percentage",overall.officialPercentage],["Overall grade",overall.officialGrade],["Overall result",overall.officialResult]];
-  if(overallRows.some(([,v])=>studentText(v)!=="")){const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
+  const overallRows=[["Midterm total marks",overall.midtermTotal||"—"],["Midterm grade",overall.midtermGrade||"—"],["Midterm result",overall.midtermResult||"—"],["Annual total marks",overall.annualTotal||"—"],["Official total marks",overall.officialTotal??"—"],["Official percentage",overall.officialPercentage??"—"],["Overall grade",overall.officialGrade||"—"],["Overall result",overall.officialResult||"—"]];
+  {const h=document.createElement("h4");h.textContent="Overall examination results";section.append(h);appendInfoTable(section,overallRows);}
   if(studentText(exam.officialResult)){const p=document.createElement("p");p.textContent="Official result: "+exam.officialResult;section.append(p);}
   const attendance=exam.attendance||{};appendInfoTable(section,[["School days",attendance.schoolDays],["Present",attendance.present],["Absent",attendance.absent],["Sick",attendance.sick],["Leave",attendance.leave]]);
   if(studentText(exam.remarks)){const p=document.createElement("p");p.textContent="School remarks: "+exam.remarks;section.append(p);}
@@ -1919,18 +1919,23 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
 }
 function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  const overall={};
+ const clean=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
  for(let r=0;r<matrix.length;r++){
-  const label=excelText(excelCell(matrix[r],labelColumn)).replace(/\s+/g,"").toLowerCase();
-  if(!label)continue;
+  const row=matrix[r]||[];
+  // Labels in the official Grades 7–9 sheet are not consistently confined
+  // to column I; inspect the whole label area before the student's mark block.
+  const labels=row.slice(0,Math.max(labelColumn+1,studentColumn)).map(clean).filter(Boolean);
+  if(!labels.length)continue;
+  const label=labels.join(" ");
   let key="";
-  if(["ټولټالنمرې","ټولېنمرې","مجموعهنمرات","مجموع","ټولټال","totalmarks","total"].some(x=>label.includes(x)))key="Total";
-  else if(["فیصدي","سلنه","فیصدی","percentage","percent"].some(x=>label.includes(x)))key="Percentage";
-  else if(["درجه","ګریډ","grade"].some(x=>label.includes(x)))key="Grade";
-  else if(["نتیجه","پایله","پايله","result","status"].some(x=>label.includes(x)))key="Result";
+  if(["فیصدي","فیصدی","سلنه","percentage","percent"].some(x=>label.includes(clean(x))))key="Percentage";
+  else if(["درجه","ګریډ","grade"].some(x=>label.includes(clean(x))))key="Grade";
+  else if(["نتیجه","پایله","پايله","result","status"].some(x=>label.includes(clean(x))))key="Result";
+  else if(["ټولټالنمرې","ټولېنمرې","مجموعهنمرات","ټولټال","totalmarks","total"].some(x=>label.includes(clean(x))))key="Total";
   if(!key)continue;
-  const mid=excelCell(matrix[r],studentColumn+examHeader.midtermOffset);
-  const annual=excelCell(matrix[r],studentColumn+examHeader.annualOffset);
-  const official=excelCell(matrix[r],studentColumn+examHeader.officialOffset);
+  const mid=excelCell(row,studentColumn+examHeader.midtermOffset);
+  const annual=excelCell(row,studentColumn+examHeader.annualOffset);
+  const official=excelCell(row,studentColumn+examHeader.officialOffset);
   if(excelText(mid)!=="")overall["midterm"+key]=mid;
   if(excelText(annual)!=="")overall["annual"+key]=annual;
   if(excelText(official)!=="")overall["official"+key]=official;
@@ -2194,7 +2199,12 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   if(group==="7-9"){
    const listRow=listMatrix.find((row,index)=>index>=3&&normalizedStudentId(excelCell(row,7))===id);
    if(!listRow)throw Error("Student ID "+id+" was not found in the official list sheet.");
-   attendance={schoolDays:excelCell(listRow,30),present:excelCell(listRow,31),absent:excelCell(listRow,32),sick:excelCell(listRow,33),leave:excelCell(listRow,34)};
+   {
+    const mid={schoolDays:excelCell(listRow,30),present:excelCell(listRow,31),absent:excelCell(listRow,32),sick:excelCell(listRow,33),leave:excelCell(listRow,34)};
+    const annual={schoolDays:excelCell(listRow,56),present:excelCell(listRow,57),absent:excelCell(listRow,58),sick:excelCell(listRow,59),leave:excelCell(listRow,60)};
+    const add=(a,b)=>{const n=v=>{const t=excelText(v).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();return t!==""&&Number.isFinite(Number(t))?Number(t):null;};const x=n(a),y=n(b);return x!==null||y!==null?Number(((x??0)+(y??0)).toFixed(2)):(excelText(b)||a||"");};
+    attendance={schoolDays:add(mid.schoolDays,annual.schoolDays),present:add(mid.present,annual.present),absent:add(mid.absent,annual.absent),sick:add(mid.sick,annual.sick),leave:add(mid.leave,annual.leave)};
+   }
   }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
   const overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
   const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes].filter(v=>excelText(v)!=="").join(" · ");
