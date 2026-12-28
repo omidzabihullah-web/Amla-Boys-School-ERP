@@ -1191,14 +1191,21 @@ async function loadDashboardCharts(){
    passingBox.textContent="No recognizable pass/fail labels were found in published official subject results. The portal does not infer outcomes from marks.";
   }else{
    const percent=passed/decided*100;
-   const wrap=document.createElement("div");
-   const number=document.createElement("div");number.style.cssText="font-size:30px;font-weight:800;color:#1769b2;line-height:1.2";number.textContent=percent.toFixed(1)+"%";
-   const caption=document.createElement("div");caption.className="muted";caption.textContent="Officially recorded pass outcomes";
-   const track=document.createElement("div");track.className="analytics-track";track.style.height="14px";track.style.marginTop="12px";
-   const fill=document.createElement("div");fill.className="analytics-fill";fill.style.width=percent+"%";track.append(fill);
-   const counts=document.createElement("div");counts.className="analytics-legend";counts.textContent="Passed: "+passed+" · Failed: "+failed+" · Unclassified: excluded";
-   const note=document.createElement("div");note.className="analytics-foot";note.textContent="Calculated from published official subject marks using the school's 40/100 passing mark; explicit pass/fail labels are also counted.";
-   wrap.append(number,caption,track,counts,note);passingBox.replaceChildren(wrap);
+   const wrap=document.createElement("div");wrap.style.cssText="display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:8px 0";
+   const ring=document.createElement("div");ring.style.cssText="width:142px;height:142px;position:relative;flex:0 0 142px";
+   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 120 120");svg.setAttribute("width","142");svg.setAttribute("height","142");svg.style.transform="rotate(-90deg)";
+   const bg=document.createElementNS("http://www.w3.org/2000/svg","circle");bg.setAttribute("cx","60");bg.setAttribute("cy","60");bg.setAttribute("r","48");bg.setAttribute("fill","none");bg.setAttribute("stroke","#e8eef4");bg.setAttribute("stroke-width","13");
+   const arc=document.createElementNS("http://www.w3.org/2000/svg","circle");arc.setAttribute("cx","60");arc.setAttribute("cy","60");arc.setAttribute("r","48");arc.setAttribute("fill","none");arc.setAttribute("stroke","#15966a");arc.setAttribute("stroke-width","13");arc.setAttribute("stroke-linecap","round");arc.setAttribute("stroke-dasharray",(percent/100*301.59)+" 301.59");
+   svg.append(bg,arc);
+   const center=document.createElement("div");center.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column";
+   const number=document.createElement("strong");number.style.cssText="font-size:27px;color:#1769b2;line-height:1.2";number.textContent=percent.toFixed(1)+"%";
+   const caption=document.createElement("span");caption.className="muted";caption.style.fontSize="12px";caption.textContent="Passed";
+   center.append(number,caption);ring.append(svg,center);
+   const legend=document.createElement("div");legend.style.cssText="display:grid;gap:10px;min-width:130px";
+   const passedLine=document.createElement("div");passedLine.textContent="● Passed: "+passed;passedLine.style.cssText="color:#15966a;font-weight:700";
+   const failedLine=document.createElement("div");failedLine.textContent="● Failed: "+failed;failedLine.style.cssText="color:#d97706;font-weight:700";
+   const totalLine=document.createElement("div");totalLine.className="muted";totalLine.textContent="Total classified: "+decided;
+   legend.append(passedLine,failedLine,totalLine);wrap.append(ring,legend);passingBox.replaceChildren(wrap);
   }
  }catch(e){
   if(fundBox)fundBox.textContent="Fund summary is unavailable.";
