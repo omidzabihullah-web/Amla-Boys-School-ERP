@@ -1096,6 +1096,7 @@ function show(role){
   }
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",role!=="admin");
+ if(!role)window.__amlaAdminHistoryReady=false;
  if(role==="admin"&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
  $("#announcementsPanel").classList.toggle("hidden",!role);
