@@ -1680,7 +1680,14 @@ async function loadStudentWorkspace(user,profile){
 let registrationInProgress=false;
 let activePortalRole=null,activePortalUser=null,activePortalProfile=null,portalRefreshBusy=false;
 async function refreshPortalData(){
- if(portalRefreshBusy||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ const focused=document.activeElement;
+ const userIsEditing=focused&&(
+  /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)||
+  focused.isContentEditable||
+  focused.closest?.("form")
+ );
+ const dialogOpen=[...document.querySelectorAll("dialog")].some(dialog=>dialog.open);
+ if(portalRefreshBusy||userIsEditing||dialogOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
  portalRefreshBusy=true;
  try{
   if(activePortalRole==="student"&&activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);
@@ -1692,7 +1699,8 @@ async function refreshPortalData(){
  }catch(error){console.warn("Automatic portal refresh failed:",error);}
  finally{portalRefreshBusy=false;}
 }
-setInterval(refreshPortalData,1000);
+// Refresh in the background every 30 seconds, never while a form or dialog is in use.
+setInterval(refreshPortalData,30000);
 async function activateSignedInUser(user){
  activePortalUser=user;activePortalRole=null;activePortalProfile=null;
   const snap=await readDoc(doc(db,"users",user.uid));
