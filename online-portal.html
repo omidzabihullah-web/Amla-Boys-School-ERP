@@ -1928,16 +1928,16 @@ function findExamHeader(matrix,firstStudentColumn){
  }
  return null;
 }
-function findStudentColumns(matrix,idRow,listIds){
+function findStudentColumns(matrix,idRow,listIds,group){
  const starts=[];
  const nameNeedles=["نوم","name"];
  (idRow||[]).forEach((value,index)=>{
   const id=normalizedStudentId(value);
   if(!id||!listIds.has(id))return;
-  // A real student block has a student name in the same starting column.
-  // Ignore matching numbers elsewhere in the ID row (for example totals/formulas).
+  // Grade 12 identity values are formula-linked to the official list and
+  // the shared labels are not repeated beside every student block.
   const studentName=excelText(getLabelValue(matrix,nameNeedles,index,index));
-  if(studentName)starts.push({column:index,id});
+  if(studentName||group==="12")starts.push({column:index,id});
  });
  return starts;
 }
@@ -2275,7 +2275,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  const idRow=resultMatrix[idLabel.row]||[];
  const allowedIds=listStudentIds(listMatrix,profile.listId);
  if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
- const students=findStudentColumns(resultMatrix,idRow,allowedIds);
+ const students=findStudentColumns(resultMatrix,idRow,allowedIds,group);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
  let examHeader=group==="12"
   ?{row:20,midtermOffset:2,annualOffset:3,officialOffset:4}
@@ -2325,11 +2325,11 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   }
   seen.set(id,student.column);
   const col=student.column;
-  const grade12Value=needles=>getGrade12LabelValue(resultMatrix,needles,col);
-  const fullName=excelText(group==="12"?grade12Value(nameNeedles):getLabelValue(resultMatrix,nameNeedles,col,col));
-  if(!fullName)throw Error("Student name is missing in the results worksheet for ID "+id+".");
-  const fatherName=group==="12"?grade12Value(fatherNeedles):getLabelValue(resultMatrix,fatherNeedles,col,col);
-  const grandfatherName=group==="12"?grade12Value(grandfatherNeedles):getLabelValue(resultMatrix,grandfatherNeedles,col,col);
+  const grade12ListRow=group==="12"?listMatrix.find((row,index)=>index>=3&&normalizedStudentId(excelCell(row,profile.listId))===id):null;
+  const fullName=excelText(group==="12"?(grade12ListRow?excelCell(grade12ListRow,4):""):getLabelValue(resultMatrix,nameNeedles,col,col));
+  if(!fullName)throw Error("Student name is missing in the official list for ID "+id+".");
+  const fatherName=group==="12"?(grade12ListRow?excelCell(grade12ListRow,6):""):getLabelValue(resultMatrix,fatherNeedles,col,col);
+  const grandfatherName=group==="12"?(grade12ListRow?excelCell(grade12ListRow,7):""):getLabelValue(resultMatrix,grandfatherNeedles,col,col);
   const studentLabelColumn=group==="12"?Math.max(0,col-2):labelColumn;
   const subjects=[],overallOutcomes=[];
   for(let r=headerRow+1;r<resultMatrix.length;r++){
