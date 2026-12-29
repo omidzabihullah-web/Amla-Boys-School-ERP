@@ -2613,6 +2613,45 @@ $("#publishExcelBtn").onclick=async()=>{
  languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
 
 </script>
+
+<script>
+/* Route Android's hardware Back button through the portal's screen history. */
+(function(){
+ const capacitorApp=window.Capacitor?.Plugins?.App;
+ if(!capacitorApp||typeof capacitorApp.addListener!=="function"||window.__amlaAndroidBackReady)return;
+ window.__amlaAndroidBackReady=true;
+ capacitorApp.addListener("backButton",({canGoBack}={})=>{
+  const adminPanel=document.getElementById("adminPanel");
+  const adminVisible=adminPanel&&!adminPanel.classList.contains("hidden");
+  const state=history.state||{};
+  if(adminVisible){
+   const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome"&&!state.settingsPage&&!state.drawerOpen;
+   if(atDashboard){
+    capacitorApp.exitApp?.();
+    return;
+   }
+   if(canGoBack){
+    history.back();
+    return;
+   }
+   if(state.settingsPage){
+    closeSettingsPage();
+    return;
+   }
+   if(state.drawerOpen){
+    closeSidebar();
+    return;
+   }
+   showAdminView("dashboardHome");
+   closeSidebar();
+   return;
+  }
+  if(canGoBack)history.back();
+  else capacitorApp.exitApp?.();
+ });
+})();
+</script>
+
 </body>
 </html>
 
