@@ -2016,7 +2016,7 @@ function readGrade12OfficialData(matrix,studentColumn){
  const usable=value=>{const text=excelText(value);return text&&!/^=/.test(text)?value:"";};
  const numeric=value=>{
   const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();
-  if(!/^-?\\d+(?:\\.\\d+)?$/.test(text))return null;
+  if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;
   const n=Number(text);return Number.isFinite(n)?n:null;
  };
  // Grade 12's student block starts with identity/history columns. The actual
