@@ -1691,7 +1691,7 @@ async function refreshPortalData(){
  }catch(error){console.warn("Automatic portal refresh failed:",error);}
  finally{portalRefreshBusy=false;}
 }
-setInterval(refreshPortalData,5000);
+setInterval(refreshPortalData,1000);
 async function activateSignedInUser(user){
  activePortalUser=user;activePortalRole=null;activePortalProfile=null;
   const snap=await readDoc(doc(db,"users",user.uid));
