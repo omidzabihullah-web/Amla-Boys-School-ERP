@@ -2129,7 +2129,7 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
  if(group==="10-11"){
   for(let r=0;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
-   if(!row.some(v=>clean(v).includes("دکلنيازمینې")&&clean(v).includes("احصای")))continue;
+   if(!row.some(v=>clean(v).includes("دکلني")&&clean(v).includes("احصاي")))continue;
    const st=blank();st.sourceSheet="د نتایجو جدول";st.sourceRange="annual summary headings D:H";
    const cols={passed:-1,failed:-1,conditional:-1,excused:-1,excluded:-1,total:-1,participants:-1};
    row.forEach((v,c)=>{
@@ -2162,16 +2162,25 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
       if(c<0||!["passed","failed","conditional","excused","excluded"].includes(key))continue;
       const addr=XLSX.utils.encode_cell({r:rr,c});
       const formula=ws[addr]?.f||"";
-      const match=formula.match(/COUNTIF\(\$?(\d+):\$?\d+,\\?"([^"]+)\\?"\)/i)||formula.match(/COUNTIF\((\d+):\d+,"([^"]+)"\)/i);
-      if(match){
-       const sourceRow=Number(match[1])-1,source=resultMatrix[sourceRow]||[],term=clean(match[2]);
-       st[key]=source.filter(v=>clean(v)===term).length;
-       st.sourceRange+="; COUNTIF source row "+(sourceRow+1);
+      const matches=[...formula.matchAll(/COUNTIF\(\$?(\d+):\$?\d+,\\?"([^"]+)\\?"\)/gi),...formula.matchAll(/COUNTIF\((\d+):\d+,"([^"]+)"\)/gi)];
+      if(matches.length){
+       let count=0;
+       matches.forEach(match=>{
+        const sourceRow=Number(match[1])-1,source=resultMatrix[sourceRow]||[],term=clean(match[2]);
+        count+=source.filter(v=>clean(v)===term).length;
+        st.sourceRange+="; COUNTIF source row "+(sourceRow+1);
+       });
+       st[key]=count;
       }
      }
     }
    }
-   if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
+   if(st.passed||st.failed||st.conditional||st.excused||st.excluded){
+    const classified=st.passed+st.failed+st.conditional+st.excused+st.excluded;
+    if(!st.participants)st.participants=st.passed+st.failed+st.conditional+st.excused;
+    if(!st.total)st.total=classified;
+    return st;
+   }
   }
  }
  // Grade 12 uses the same official results sheet, but its annual
