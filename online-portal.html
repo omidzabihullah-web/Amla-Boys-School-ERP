@@ -1952,7 +1952,7 @@ function findGrade12SubjectLabelColumn(matrix,studentColumn,headerRow=20){
   let score=0;
   for(let r=firstRow;r<=lastRow;r++){
    const value=excelText(excelCell(matrix[r],c));
-   if(value&&/[A-Za-z\\u0600-\\u06FF]/u.test(value)&&!/^\\s*=/.test(value))score++;
+   if(value&&/[A-Za-z\u0600-\u06FF]/u.test(value)&&!/^\s*=/.test(value))score++;
   }
   const distance=Math.abs(c-studentColumn);
   if(score>bestScore||(score===bestScore&&distance<bestDistance)){
