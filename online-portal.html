@@ -437,6 +437,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
  <a class="side-link" href="#" data-view="manageInfoSection"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg></span> Published Records</a>
  <a class="side-link" href="#" data-view="timetableView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 9h18M8 13h2m4 0h2m-8 4h2m4 0h2"/></svg></span> Timetable</a>
  <a class="side-link" href="#" data-view="libraryView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 1 4 17.5zM4 5h16M8 7v13"/></svg></span> Library</a>
+ <a class="side-link" href="#" data-view="laboratoryView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 9V3M8 15h8M10 12h4"/></svg></span> School Laboratory</a>
  <a class="side-link" href="#" data-view="statisticsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9v-7"/></svg></span> Statistics</a>
 
  <a class="side-link" href="#" data-view="settingsView"><span class="side-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.9h-3l-.3-1.9a8 8 0 0 1-1.7-1l-1.7.7-1.5-2.6 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.5-2.6 1.7.7a8 8 0 0 1 1.7-1l.3-1.9h3l.3 1.9a8 8 0 0 1 1.7 1l1.7-.7 1.5 2.6-1.4 1.1a7 7 0 0 1 0 2z"/></svg></span> Settings</a>
@@ -528,6 +529,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 </section>
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
+<section class="admin-section module-placeholder hidden" id="laboratoryView"><h2>School Laboratory</h2></section>
 <section class="admin-section hidden" id="statisticsView">
  <div class="row"><div><h2>احصايه / Statistics</h2><p class="muted">Academic-year statistics from published Excel result sheets.</p></div><button type="button" class="secondary" id="refreshStatistics">Refresh statistics</button></div>
  <label for="statisticsYear">Academic year</label><select id="statisticsYear"><option value="">All academic years</option></select>
@@ -1194,7 +1196,7 @@ function renderAcademicStatistics(records,selectedYear){
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
 $("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
 function showAdminView(viewId,options={}){
- const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","statisticsView","reportsView","settingsView","aboutView"];
+ const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","laboratoryView","statisticsView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
  // Every normal navigation to Settings opens its menu, never a previously opened subpage.
  // popstate restores a subpage explicitly after this function returns.
@@ -2509,7 +2511,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Overall examination results":"د ازموینو ټولیزې پایلې","Official total marks":"د نمرو مجموعه","Maximum official marks":"د نمرو اعظمي مجموعه","Official percentage":"فیصدي","Overall grade":"درجه","Overall result":"نتیجه",
    "Midterm total marks":"د چهارنیمې ازموینې د نمرو مجموعه","Midterm percentage":"د منځنۍ ازموینې فیصدي","Midterm grade":"د منځنۍ ازموینې درجه","Midterm result":"د منځنۍ ازموینې نتیجه",
    "Annual total marks":"د کلنۍ ازموینې د نمرو مجموعه","Annual percentage":"د کلنۍ ازموینې فیصدي","Annual grade":"د کلنۍ ازموینې درجه","Annual result":"د کلنۍ ازموینې نتیجه",
-   "Official result: ":"رسمي نتیجه: ","School days":"د ښوونځي ورځې","Present":"حاضر","Absent":"غایب","Sick":"ناروغ","Leave":"رخصتي","School remarks: ":"د ښوونځي یادښتونه: ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
+   "Official result: ":"رسمي نتیجه: ","School days":"د ښوونځي ورځې","Present":"حاضر","Absent":"غایب","Sick":"ناروغ","Leave":"رخصتي","School remarks: ":"د ښوونځي یادښتونه: ","Teachers":"ښوونکي","Attendance":"حاضري","School Fund":"د ښوونځي صندوق","Examination":"ازموینې","Announcements":"خبرتیاوې","School Information":"د ښوونځي معلومات","Published Records":"خپاره شوي اسناد","Timetable":"مهالوېش","Library":"کتابتون","School Laboratory":"لابراتوار","Reports":"راپورونه","Settings":"امستنې","About":"په اړه",
    "Student Portal":"د زده کوونکو پورټل","Sign in":"ننوتل","Create account":"حساب جوړول","Welcome back":"بیا ښه راغلاست","Sign in to view your school results and information.":"د ښوونځي پایلو او معلوماتو د لیدلو لپاره ننوځئ.",
    "Student ID / Admin email":"د زده کوونکي پېژندشمېره / د مدیر برېښنالیک","Enter your Student ID or email":"د زده کوونکي پېژندشمېره یا برېښنالیک ولیکئ","Password":"پټ نوم","Enter your password":"خپل پټ نوم ولیکئ","Sign in to portal":"پورټل ته ننوتل",
    "Students:":"زده کوونکي:","use your اساس ګڼه and personal password.":"خپله اساس ګڼه او شخصي پټ نوم وکاروئ.","Administrator:":"مدیر:","use your registered email.":"خپل ثبت شوی برېښنالیک وکاروئ.",
@@ -2540,7 +2542,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Official result: ":"نتیجه رسمی: ","School days":"روزهای مکتب","Present":"حاضر","Absent":"غایب","Sick":"مریض","Leave":"رخصتی","School remarks: ":"ملاحظات مکتب: ",
    "Amla Boys School":"لیسه پسرانه آمله","Amla Boys School — Online Portal":"لیسه پسرانه آمله — پورتال آنلاین",
    "Online Student Results & School Information Portal":"درگاه آنلاین نتایج شاگردان و معلومات مکتب",
-   "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Students":"شاگردان","Statistics":"احصايه","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
+   "MAIN MENU":"منوی اصلی","Dashboard":"داشبورد","Students":"شاگردان","Statistics":"احصايه","Teachers":"معلمان","Attendance":"حاضری","School Fund":"صندوق مکتب","Examination":"امتحانات","Announcements":"اطلاعیه‌ها","School Information":"معلومات مکتب","Published Records":"اسناد نشرشده","Timetable":"تقسیم اوقات","Library":"کتابخانه","School Laboratory":"لابراتوار","Reports":"گزارش‌ها","Settings":"تنظیمات","About":"درباره",
    "Student Portal":"درگاه شاگردان","Sign in":"ورود","Create account":"ایجاد حساب","Welcome back":"خوش آمدید","Sign in to view your school results and information.":"برای دیدن نتایج و معلومات مکتب وارد شوید.",
    "Student ID / Admin email":"شماره شاگرد / ایمیل مدیر","Enter your Student ID or email":"شماره شاگرد یا ایمیل خود را وارد کنید","Password":"رمز عبور","Enter your password":"رمز عبور خود را وارد کنید","Sign in to portal":"ورود به درگاه",
    "Students:":"شاگردان:","use your اساس ګڼه and personal password.":"از اساس ګڼه و رمز عبور شخصی خود استفاده کنید.","Administrator:":"مدیر:","use your registered email.":"از ایمیل ثبت‌شده خود استفاده کنید.",
