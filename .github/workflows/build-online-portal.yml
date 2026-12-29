@@ -99,11 +99,34 @@ jobs:
       - name: Sync online portal into Android
         run: npx cap sync android
 
+      - name: Configure Maven Central mirror for Android build
+        run: |
+          cat > /tmp/online-portal-gradle-init.gradle <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          allprojects {
+              repositories {
+                  all { repository ->
+                      if (repository instanceof MavenArtifactRepository &&
+                          repository.url.toString().contains("repo.maven.apache.org/maven2")) {
+                          repository.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                      }
+                  }
+                  whenObjectAdded { repository ->
+                      if (repository instanceof MavenArtifactRepository &&
+                          repository.url.toString().contains("repo.maven.apache.org/maven2")) {
+                          repository.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                      }
+                  }
+              }
+          }
+          GRADLE
+
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --init-script /tmp/online-portal-gradle-init.gradle assembleDebug
 
       - name: Upload Online Portal APK
         uses: actions/upload-artifact@v4
