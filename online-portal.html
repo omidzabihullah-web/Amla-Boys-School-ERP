@@ -1941,6 +1941,26 @@ function findStudentColumns(matrix,idRow,listIds,group){
  });
  return starts;
 }
+function findGrade12SubjectLabelColumn(matrix,studentColumn,headerRow=20){
+ // Grade 12 student marks are arranged in repeating blocks, but the subject
+ // names are in a shared column that is not consistently two columns left.
+ // Find the strongest subject-name column near this student's marks block.
+ const firstRow=headerRow+1,lastRow=Math.min(matrix.length-1,headerRow+20);
+ const start=Math.max(0,studentColumn-20),end=Math.min(Math.max(0,...matrix.map(row=>(row||[]).length))-1,studentColumn+20);
+ let bestColumn=Math.max(0,studentColumn-2),bestScore=-1,bestDistance=Infinity;
+ for(let c=start;c<=end;c++){
+  let score=0;
+  for(let r=firstRow;r<=lastRow;r++){
+   const value=excelText(excelCell(matrix[r],c));
+   if(value&&/[A-Za-z\\u0600-\\u06FF]/u.test(value)&&!/^\\s*=/.test(value))score++;
+  }
+  const distance=Math.abs(c-studentColumn);
+  if(score>bestScore||(score===bestScore&&distance<bestDistance)){
+   bestScore=score;bestDistance=distance;bestColumn=c;
+  }
+ }
+ return bestScore>0?bestColumn:Math.max(0,studentColumn-2);
+}
 function getGrade12LabelValue(matrix,needles,studentColumn){
  // Grade 12 repeats each student's labels immediately to the left of the
  // value column. Read only this student's own two-column label area.
@@ -2330,7 +2350,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   if(!fullName)throw Error("Student name is missing in the official list for ID "+id+".");
   const fatherName=group==="12"?(grade12ListRow?excelCell(grade12ListRow,6):""):getLabelValue(resultMatrix,fatherNeedles,col,col);
   const grandfatherName=group==="12"?(grade12ListRow?excelCell(grade12ListRow,7):""):getLabelValue(resultMatrix,grandfatherNeedles,col,col);
-  const studentLabelColumn=group==="12"?Math.max(0,col-2):labelColumn;
+  const studentLabelColumn=group==="12"?findGrade12SubjectLabelColumn(resultMatrix,col,headerRow):labelColumn;
   const subjects=[],overallOutcomes=[];
   for(let r=headerRow+1;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
