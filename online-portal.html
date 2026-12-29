@@ -2041,16 +2041,13 @@ function readGrade79ClassStatistics(XLSX,workbook){
  for(let c=3;c<ids.length;c+=3){
   if(!normalizedStudentId(ids[c]))continue;
   stats.total++;
-  // The annual outcome is stored in the student's first block column (D/G/J...),
-  // not the middle column. The middle column contains unrelated/blank cells.
-  const status=norm(results[c]);
+  const status=norm(results[c+1]);
   if(!status)continue;
   if(status.includes("محروم"))stats.excluded++;
   else if(status.includes("معذرت"))stats.excused++;
   else if(status.includes("مشروط"))stats.conditional++;
-  else if(status.includes("دټولګيتکرار")||status.includes("ناکام")||status.includes("لازیاته هڅه"))stats.failed++;
+  else if(status.includes("دټولګيتکرار")||status.includes("ناکام"))stats.failed++;
   else if(status.includes("دټولګيلوړتیا")||status.includes("دټولګيلوړتيا")||status.includes("بریالی")||status.includes("بریالي"))stats.passed++;
-  else if(status.includes("غایب")||status.includes("غائب"))stats.excluded++;
  }
  stats.participants=stats.passed+stats.failed+stats.conditional+stats.excused+stats.excluded;
  return stats.total?stats:null;
