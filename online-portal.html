@@ -1965,7 +1965,7 @@ function readStudentAttendance(matrix,studentColumn,limitColumn){
  };
  for(let r=0;r<matrix.length;r++){
   const row=matrix[r]||[];
-  const label=normalize(row[8]??row[9]??"");
+  const label=normalize(excelText(row[8])?row[8]:row[9]);
   if(!label)continue;
   for(const [key,needles] of Object.entries(labels)){
    if(result[key]!==""||!needles.some(n=>label.includes(normalize(n))))continue;
@@ -1999,6 +1999,38 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
   if(excelText(official)!=="")overall["official"+key]=official;
  }
  return overall;
+}
+function readGrade1011OfficialData(matrix,studentColumn,subjects){
+ const valueAt=(row,col)=>matrix[row]?.[col]??"";
+ const usable=value=>{const text=excelText(value);return text&&!/^=/.test(text)?value:"";};
+ const numeric=value=>{
+  const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();
+  if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;
+  const n=Number(text);return Number.isFinite(n)?n:null;
+ };
+ const totalFor=offset=>{
+  const values=(subjects||[]).map(x=>numeric(x[offset])).filter(x=>x!==null);
+  return values.length?Number(values.reduce((a,b)=>a+b,0).toFixed(2)):"";
+ };
+ const total=offset=>usable(valueAt(42,studentColumn+offset))||totalFor(offset);
+ const average=offset=>{
+  const raw=usable(valueAt(43,studentColumn+offset));
+  if(raw!=="")return raw;
+  const sum=numeric(total(offset)),maximum=(subjects||[]).length*100;
+  return sum!==null&&maximum?Number((sum/maximum*100).toFixed(2)):"";
+ };
+ return {
+  overall:{
+   midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),
+   midtermPercentage:average(0),annualPercentage:average(1),officialPercentage:average(2),
+   midtermResult:usable(valueAt(44,studentColumn)),annualResult:usable(valueAt(44,studentColumn+1)),officialResult:usable(valueAt(44,studentColumn+2)),
+   midtermGrade:usable(valueAt(45,studentColumn)),annualGrade:usable(valueAt(45,studentColumn+1)),officialGrade:usable(valueAt(45,studentColumn+2))
+  },
+  attendance:{
+   schoolDays:usable(valueAt(46,studentColumn)),present:usable(valueAt(47,studentColumn)),
+   absent:usable(valueAt(48,studentColumn)),sick:usable(valueAt(49,studentColumn)),leave:usable(valueAt(50,studentColumn))
+  }
+ };
 }
 function readGrade79OfficialSummary(XLSX,workbook,studentId){
  const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
@@ -2333,6 +2365,11 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
    }
   }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
   let overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
+  if(group==="10-11"){
+   const officialData=readGrade1011OfficialData(resultMatrix,col,subjects);
+   attendance=officialData.attendance;
+   overall={...overall,...officialData.overall};
+  }
   if(group==="7-9"){
    const officialSummary=readGrade79OfficialSummary(XLSX,workbook,id);
    if(officialSummary)overall={
