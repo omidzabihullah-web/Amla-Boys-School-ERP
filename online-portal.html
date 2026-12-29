@@ -1955,19 +1955,23 @@ function getLabelValue(matrix,needles,studentColumn,limitColumn){
 }
 function readStudentAttendance(matrix,studentColumn,limitColumn){
  const result={schoolDays:"",present:"",absent:"",sick:"",leave:""};
- const contains=(label,needles)=>needles.some(n=>label.includes(n));
+ const normalize=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
+ const labels={
+  schoolDays:["ښوونیزېورځې","ښوونیزورځې","ښوونیزکالورځې","دښوونځيورځې","دښوونځيټولېورځې","ټولېورځې","مجموعېورځې","schooldays"],
+  present:["حاضر","حاضري","حاضران","present"],
+  absent:["غیرحاضر","غايب","غایب","غائب","absent"],
+  sick:["ناروغ","ناروغان","مریض","مريضان","sick"],
+  leave:["رخصت","رخصتي","رخصتيان","معذرت","leave"]
+ };
  for(let r=0;r<matrix.length;r++){
   const row=matrix[r]||[];
-  // In the school's templates attendance labels can sit between the ID heading and
-  // the first student column, not only in the fixed left label column.
-  const labels=row.slice(0,studentColumn).map(v=>excelText(v).replace(/\s+/g,"").toLowerCase()).filter(Boolean);
-  const value=excelCell(row,studentColumn);
-  if(excelText(value)==="")continue;
-  if(result.schoolDays===""&&labels.some(label=>["ښوونیزکالورځې","ښوونیزېورځې","ښوونیزورځې","دښوونځيورځې","ټولېورځې","ایامسال تعلیمی","schooldays"].some(n=>label.includes(n))))result.schoolDays=value;
-  if(result.present===""&&labels.some(x=>(x.includes("حاضر")||x.includes("حاضری")||x.includes("present"))&&!x.includes("غیرحاضر")&&!x.includes("غایب")))result.present=value;
-  if(result.absent===""&&labels.some(label=>["غیرحاضر","غایب","غائب","absent"].some(n=>label.includes(n))))result.absent=value;
-  if(result.sick===""&&labels.some(label=>["ناروغ","مریض","sick"].some(n=>label.includes(n))))result.sick=value;
-  if(result.leave===""&&labels.some(label=>["رخصت","معذرت","رخصتی","leave"].some(n=>label.includes(n))))result.leave=value;
+  const label=normalize(row[8]??row[9]??"");
+  if(!label)continue;
+  for(const [key,needles] of Object.entries(labels)){
+   if(result[key]!==""||!needles.some(n=>label.includes(normalize(n))))continue;
+   const value=excelCell(row,studentColumn);
+   if(excelText(value)!=="")result[key]=value;
+  }
  }
  return result;
 }
@@ -1984,8 +1988,8 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
   let key="";
   if(["فیصدي","فیصدی","سلنه","percentage","percent"].some(x=>label.includes(clean(x))))key="Percentage";
   else if(["درجه","ګریډ","grade"].some(x=>label.includes(clean(x))))key="Grade";
-  else if(["نتیجه","پایله","پايله","result","status"].some(x=>label.includes(clean(x))))key="Result";
-  else if(["ټولټالنمرې","ټولېنمرې","مجموعهنمرات","ټولټال","totalmarks","total"].some(x=>label.includes(clean(x))))key="Total";
+  else if(["ټولګيلوړتیا","ټولګيلوړتيا","لوړتیا","لوړتيا","نتیجه","پایله","پايله","result","status"].some(x=>label.includes(clean(x))))key="Result";
+  else if(["ټولټالنمرې","ټولېنمرې","مجموعهنمرات","ټولټال","مجموعه","totalmarks","total"].some(x=>label.includes(clean(x))))key="Total";
   if(!key)continue;
   const mid=excelCell(row,studentColumn+examHeader.midtermOffset);
   const annual=excelCell(row,studentColumn+examHeader.annualOffset);
@@ -2339,7 +2343,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
     officialGrade:officialSummary.officialGrade,officialResult:officialSummary.officialResult
    };
   }
-  const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes].filter(v=>excelText(v)!=="").join(" · ");
+  const officialResult=[...subjects.map(x=>x.officialResult),...overallOutcomes,overall.officialResult].filter(v=>excelText(v)!=="").join(" · ");
   const selectedMarks=subjects.filter(x=>excelText(x.midtermMarks)!==""||excelText(x.annualMarks)!=="");
   const hasAttendance=Object.values(attendance).some(v=>excelText(v)!=="");
   if(!selectedMarks.length&&!hasAttendance&&!officialResult)continue;
