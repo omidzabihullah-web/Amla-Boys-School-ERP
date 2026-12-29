@@ -1988,10 +1988,20 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
  }
  return overall;
 }
-function readGrade1011OfficialData(matrix,studentColumn,subjects){
+function readGrade1011OfficialData(matrix,studentColumn,subjects,workbook){
  const valueAt=(row,col)=>matrix[row]?.[col]??"";
  const usable=value=>{const text=excelText(value);return text&&!/^=/.test(text)?value:"";};
- const numeric=value=>{const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;const n=Number(text);return Number.isFinite(n)?n:null;};
+ const resolve=value=>{
+  if(typeof value!=="string"||!/^\s*=/.test(value))return value;
+  // Grade 10–11 subject cells are IF wrappers around direct references
+  // to the official "لیست " worksheet (e.g. ='لیست '!BL4).
+  const match=value.match(/'([^']+)'!\$?([A-Z]{1,3}\$?\d+)/i);
+  if(!match)return "";
+  const sheet=(workbook?.Sheets||{})[match[1]]||(workbook?.Sheets||{})["لیست "] ;
+  const cell=sheet?.[match[2].replace(/\$/g,"")];
+  return cell&&cell.f!==undefined&&cell.v===undefined?"":(cell?.v??"");
+ };
+ const numeric=value=>{const resolved=resolve(value);const text=excelText(resolved).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;const n=Number(text);return Number.isFinite(n)?n:null;};
  const totalFor=offset=>{const field=["midtermMarks","annualMarks","officialResult"][offset];const values=(subjects||[]).map(x=>numeric(x[field])).filter(x=>x!==null);return values.length?Number(values.reduce((a,b)=>a+b,0).toFixed(2)):"";};
  const total=offset=>{const cached=usable(valueAt(42,studentColumn+offset));return cached!==""?cached:totalFor(offset);};
  const percentage=offset=>{const cached=usable(valueAt(43,studentColumn+offset));if(cached!=="")return cached;const sum=numeric(total(offset)),maximum=(subjects||[]).length*100;return sum!==null&&maximum?Number((sum/maximum*100).toFixed(2)):"";};
@@ -2345,7 +2355,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
   let overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
   if(group==="10-11"){
-   const officialData=readGrade1011OfficialData(resultMatrix,col,subjects);
+   const officialData=readGrade1011OfficialData(resultMatrix,col,subjects,workbook);
    attendance=officialData.attendance;
    overall={...overall,...officialData.overall};
   }
