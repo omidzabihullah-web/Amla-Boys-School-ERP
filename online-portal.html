@@ -1979,9 +1979,12 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
   const mid=excelCell(row,studentColumn+examHeader.midtermOffset);
   const annual=excelCell(row,studentColumn+examHeader.annualOffset);
   const official=excelCell(row,studentColumn+examHeader.officialOffset);
-  if(excelText(mid)!=="")overall["midterm"+key]=mid;
-  if(excelText(annual)!=="")overall["annual"+key]=annual;
-  if(excelText(official)!=="")overall["official"+key]=official;
+  // Formula source strings are not calculated results. Leave them empty so
+  // the Grades 10–11 reader can reconstruct totals from the subject marks.
+  const isFormula=v=>typeof v==="string"&&/^\s*=/.test(v);
+  if(excelText(mid)!==""&&!isFormula(mid))overall["midterm"+key]=mid;
+  if(excelText(annual)!==""&&!isFormula(annual))overall["annual"+key]=annual;
+  if(excelText(official)!==""&&!isFormula(official))overall["official"+key]=official;
  }
  return overall;
 }
@@ -2028,13 +2031,16 @@ function readGrade79ClassStatistics(XLSX,workbook){
  for(let c=3;c<ids.length;c+=3){
   if(!normalizedStudentId(ids[c]))continue;
   stats.total++;
-  const status=norm(results[c+1]);
+  // The annual outcome is stored in the student's first block column (D/G/J...),
+  // not the middle column. The middle column contains unrelated/blank cells.
+  const status=norm(results[c]);
   if(!status)continue;
   if(status.includes("محروم"))stats.excluded++;
   else if(status.includes("معذرت"))stats.excused++;
   else if(status.includes("مشروط"))stats.conditional++;
-  else if(status.includes("دټولګيتکرار")||status.includes("ناکام"))stats.failed++;
+  else if(status.includes("دټولګيتکرار")||status.includes("ناکام")||status.includes("لازیاته هڅه"))stats.failed++;
   else if(status.includes("دټولګيلوړتیا")||status.includes("دټولګيلوړتيا")||status.includes("بریالی")||status.includes("بریالي"))stats.passed++;
+  else if(status.includes("غایب")||status.includes("غائب"))stats.excluded++;
  }
  stats.participants=stats.passed+stats.failed+stats.conditional+stats.excused+stats.excluded;
  return stats.total?stats:null;
