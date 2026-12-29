@@ -1941,6 +1941,21 @@ function findStudentColumns(matrix,idRow,listIds){
  });
  return starts;
 }
+function getGrade12LabelValue(matrix,needles,studentColumn){
+ // Grade 12 repeats each student's labels immediately to the left of the
+ // value column. Read only this student's own two-column label area.
+ const start=Math.max(0,studentColumn-2),end=studentColumn;
+ for(let r=0;r<matrix.length;r++){
+  for(let c=start;c<end;c++){
+   const label=excelText(matrix[r]?.[c]).replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
+   if(label&&needles.some(n=>label.includes(n))){
+    const value=excelCell(matrix[r],studentColumn);
+    if(excelText(value)!=="")return value;
+   }
+  }
+ }
+ return "";
+}
 function getLabelValue(matrix,needles,studentColumn,limitColumn){
  for(let r=0;r<matrix.length;r++){
   for(let c=0;c<Math.min(limitColumn,matrix[r]?.length||0);c++){
@@ -2292,7 +2307,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  }
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
  const headerRow=examHeader.row;
- const labelColumn=group==="12"?9:((group==="7-9"||group==="10-11")?8:(idLabel.column>0?idLabel.column-1:0));
+ const labelColumn=(group==="7-9"||group==="10-11")?8:(idLabel.column>0?idLabel.column-1:0);
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
@@ -2310,15 +2325,18 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   }
   seen.set(id,student.column);
   const col=student.column;
-  const fullName=excelText(getLabelValue(resultMatrix,nameNeedles,col,col));
+  const grade12Value=needles=>getGrade12LabelValue(resultMatrix,needles,col);
+  const fullName=excelText(group==="12"?grade12Value(nameNeedles):getLabelValue(resultMatrix,nameNeedles,col,col));
   if(!fullName)throw Error("Student name is missing in the results worksheet for ID "+id+".");
-  const fatherName=getLabelValue(resultMatrix,fatherNeedles,col,col);
-  const grandfatherName=getLabelValue(resultMatrix,grandfatherNeedles,col,col);
+  const fatherName=group==="12"?grade12Value(fatherNeedles):getLabelValue(resultMatrix,fatherNeedles,col,col);
+  const grandfatherName=group==="12"?grade12Value(grandfatherNeedles):getLabelValue(resultMatrix,grandfatherNeedles,col,col);
+  const studentLabelColumn=group==="12"?Math.max(0,col-2):labelColumn;
   const subjects=[],overallOutcomes=[];
   for(let r=headerRow+1;r<resultMatrix.length;r++){
    const row=resultMatrix[r]||[];
-   // Use the fixed subject-label column; scanning left can pick other students' marks.
-   const subject=excelText(excelCell(row,labelColumn));
+   // Grade 12 repeats subject labels in each student's own block.
+   // Other grade groups retain their existing fixed label-column behavior.
+   const subject=excelText(excelCell(row,studentLabelColumn));
    // Subject names are stored in column A of the official results sheet.
    // Reject numeric/formula totals accidentally read from a marks column.
    if(!subject||!/[A-Za-z\u0600-\u06FF]/u.test(subject))continue;
@@ -2348,7 +2366,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
     attendance={schoolDays:annualOrMid("schoolDays"),present:annualOrMid("present"),absent:annualOrMid("absent"),sick:annualOrMid("sick"),leave:annualOrMid("leave")};
    }
   }else attendance=readStudentAttendance(resultMatrix,col,labelColumn);
-  let overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
+  let overall=readOverallResults(resultMatrix,studentLabelColumn,col,examHeader);
   if(group==="10-11"){
    const officialData=readGrade1011OfficialData(resultMatrix,col,subjects,workbook);
    attendance=officialData.attendance;
