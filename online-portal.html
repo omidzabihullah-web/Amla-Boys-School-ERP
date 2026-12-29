@@ -2234,7 +2234,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   // are the three adjacent columns in that same block. Never calculate
   // offsets by searching for the next student's headings across the row.
   const first=students[0].column;
-  const cleanHeader=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
+  const cleanHeader=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
   const hasMid=v=>{const x=cleanHeader(v);return x.includes("څلورنیم")||x.includes("چهارنیم")||x.includes("چهارونیم")||x.includes("midterm");};
   const hasAnnual=v=>{const x=cleanHeader(v);return x.includes("کلنۍ")||x.includes("کلني")||x.includes("سالانه")||x.includes("annual");};
   const hasFinal=v=>{const x=cleanHeader(v);return x.includes("وروستۍپایله")||x.includes("وروستۍپايله")||x.includes("پایله")||x.includes("پايله")||x.includes("final");};
