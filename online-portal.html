@@ -481,6 +481,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
 <label for="announcementFiles">Attachments (optional — Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
+<div id="announcementMsg" class="notice hidden" role="status" aria-live="polite"></div>
 </section>
 <section class="admin-section" id="schoolInfoSection">
 <h2>Publish general school information</h2>
@@ -2404,9 +2405,12 @@ $("#publishBtn").onclick=async()=>{
  }finally{btn.disabled=!!previewRows.length;}
 };
 $("#postAnnouncement").onclick=async()=>{
+ const btn=$("#postAnnouncement"),msg=$("#announcementMsg");
  const title=$("#announcementTitle").value.trim(),body=$("#announcementBody").value.trim(),files=[...($("#announcementFiles").files||[])];
- if(!title||!body){setMsg($("#adminMsg"),"Enter both announcement title and message.","error");return;}
- if(files.some(f=>f.size>10*1024*1024)){setMsg($("#adminMsg"),"Each attachment must be 10 MB or smaller.","error");return;}
+ if(!title||!body){setMsg(msg,"Enter both announcement title and message.","error");return;}
+ if(files.some(f=>f.size>10*1024*1024)){setMsg(msg,"Each attachment must be 10 MB or smaller.","error");return;}
+ if(!auth.currentUser){setMsg(msg,"Your administrator session is not active. Sign in again and retry.","error");return;}
+ btn.disabled=true;setMsg(msg,"Publishing announcement…");
  try{
   const attachments=[];
   for(const f of files){const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100),path="announcements/"+auth.currentUser.uid+"/"+Date.now()+"_"+safe;
@@ -2415,8 +2419,10 @@ $("#postAnnouncement").onclick=async()=>{
   }
   await addDoc(collection(db,"announcements"),{title,body,attachments,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
   $("#announcementTitle").value="";$("#announcementBody").value="";$("#announcementFiles").value="";
-  setMsg($("#adminMsg"),files.length?"Announcement and attachments published.":"Announcement published without attachments.","success");await loadAnnouncements();
- }catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
+  setMsg(msg,files.length?"Announcement and attachments published.":"Announcement published without attachments.","success");
+  await loadAnnouncements();
+ }catch(e){setMsg(msg,friendly(e),"error");}
+ finally{btn.disabled=false;}
 };
 
 $("#excelFile").onchange=async()=>{
