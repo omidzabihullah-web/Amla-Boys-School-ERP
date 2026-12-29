@@ -1993,8 +1993,10 @@ function readGrade1011OfficialData(matrix,studentColumn,subjects){
  const total=offset=>{const cached=usable(valueAt(42,studentColumn+offset));return cached!==""?cached:totalFor(offset);};
  const percentage=offset=>{const cached=usable(valueAt(43,studentColumn+offset));if(cached!=="")return cached;const sum=numeric(total(offset)),maximum=(subjects||[]).length*100;return sum!==null&&maximum?Number((sum/maximum*100).toFixed(2)):"";};
  const result=offset=>usable(valueAt(44,studentColumn+offset)),grade=offset=>usable(valueAt(45,studentColumn+offset));
- const attendance={schoolDays:usable(valueAt(46,studentColumn)),present:usable(valueAt(47,studentColumn)),absent:usable(valueAt(48,studentColumn)),sick:usable(valueAt(49,studentColumn)),leave:usable(valueAt(50,studentColumn))};
- return {overall:{midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),midtermPercentage:percentage(0),annualPercentage:percentage(1),officialPercentage:percentage(2),midtermResult:result(0),annualResult:result(1),officialResult:result(2),midtermGrade:grade(0),annualGrade:grade(1),officialGrade:grade(2)},attendance};
+ // In this workbook the annual outcome and grade are in the Annual column (L/P/T...).
+ // The third column is the combined/final marks column and its result/grade cells are blank.
+ const attendance={schoolDays:usable(valueAt(46,studentColumn+2)),present:usable(valueAt(47,studentColumn+2)),absent:usable(valueAt(48,studentColumn+2)),sick:usable(valueAt(49,studentColumn+2)),leave:usable(valueAt(50,studentColumn+2))};
+ return {overall:{midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),midtermPercentage:percentage(0),annualPercentage:percentage(1),officialPercentage:percentage(2),midtermResult:result(0),annualResult:result(1),officialResult:result(1),midtermGrade:grade(0),annualGrade:grade(1),officialGrade:grade(1)},attendance};
 }
 function readGrade79OfficialSummary(XLSX,workbook,studentId){
  const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
@@ -2124,6 +2126,13 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
    }
    if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
   }
+ }
+ // Grades 10–11 use the dedicated annual summary sheet. Do this before the
+ // generic workbook scan: the list sheet contains "annual exclusion days = 53",
+ // which must never be interpreted as 53 excluded students.
+ if(group==="10-11"){
+  const official=readGrade79ClassStatistics(XLSX,workbook);
+  if(official){official.sourceRange="annual summary sheet row 9 IDs; row 32 annual result";return official;}
  }
  // Grades 10–11: annual headings D:H with formula totals several rows below.
  if(group==="10-11"){
