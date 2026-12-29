@@ -1675,10 +1675,27 @@ async function loadStudentWorkspace(user,profile){
  await loadAnnouncements();
 }
 let registrationInProgress=false;
+let activePortalRole=null,activePortalUser=null,activePortalProfile=null,portalRefreshBusy=false;
+async function refreshPortalData(){
+ if(portalRefreshBusy||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ portalRefreshBusy=true;
+ try{
+  if(activePortalRole==="student"&&activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);
+  else if(activePortalRole==="admin"){
+   await loadAnnouncements();
+   if(!$("#resultsSection")?.classList.contains("hidden"))await loadPublishedResults();
+   if(!$("#manageInfoSection")?.classList.contains("hidden"))await loadAdminPublishedInformation();
+  }
+ }catch(error){console.warn("Automatic portal refresh failed:",error);}
+ finally{portalRefreshBusy=false;}
+}
+setInterval(refreshPortalData,1000);
 async function activateSignedInUser(user){
- const snap=await readDoc(doc(db,"users",user.uid));
+ activePortalUser=user;activePortalRole=null;activePortalProfile=null;
+  const snap=await readDoc(doc(db,"users",user.uid));
  if(!snap.exists()){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account has no approved school profile. Contact the administrator.","error");return;}
  const profile=snap.data();
+  activePortalProfile=profile;activePortalRole=profile.role||null;
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
  if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();}
  else if(profile.role==="student"){
