@@ -1955,24 +1955,9 @@ function getLabelValue(matrix,needles,studentColumn,limitColumn){
 }
 function readStudentAttendance(matrix,studentColumn,limitColumn){
  const result={schoolDays:"",present:"",absent:"",sick:"",leave:""};
- const normalize=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
- const labels={
-  schoolDays:["ښوونیزېورځې","ښوونیزورځې","ښوونیزکالورځې","دښوونځيورځې","دښوونځيټولېورځې","ټولېورځې","مجموعېورځې","schooldays"],
-  present:["حاضر","حاضري","حاضران","present"],
-  absent:["غیرحاضر","غايب","غایب","غائب","absent"],
-  sick:["ناروغ","ناروغان","مریض","مريضان","sick"],
-  leave:["رخصت","رخصتي","رخصتيان","معذرت","leave"]
- };
- for(let r=0;r<matrix.length;r++){
-  const row=matrix[r]||[];
-  const label=normalize(excelText(row[8])?row[8]:row[9]);
-  if(!label)continue;
-  for(const [key,needles] of Object.entries(labels)){
-   if(result[key]!==""||!needles.some(n=>label.includes(normalize(n))))continue;
-   const value=excelCell(row,studentColumn);
-   if(excelText(value)!=="")result[key]=value;
-  }
- }
+ const normalize=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ:：]/g,"").toLowerCase();
+ const labels={schoolDays:["ښوونیزېورځې","ښوونیزورځې","ښوونیزکالورځې","دښوونځيورځې","دښوونځيټولېورځې","ټولېورځې","مجموعېورځې","schooldays"],present:["حاضر","حاضري","حاضران","present"],absent:["غیرحاضر","غايب","غایب","غائب","absent"],sick:["ناروغ","ناروغان","مریض","مريضان","sick"],leave:["رخصت","رخصتي","رخصتيان","معذرت","leave"]};
+ for(let r=0;r<matrix.length;r++){const row=matrix[r]||[];const label=normalize(excelText(row[9])?row[9]:row[8]);if(!label)continue;for(const [key,needles] of Object.entries(labels)){if(result[key]!==""||!needles.some(n=>label.includes(normalize(n))))continue;const value=excelCell(row,studentColumn);if(excelText(value)!=="")result[key]=value;}}
  return result;
 }
 function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
@@ -2003,35 +1988,13 @@ function readOverallResults(matrix,labelColumn,studentColumn,examHeader){
 function readGrade1011OfficialData(matrix,studentColumn,subjects){
  const valueAt=(row,col)=>matrix[row]?.[col]??"";
  const usable=value=>{const text=excelText(value);return text&&!/^=/.test(text)?value:"";};
- const numeric=value=>{
-  const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();
-  if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;
-  const n=Number(text);return Number.isFinite(n)?n:null;
- };
- const totalFor=offset=>{
-  const field=["midtermMarks","annualMarks","officialResult"][offset];
-  const values=(subjects||[]).map(x=>numeric(x[field])).filter(x=>x!==null);
-  return values.length?Number(values.reduce((a,b)=>a+b,0).toFixed(2)):"";
- };
- const total=offset=>usable(valueAt(42,studentColumn+offset))||totalFor(offset);
- const average=offset=>{
-  const raw=usable(valueAt(43,studentColumn+offset));
-  if(raw!=="")return raw;
-  const sum=numeric(total(offset)),maximum=(subjects||[]).length*100;
-  return sum!==null&&maximum?Number((sum/maximum*100).toFixed(2)):"";
- };
- return {
-  overall:{
-   midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),
-   midtermPercentage:average(0),annualPercentage:average(1),officialPercentage:average(2),
-   midtermResult:usable(valueAt(44,studentColumn)),annualResult:usable(valueAt(44,studentColumn+1)),officialResult:usable(valueAt(44,studentColumn+2)),
-   midtermGrade:usable(valueAt(45,studentColumn)),annualGrade:usable(valueAt(45,studentColumn+1)),officialGrade:usable(valueAt(45,studentColumn+2))
-  },
-  attendance:{
-   schoolDays:usable(valueAt(46,studentColumn)),present:usable(valueAt(47,studentColumn)),
-   absent:usable(valueAt(48,studentColumn)),sick:usable(valueAt(49,studentColumn)),leave:usable(valueAt(50,studentColumn))
-  }
- };
+ const numeric=value=>{const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/,/g,"").trim();if(!/^-?\d+(?:\.\d+)?$/.test(text))return null;const n=Number(text);return Number.isFinite(n)?n:null;};
+ const totalFor=offset=>{const field=["midtermMarks","annualMarks","officialResult"][offset];const values=(subjects||[]).map(x=>numeric(x[field])).filter(x=>x!==null);return values.length?Number(values.reduce((a,b)=>a+b,0).toFixed(2)):"";};
+ const total=offset=>{const cached=usable(valueAt(42,studentColumn+offset));return cached!==""?cached:totalFor(offset);};
+ const percentage=offset=>{const cached=usable(valueAt(43,studentColumn+offset));if(cached!=="")return cached;const sum=numeric(total(offset)),maximum=(subjects||[]).length*100;return sum!==null&&maximum?Number((sum/maximum*100).toFixed(2)):"";};
+ const result=offset=>usable(valueAt(44,studentColumn+offset)),grade=offset=>usable(valueAt(45,studentColumn+offset));
+ const attendance={schoolDays:usable(valueAt(46,studentColumn)),present:usable(valueAt(47,studentColumn)),absent:usable(valueAt(48,studentColumn)),sick:usable(valueAt(49,studentColumn)),leave:usable(valueAt(50,studentColumn))};
+ return {overall:{midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),midtermPercentage:percentage(0),annualPercentage:percentage(1),officialPercentage:percentage(2),midtermResult:result(0),annualResult:result(1),officialResult:result(2),midtermGrade:grade(0),annualGrade:grade(1),officialGrade:grade(2)},attendance};
 }
 function readGrade79OfficialSummary(XLSX,workbook,studentId){
  const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
