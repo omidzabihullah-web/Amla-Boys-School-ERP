@@ -478,7 +478,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <h2>Post a school announcement</h2>
 <label for="announcementTitle">Title</label><input id="announcementTitle" maxlength="120">
 <label for="announcementBody">Message</label><textarea id="announcementBody" rows="3" maxlength="3000"></textarea>
-<label for="announcementFiles">Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
+<label for="announcementFiles">Attachments (optional — Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
 </section>
 <section class="admin-section" id="schoolInfoSection">
@@ -2392,7 +2392,7 @@ $("#postAnnouncement").onclick=async()=>{
   }
   await addDoc(collection(db,"announcements"),{title,body,attachments,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
   $("#announcementTitle").value="";$("#announcementBody").value="";$("#announcementFiles").value="";
-  setMsg($("#adminMsg"),"Announcement and attachments published.","success");await loadAnnouncements();
+  setMsg($("#adminMsg"),files.length?"Announcement and attachments published.":"Announcement published without attachments.","success");await loadAnnouncements();
  }catch(e){setMsg($("#adminMsg"),friendly(e),"error");}
 };
 
@@ -2500,7 +2500,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Examination Results":"د ازموینو پایلې","Import, preview and publish marks":"نمرې واردې، وګورئ او خپرې کړئ","Notify students and share files":"زده کوونکو ته خبر ورکړئ او فایلونه شریک کړئ","Publish finalized results and school updates":"وروستۍ پایلې او د ښوونځي تازه معلومات خپاره کړئ",
    "Examination results":"د ازموینو پایلې","Import finalized results and review them before publishing.":"وروستۍ پایلې واردې کړئ او له خپرولو مخکې یې وګورئ.",
    "Examination / term name":"د ازموینې / دورې نوم","Workbook group":"د اکسل فایل ډله","Finalized results Excel workbook":"د پایلو وروستی اکسل فایل","Preview Excel results":"د اکسل پایلې وګورئ","Publish results":"پایلې خپرې کړئ",
-   "Post a school announcement":"د ښوونځي خبرتیا خپره کړئ","Title":"سرلیک","Message":"پیغام","Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمې (Excel، Word، PDF، JPG/PNG؛ هر یو تر ۱۰ MB پورې)","Publish announcement":"خبرتیا خپرول",
+   "Post a school announcement":"د ښوونځي خبرتیا خپره کړئ","Title":"سرلیک","Message":"پیغام","Attachments (optional — Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمې (اختیاري — Excel، Word، PDF، JPG/PNG؛ هر یو تر ۱۰ MB پورې)","Publish announcement":"خبرتیا خپرول",
    "Publish general school information":"د ښوونځي عمومي معلومات خپاره کړئ","Information title":"د معلوماتو سرلیک","Enter information title":"د معلوماتو سرلیک ولیکئ","Excel workbook":"اکسل فایل","Choose worksheet":"کاري پاڼه وټاکئ","Preview worksheet":"کاري پاڼه وګورئ","Publish information":"معلومات خپاره کړئ",
    "Manage published school information":"د ښوونځي خپاره شوي معلومات اداره کړئ","Student accounts and official roster":"د زده کوونکو حسابونه او رسمي نوملړ","Official student list (.xlsx or .xls)":"د زده کوونکو رسمي نوملړ (.xlsx یا .xls)","Import / update student list":"د زده کوونکو نوملړ واردول / تازه کول",
    "Settings":"امستنې","Manage your administrator session and review portal information.":"خپل د مدیر حساب اداره او د پورټل معلومات وګورئ.","Appearance":"بڼه","Choose a comfortable display theme for the portal.":"د پورټل لپاره د ښودلو مناسبه بڼه وټاکئ.",
@@ -2531,7 +2531,7 @@ $("#publishExcelBtn").onclick=async()=>{
    "Examination Results":"نتایج امتحانات","Import, preview and publish marks":"نمرات را وارد، بررسی و نشر کنید","Notify students and share files":"به شاگردان اطلاع دهید و فایل‌ها را شریک سازید",
    "Examination results":"نتایج امتحانات","Import finalized results and review them before publishing.":"نتایج نهایی را وارد و پیش از نشر بررسی کنید.",
    "Examination / term name":"نام امتحان / دوره","Workbook group":"گروپ فایل اکسل","Finalized results Excel workbook":"فایل اکسل نتایج نهایی","Preview Excel results":"مشاهده نتایج اکسل","Publish results":"نشر نتایج",
-   "Post a school announcement":"نشر اطلاعیه مکتب","Title":"عنوان","Message":"پیام","Attachments (Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمه‌ها (Excel، Word، PDF، JPG/PNG؛ هرکدام تا ۱۰ MB)","Publish announcement":"نشر اطلاعیه",
+   "Post a school announcement":"نشر اطلاعیه مکتب","Title":"عنوان","Message":"پیام","Attachments (optional — Excel, Word, PDF, JPG/PNG; max 10 MB each)":"ضمیمه‌ها (اختیاری — Excel، Word، PDF، JPG/PNG؛ هرکدام تا ۱۰ MB)","Publish announcement":"نشر اطلاعیه",
    "Publish general school information":"نشر معلومات عمومی مکتب","Information title":"عنوان معلومات","Enter information title":"عنوان معلومات را وارد کنید","Excel workbook":"فایل اکسل","Choose worksheet":"انتخاب صفحه کاری","Preview worksheet":"مشاهده صفحه کاری","Publish information":"نشر معلومات",
    "Manage published school information":"مدیریت معلومات نشرشده مکتب","Student accounts and official roster":"حساب‌های شاگردان و فهرست رسمی","Official student list (.xlsx or .xls)":"فهرست رسمی شاگردان (.xlsx یا .xls)","Import / update student list":"وارد کردن / به‌روزرسانی فهرست شاگردان",
    "Settings":"تنظیمات","Manage your administrator session and review portal information.":"نشست مدیر را مدیریت و معلومات درگاه را بررسی کنید.","Appearance":"ظاهر","Choose a comfortable display theme for the portal.":"نمایش دلخواه درگاه را انتخاب کنید.",
