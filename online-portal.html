@@ -2228,6 +2228,20 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  const students=findStudentColumns(resultMatrix,idRow,allowedIds);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
  let examHeader=findExamHeader(resultMatrix,students[0].column);
+ if(group==="10-11"){
+  // Grades 10–11 use a student-per-column-group layout. The ID column is
+  // the first result column for that student; Midterm, Annual and Final
+  // are the three adjacent columns in that same block. Never calculate
+  // offsets by searching for the next student's headings across the row.
+  const first=students[0].column;
+  const cleanHeader=v=>excelText(v).replace(/[\\s\\u200c\\u200f\\u200eـ:：]/g,"").toLowerCase();
+  const hasMid=v=>{const x=cleanHeader(v);return x.includes("څلورنیم")||x.includes("چهارنیم")||x.includes("چهارونیم")||x.includes("midterm");};
+  const hasAnnual=v=>{const x=cleanHeader(v);return x.includes("کلنۍ")||x.includes("کلني")||x.includes("سالانه")||x.includes("annual");};
+  const hasFinal=v=>{const x=cleanHeader(v);return x.includes("وروستۍپایله")||x.includes("وروستۍپايله")||x.includes("پایله")||x.includes("پايله")||x.includes("final");};
+  const headingRow=resultMatrix.findIndex(row=>hasMid(row?.[first])&&hasAnnual(row?.[first+1])&&hasFinal(row?.[first+2]));
+  if(headingRow<0)throw Error("The Grades 10–11 Midterm, Annual and Final headings were not found together in the first student's result block.");
+  examHeader={row:headingRow,midtermOffset:0,annualOffset:1,officialOffset:2};
+ }
  if(group==="7-9"){
   // Official Grades 7–9 workbook: each student has three adjacent result
   // columns (Midterm, Annual, Official) beginning at the ID/name column.
@@ -2241,7 +2255,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  }
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
  const headerRow=examHeader.row;
- const labelColumn=group==="7-9"?8:(idLabel.column>0?idLabel.column-1:0);
+ const labelColumn=(group==="7-9"||group==="10-11")?8:(idLabel.column>0?idLabel.column-1:0);
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
