@@ -852,7 +852,11 @@ function openStudentDetails(student){
  const dialog=$("#studentDetailsDialog");if(!dialog.open)dialog.showModal();
 }
 function publishedWorkbookKey(x){
- return String(x.workbookId||[x.workbookGroup||x.grade||"Unknown grade",x.examType||"annual",x.term||"Unknown year"].join("|"));
+ const clean=v=>String(v??"").trim().toLocaleLowerCase().replace(/\\s+/g," ");
+ const name=clean(x.workbookName),grade=clean(x.workbookGroup||x.grade||"Unknown grade");
+ const exam=clean(x.examType||"annual"),term=clean(x.term||"Unknown year");
+ // Use the visible workbook identity consistently across every student record.
+ return [name||clean(x.workbookId)||"unknown workbook",grade,exam,term].join("|");
 }
 async function loadPublishedResults(){
  const box=$("#publishedResultsList"),summary=$("#publishedResultsSummary");
