@@ -2143,70 +2143,32 @@ function readClassStatistics(XLSX,workbook,resultMatrix,group){
    if(st.passed||st.failed||st.conditional||st.excused||st.excluded)return st;
   }
  }
- // Grades 10–11 use the dedicated annual summary sheet. Do this before the
- // generic workbook scan: the list sheet contains "annual exclusion days = 53",
- // which must never be interpreted as 53 excluded students.
+ // Grades 10–11: read the official annual statistics directly from the
+ // fixed merged-cell ranges on "د نتایجو جدول". In merged B54:B55 etc.,
+ // SheetJS stores the value in the top-left cell (row 54).
  if(group==="10-11"){
-  const official=readGrade79ClassStatistics(XLSX,workbook);
-  if(official){official.sourceRange="annual summary sheet row 9 IDs; row 32 annual result";return official;}
- }
- // Grades 10–11: annual headings D:H with formula totals several rows below.
- if(group==="10-11"){
-  for(let r=0;r<resultMatrix.length;r++){
-   const row=resultMatrix[r]||[];
-   if(!row.some(v=>clean(v).includes("دکلني")&&clean(v).includes("احصاي")))continue;
-   const st=blank();st.sourceSheet="د نتایجو جدول";st.sourceRange="annual summary headings D:H";
-   const cols={passed:-1,failed:-1,conditional:-1,excused:-1,excluded:-1,total:-1,participants:-1};
-   row.forEach((v,c)=>{
-    const t=clean(v);
-    if(t.includes("دټولګيلوړتیا")||t.includes("دټولګيلوړتيا"))cols.passed=c;
-    else if(t.includes("دټولګيتکرار"))cols.failed=c;
-    else if(t==="مشروط")cols.conditional=c;
-    else if(t.includes("معذرت"))cols.excused=c;
-    else if(t==="محروم")cols.excluded=c;
-    else if(t.includes("ټولشمېر")||t.includes("ټولشمیر"))cols.total=c;
-    else if(t.includes("ازموینېګډونوال"))cols.participants=c;
-   });
-   for(let rr=r+1;rr<Math.min(r+8,resultMatrix.length);rr++){
-    const candidate=resultMatrix[rr]||[];
-    const values=Object.entries(cols).filter(([,c])=>c>=0).map(([k,c])=>[k,num(candidate[c])]).filter(([,v])=>v!==null);
-    if(values.filter(([k])=>["passed","failed","conditional","excused","excluded"].includes(k)).length>=3){
-     values.forEach(([k,v])=>st[k]=v);
-     if(values.some(([k,v])=>["passed","failed","conditional","excused","excluded"].includes(k)&&v>0)){st.sourceRange+="; row "+(rr+1);return st;}
-    }
-   }
-   // Some Excel copies have stale cached zeros in COUNTIF summary formulas.
-   // Reproduce those official COUNTIFs from their referenced final-result row, never from marks.
-   const ws=workbook?.Sheets?.["د نتایجو جدول"];
-   if(ws){
-    const headerRow=r+1;
-    const scanEnd=Math.min(r+8,resultMatrix.length);
-    for(let rr=headerRow;rr<scanEnd;rr++){
-     const candidate=resultMatrix[rr]||[];
-     for(const [key,c] of Object.entries(cols)){
-      if(c<0||!["passed","failed","conditional","excused","excluded"].includes(key))continue;
-      const addr=XLSX.utils.encode_cell({r:rr,c});
-      const formula=ws[addr]?.f||"";
-      const matches=[...formula.matchAll(/COUNTIF\(\$?(\d+):\$?\d+,\\?"([^"]+)\\?"\)/gi),...formula.matchAll(/COUNTIF\((\d+):\d+,"([^"]+)"\)/gi)];
-      if(matches.length){
-       let count=0;
-       matches.forEach(match=>{
-        const sourceRow=Number(match[1])-1,source=resultMatrix[sourceRow]||[],term=clean(match[2]);
-        count+=source.filter(v=>clean(v)===term).length;
-        st.sourceRange+="; COUNTIF source row "+(sourceRow+1);
-       });
-       st[key]=count;
-      }
-     }
-    }
-   }
-   if(st.passed||st.failed||st.conditional||st.excused||st.excluded){
-    const classified=st.passed+st.failed+st.conditional+st.excused+st.excluded;
-    if(!st.participants)st.participants=st.passed+st.failed+st.conditional+st.excused;
-    if(!st.total)st.total=classified;
-    return st;
-   }
-  }
+  const st=blank();
+  const ws=workbook?.Sheets?.["د نتایجو جدول"];
+  const annualRow=resultMatrix?.[53]||[];
+  const cellValue=col=>{
+   const direct=annualRow[col];
+   if(direct!==undefined&&direct!==null&&excelText(direct)!=="")return num(direct);
+   const address=XLSX.utils.encode_cell({r:53,c:col});
+   const cell=ws?.[address];
+   if(!cell)return null;
+   if(cell.v!==undefined&&cell.v!==null)return num(cell.v);
+   return null;
+  };
+  st.total=cellValue(1)??0;       // B54:B55 — ټول شمېر
+  st.participants=cellValue(2)??0;// C54:C55 — ازموینې ګډونوال
+  st.passed=cellValue(3)??0;      // D54:D55 — ټولګي لوړتيا
+  st.failed=cellValue(4)??0;      // E54:E55 — ټولګي تکرار
+  st.conditional=cellValue(5)??0; // F54:F55 — مشروط
+  st.excused=cellValue(6)??0;     // G54:G55 — معذرتي
+  st.excluded=cellValue(7)??0;    // H54:H55 — محروم
+  st.sourceSheet="د نتایجو جدول";
+  st.sourceRange="B54:B55 through H54:H55 (merged annual statistics cells)";
+  if([st.total,st.participants,st.passed,st.failed,st.conditional,st.excused,st.excluded].some(v=>v>0))return st;
  }
  // Grade 12 uses the same official results sheet, but its annual
  // statistics are headed at row 51 and the formula totals appear at row 56.
