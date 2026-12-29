@@ -2009,7 +2009,8 @@ function readGrade1011OfficialData(matrix,studentColumn,subjects){
   const n=Number(text);return Number.isFinite(n)?n:null;
  };
  const totalFor=offset=>{
-  const values=(subjects||[]).map(x=>numeric(x[offset])).filter(x=>x!==null);
+  const field=["midtermMarks","annualMarks","officialResult"][offset];
+  const values=(subjects||[]).map(x=>numeric(x[field])).filter(x=>x!==null);
   return values.length?Number(values.reduce((a,b)=>a+b,0).toFixed(2)):"";
  };
  const total=offset=>usable(valueAt(42,studentColumn+offset))||totalFor(offset);
