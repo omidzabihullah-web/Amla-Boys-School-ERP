@@ -240,8 +240,9 @@ html[dir="rtl"] .admin-sidebar{left:auto!important;right:0!important;border-radi
 #sidebarBackdrop{position:fixed;inset:0;z-index:2200;background:#071a32a6;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 .admin-layout.drawer-open>#sidebarBackdrop{opacity:1;visibility:visible}
 .admin-content{width:100%!important;min-width:0}
-.sidebar-toggle-row{position:relative;z-index:10;min-height:40px!important;margin:0 0 8px!important}
-.sidebar-toggle{width:42px!important;height:38px!important}
+.sidebar-toggle-row{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 76px)!important;left:12px!important;right:auto!important;z-index:2199!important;min-height:0!important;margin:0!important;pointer-events:none}
+.sidebar-toggle{pointer-events:auto;position:relative;z-index:2199;width:48px!important;height:44px!important;box-shadow:0 4px 14px #071a3240!important}
+html[dir="rtl"] .sidebar-toggle-row{left:auto!important;right:12px!important}
 @media(prefers-reduced-motion:reduce){.admin-sidebar,#sidebarBackdrop{transition:none!important}}
 
 /* Modern, readable application-wide visual system */
