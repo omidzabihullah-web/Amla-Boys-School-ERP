@@ -2061,12 +2061,15 @@ function readGrade12OfficialData(matrix,studentColumn){
  const average=key=>numeric(usable(valueAt(42,studentColumn+offsets[key])));
  const result=key=>usable(valueAt(43,studentColumn+offsets[key]));
  const grade=key=>usable(valueAt(44,studentColumn+offsets[key]));
+ // Grade 12 attendance values are in the fifth column of each
+ // student's block (e.g. P48:P52 for the first student, اساس ګڼه 2477).
+ const attendanceColumn=studentColumn+4;
  const attendance={
-  schoolDays:usable(valueAt(47,studentColumn)),
-  present:usable(valueAt(48,studentColumn)),
-  absent:usable(valueAt(49,studentColumn)),
-  sick:usable(valueAt(50,studentColumn)),
-  leave:usable(valueAt(51,studentColumn))
+  schoolDays:usable(valueAt(47,attendanceColumn)),
+  present:usable(valueAt(48,attendanceColumn)),
+  absent:usable(valueAt(49,attendanceColumn)),
+  sick:usable(valueAt(50,attendanceColumn)),
+  leave:usable(valueAt(51,attendanceColumn))
  };
  return {overall:{
   midtermTotal:total("midterm"),annualTotal:total("annual"),officialTotal:total("official"),
