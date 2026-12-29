@@ -2262,7 +2262,9 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  if(!allowedIds.size)throw Error('No student IDs were found in the "لیست" sheet. Check the student ID column for this grade group.');
  const students=findStudentColumns(resultMatrix,idRow,allowedIds);
  if(!students.length)throw Error('The results worksheet has no student IDs matching the "لیست" sheet. Check that both sheets belong to the same class workbook.');
- let examHeader=findExamHeader(resultMatrix,students[0].column);
+ let examHeader=group==="12"
+  ?{row:20,midtermOffset:2,annualOffset:3,officialOffset:4}
+  :findExamHeader(resultMatrix,students[0].column);
  if(group==="10-11"){
   // Grades 10–11 use a student-per-column-group layout. The ID column is
   // the first result column for that student; Midterm, Annual and Final
