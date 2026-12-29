@@ -2011,6 +2011,40 @@ function readGrade1011OfficialData(matrix,studentColumn,subjects,workbook){
  const attendance={schoolDays:usable(valueAt(46,studentColumn+2)),present:usable(valueAt(47,studentColumn+2)),absent:usable(valueAt(48,studentColumn+2)),sick:usable(valueAt(49,studentColumn+2)),leave:usable(valueAt(50,studentColumn+2))};
  return {overall:{midtermTotal:total(0),annualTotal:total(1),officialTotal:total(2),midtermPercentage:percentage(0),annualPercentage:percentage(1),officialPercentage:percentage(2),midtermResult:result(0),annualResult:result(1),officialResult:result(1),midtermGrade:grade(0),annualGrade:grade(1),officialGrade:grade(1)},attendance};
 }
+function readGrade12OfficialData(matrix,studentColumn){
+ const valueAt=(row,col)=>matrix[row]?.[col]??"";
+ const usable=value=>{const text=excelText(value);return text&&!/^=/.test(text)?value:"";};
+ const numeric=value=>{
+  const text=excelText(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[,،٬]/g,"").trim();
+  if(!/^-?\\d+(?:\\.\\d+)?$/.test(text))return null;
+  const n=Number(text);return Number.isFinite(n)?n:null;
+ };
+ // Grade 12's student block starts with identity/history columns. The actual
+ // Grade 12 exam columns are +2 (midterm), +3 (annual), and +4 (final).
+ const offsets={midterm:2,annual:3,official:4};
+ const total=key=>usable(valueAt(41,studentColumn+offsets[key]));
+ const average=key=>numeric(usable(valueAt(42,studentColumn+offsets[key])));
+ const result=key=>usable(valueAt(43,studentColumn+offsets[key]));
+ const grade=key=>usable(valueAt(44,studentColumn+offsets[key]));
+ const attendance={
+  schoolDays:usable(valueAt(47,studentColumn)),
+  present:usable(valueAt(48,studentColumn)),
+  absent:usable(valueAt(49,studentColumn)),
+  sick:usable(valueAt(50,studentColumn)),
+  leave:usable(valueAt(51,studentColumn))
+ };
+ return {overall:{
+  midtermTotal:total("midterm"),annualTotal:total("annual"),officialTotal:total("official"),
+  midtermPercentage:average("midterm")===null?"":Number((average("midterm")/40*100).toFixed(2)),
+  annualPercentage:average("annual")===null?"":Number((average("annual")/60*100).toFixed(2)),
+  officialPercentage:average("official")===null?"":Number(average("official").toFixed(2)),
+  midtermResult:result("midterm"),annualResult:result("annual"),
+  // The annual outcome is the official promotion decision in this template;
+  // the final column contains combined numeric marks, not a separate status.
+  officialResult:result("annual"),
+  midtermGrade:grade("midterm"),annualGrade:grade("annual"),officialGrade:grade("annual")
+ },attendance};
+}
 function readGrade79OfficialSummary(XLSX,workbook,studentId){
  const clean=v=>excelText(v).replace(/[\s\u200c\u200f\u200eـ]/g,"").toLowerCase();
  const id=normalizedStudentId(studentId);
@@ -2256,7 +2290,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
  }
  if(!examHeader)throw Error("Could not identify the Midterm, Annual and Official Result columns in the results worksheet. The workbook may use a different template.");
  const headerRow=examHeader.row;
- const labelColumn=(group==="7-9"||group==="10-11")?8:(idLabel.column>0?idLabel.column-1:0);
+ const labelColumn=group==="12"?9:((group==="7-9"||group==="10-11")?8:(idLabel.column>0?idLabel.column-1:0));
  const nameNeedles=["نوم","name"];
  const fatherNeedles=["دپلارنوم","پلارنوم","father"];
  const grandfatherNeedles=["دنیکهنوم","نیکهنوم","grandfather"];
@@ -2295,7 +2329,7 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
     if(excelText(outcome))overallOutcomes.push(outcome);
     continue;
    }
-   if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت","مجموعه","اوسط","درجه","دحاضرۍضوابط","ښوونیزېورځې","ښوونیزورځې"].some(x=>lower===x||lower.includes(x)))continue;
+   if(["ټولګی","ښوونیزکال","داساسګڼه","دپلارنوم","دنیکهنوم","نوم","حاضر","غیرحاضر","غایب","ناروغ","رخصت","مجموعه","اوسط","درجه","دحاضرۍضوابط","ښوونیزېورځې","ښوونیزورځې","درېکلناوسط","average"].some(x=>lower===x||lower.includes(x)))continue;
    if([midterm,annual,official].every(v=>excelText(v)===""))continue;
    subjects.push({subject,marks:annual||midterm,midtermMarks:midterm,annualMarks:annual,officialResult:official});
   }
@@ -2315,6 +2349,11 @@ function buildStudentExamRecord(XLSX,resultMatrix,listMatrix,group,term,manualGr
   let overall=readOverallResults(resultMatrix,labelColumn,col,examHeader);
   if(group==="10-11"){
    const officialData=readGrade1011OfficialData(resultMatrix,col,subjects,workbook);
+   attendance=officialData.attendance;
+   overall={...overall,...officialData.overall};
+  }
+  if(group==="12"){
+   const officialData=readGrade12OfficialData(resultMatrix,col);
    attendance=officialData.attendance;
    overall={...overall,...officialData.overall};
   }
