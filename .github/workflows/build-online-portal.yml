@@ -196,7 +196,10 @@ jobs:
           profile: pixel_2
           script: |
             set -eux
-            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            echo "Workspace: $PWD"
+            find . -type f -name "app-debug.apk" -print
+            APK="$(find . -type f -name "app-debug.apk" -print -quit)"
+            test -n "$APK"
             test -s "$APK"
             ls -lh "$APK"
             adb install -r "$APK"
