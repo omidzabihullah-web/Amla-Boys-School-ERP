@@ -190,33 +190,33 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          PORTAL_APK_PATH: ${{ github.workspace }}/android/app/build/outputs/apk/debug/app-debug.apk
+          PORTAL_DIAGNOSTICS_PATH: ${{ github.workspace }}/runtime-diagnostics
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_2
           script: |
             set -eux
-            echo "Workspace: $PWD"
-            find . -type f -name "app-debug.apk" -print
-            APK="$(find . -type f -name "app-debug.apk" -print -quit)"
-            test -n "$APK"
-            test -s "$APK"
-            ls -lh "$APK"
-            adb install -r "$APK"
+            echo "Script directory: $PWD"
+            echo "APK path: $PORTAL_APK_PATH"
+            ls -lah "$(dirname "$PORTAL_APK_PATH")"
+            test -s "$PORTAL_APK_PATH"
+            adb install -r "$PORTAL_APK_PATH"
             adb logcat -c
             adb shell monkey -p af.amla.boysschool.portal 1
             sleep 35
-            mkdir -p runtime-diagnostics
+            mkdir -p "$PORTAL_DIAGNOSTICS_PATH"
             adb shell uiautomator dump /sdcard/window.xml
-            adb pull /sdcard/window.xml runtime-diagnostics/window.xml || true
-            adb logcat -d -v threadtime > runtime-diagnostics/logcat.txt
+            adb pull /sdcard/window.xml "$PORTAL_DIAGNOSTICS_PATH/window.xml" || true
+            adb logcat -d -v threadtime > "$PORTAL_DIAGNOSTICS_PATH/logcat.txt"
             adb shell screencap -p /sdcard/portal.png
-            adb pull /sdcard/portal.png runtime-diagnostics/portal.png
+            adb pull /sdcard/portal.png "$PORTAL_DIAGNOSTICS_PATH/portal.png"
             echo "=== Visible UI text ==="
-            grep -Eo 'Starting Online Portal|Sign in|Create account|TEST PASSED|Startup error|Firebase|WebView' runtime-diagnostics/window.xml || true
+            grep -Eo 'Starting Online Portal|Sign in|Create account|TEST PASSED|Startup error|Firebase|WebView' "$PORTAL_DIAGNOSTICS_PATH/window.xml" || true
             echo "=== WebView and Chromium errors ==="
-            grep -Ei 'chromium|webview|capacitor|console|uncaught|exception|ERR_|failed to load|net::' runtime-diagnostics/logcat.txt | tail -n 250 || true
-            if grep -q 'Starting Online Portal\|Sign in\|Create account' runtime-diagnostics/window.xml; then
+            grep -Ei 'chromium|webview|capacitor|console|uncaught|exception|ERR_|failed to load|net::' "$PORTAL_DIAGNOSTICS_PATH/logcat.txt" | tail -n 250 || true
+            if grep -q 'Starting Online Portal\|Sign in\|Create account' "$PORTAL_DIAGNOSTICS_PATH/window.xml"; then
               echo "PORTAL_RUNTIME_CHECK=VISIBLE"
             else
               echo "PORTAL_RUNTIME_CHECK=NO_PORTAL_TEXT"
