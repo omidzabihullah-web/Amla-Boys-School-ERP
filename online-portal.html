@@ -478,7 +478,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <hr>
 <h3>Published Excel result sheets</h3>
 
-<div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by workbook, grade, examination or year"><button type="button" class="secondary" id="refreshPublishedResults">Refresh list</button></div>
+<div class="row"><input id="publishedResultsSearch" type="search" placeholder="Search by workbook, grade, examination or year"></div>
 <div id="publishedResultsSummary" class="muted" aria-live="polite">Loading published Excel sheets…</div>
 <div id="publishedResultsList" class="tablewrap">Loading published Excel sheets…</div>
 </section>
@@ -514,7 +514,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
 
 </section>
-<section class="admin-section hidden" id="teachersView"><h2>Teachers and staff</h2><p class="muted">Official school staff directory.</p><div id="teacherOwnProfile" class="notice hidden"></div><div id="teacherAdminTools" class="hidden"><h3>Import / update teacher register</h3><p class="muted">Upload the official Excel workbook. Existing profiles are updated by formation code and other profile fields (including photos) are preserved when not in the workbook.</p><label for="teacherRosterFile">Teacher Excel workbook (.xlsx / .xls)</label><input id="teacherRosterFile" type="file" accept=".xlsx,.xls"><div class="row"><button type="button" id="importTeacherRoster">Import / update teachers</button><button type="button" class="secondary" id="refreshTeacherRoster">Refresh</button></div><div id="teacherRosterMsg" class="notice hidden"></div></div><h3>Teacher directory</h3><input id="teacherSearch" type="search" placeholder="Search by name, formation code, subject, position or other details"><p class="muted">Tap a teacher card to open the full profile.</p><div id="teacherRosterSummary" class="muted">Loading…</div><div id="teacherRosterList" class="tablewrap">Loading…</div></section>
+<section class="admin-section hidden" id="teachersView"><h2>Teachers and staff</h2><p class="muted">Official school staff directory.</p><div id="teacherOwnProfile" class="notice hidden"></div><div id="teacherAdminTools" class="hidden"><h3>Import / update teacher register</h3><p class="muted">Upload the official Excel workbook. Existing profiles are updated by formation code and other profile fields (including photos) are preserved when not in the workbook.</p><label for="teacherRosterFile">Teacher Excel workbook (.xlsx / .xls)</label><input id="teacherRosterFile" type="file" accept=".xlsx,.xls"><div class="row"><button type="button" id="importTeacherRoster">Import / update teachers</button></div><div id="teacherRosterMsg" class="notice hidden"></div></div><h3>Teacher directory</h3><input id="teacherSearch" type="search" placeholder="Search by name, formation code, subject, position or other details"><p class="muted">Tap a teacher card to open the full profile.</p><div id="teacherRosterSummary" class="muted">Loading…</div><div id="teacherRosterList" class="tablewrap">Loading…</div></section>
 <dialog id="teacherDetailsDialog" class="teacher-details-dialog"><div class="teacher-dialog-head"><div><h2 id="teacherDialogTitle">Teacher profile</h2><p id="teacherDialogSubtitle" class="muted"></p></div><button type="button" class="secondary" id="teacherDialogClose">Close</button></div><div class="teacher-profile-top"><button type="button" id="teacherPhotoTap" class="teacher-photo-tap" aria-label="Change teacher profile photo"><img id="teacherDialogPhoto" class="teacher-profile-photo avatar-empty" alt="Tap to change teacher profile photo"></button><input id="teacherPhotoInput" type="file" accept="image/jpeg,image/png" class="hidden"></div><form id="teacherDetailsForm" class="teacher-details-form"></form><button type="button" id="saveTeacherProfile">Save changes</button></dialog>
 <section class="admin-section module-placeholder hidden" id="attendanceView"><h2>Attendance</h2><p>Attendance tracking is not yet implemented.</p></section>
 <section class="admin-section hidden" id="fundView">
@@ -534,14 +534,14 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <div class="row" style="margin-top:12px"><button id="saveFundEntry">Save transaction</button></div>
 <div id="fundMsg" class="notice hidden" role="status"></div>
 <hr>
-<div class="row fund-history-actions"><h3>Transaction history</h3><button type="button" class="secondary" id="refreshFund">Refresh</button><button type="button" class="danger" id="clearFundHistory">Delete all history</button></div>
+<div class="row fund-history-actions"><h3>Transaction history</h3><button type="button" class="danger" id="clearFundHistory">Delete all history</button></div>
 <div id="fundHistory" class="tablewrap">Loading transactions…</div>
 </section>
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
 <section class="admin-section module-placeholder hidden" id="laboratoryView"><h2>School Laboratory</h2></section>
 <section class="admin-section hidden" id="statisticsView">
- <div class="row"><div><h2>احصايه / Statistics</h2><p class="muted">Academic-year statistics from published Excel result sheets.</p></div><button type="button" class="secondary" id="refreshStatistics">Refresh statistics</button></div>
+ <div class="row"><div><h2>احصايه / Statistics</h2><p class="muted">Academic-year statistics from published Excel result sheets.</p></div></div>
  <label for="statisticsYear">Academic year</label><select id="statisticsYear"><option value="">All academic years</option></select>
  <div id="statisticsSummary" class="muted" aria-live="polite">Loading academic-year statistics…</div>
  <div id="statisticsCards" class="admin-shortcuts" style="margin:14px 0"></div>
