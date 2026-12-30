@@ -68,7 +68,16 @@ service cloud.firestore {
     match /teacherRoster/{teacherId} {
       allow get: if activeAdmin()
         || (activeTeacher() && userDoc(request.auth.uid).data.formationCode == teacherId);
-      allow list, create, update, delete: if activeAdmin();
+      allow list, create, delete: if activeAdmin();
+      // A teacher may update only their own profile photo metadata.
+      allow update: if activeAdmin() || (
+        activeTeacher()
+        && userDoc(request.auth.uid).data.formationCode == teacherId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'photoUrl', 'photoPath', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.updatedBy == request.auth.uid
+      );
     }
     match /teacherCodeIndex/{code} {
       allow get: if true;
