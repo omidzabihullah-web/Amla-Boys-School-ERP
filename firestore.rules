@@ -17,6 +17,12 @@ service cloud.firestore {
         && userDoc(request.auth.uid).data.approved == true
         && userDoc(request.auth.uid).data.active == true;
     }
+    function activeTeacher() {
+      return signedIn()
+        && userDoc(request.auth.uid).data.role == 'teacher'
+        && userDoc(request.auth.uid).data.approved == true
+        && userDoc(request.auth.uid).data.active == true;
+    }
     match /studentRoster/{studentId} {
       // Public exact-ID lookup is needed for self-registration. Listing remains admin-only.
       allow get: if true;
@@ -52,6 +58,7 @@ service cloud.firestore {
     match /results/{resultId} {
       allow create, update, delete: if activeAdmin();
       allow read: if activeAdmin()
+        || (activeTeacher() && resource.data.published == true)
         || (activeStudent()
           && resource.data.ownerUid == request.auth.uid
           && resource.data.published == true);
@@ -78,7 +85,12 @@ service cloud.firestore {
     match /announcements/{announcementId} {
       allow read: if activeAdmin()
         || (signedIn() && resource.data.published == true);
-      allow create, update, delete: if activeAdmin();
+      allow create: if activeAdmin() || (activeTeacher()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.published == true);
+      allow update, delete: if activeAdmin()
+        || (activeTeacher() && resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdBy == request.auth.uid);
     }
     match /{document=**} {
       allow read, write: if false;
