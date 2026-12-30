@@ -482,6 +482,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <label for="announcementFiles">Attachments (optional — Excel, Word, PDF, JPG/PNG; max 10 MB each)</label><input id="announcementFiles" type="file" multiple accept=".xlsx,.xls,.doc,.docx,.pdf,.jpg,.jpeg,.png">
 <div class="row" style="margin-top:12px"><button id="postAnnouncement">Publish announcement</button></div>
 <div id="announcementMsg" class="notice hidden" role="status" aria-live="polite"></div>
+<hr><h3>Published announcements</h3><div id="adminAnnouncementList" class="tablewrap">Loading announcements…</div>
 </section>
 <section class="admin-section" id="schoolInfoSection">
 <h2>Publish general school information</h2>
@@ -1341,20 +1342,33 @@ function makeExcelTable(headers,rows){
 }
 
 async function loadAnnouncements(){
- const box=$("#announcements");
- // Some portal layouts omit the announcements container; do not let an optional
- // panel crash student sign-in or prevent the rest of the workspace from loading.
- if(!box)return;
- box.innerHTML="";
+ const box=$("#announcements"),adminBox=$("#adminAnnouncementList");
+ if(!box&&!adminBox)return;
+ if(box)box.innerHTML="";
+ if(adminBox)adminBox.innerHTML="";
  const s=await readDocs(query(collection(db,"announcements"),where("published","==",true)));
  s.forEach(d=>{
   const a=d.data();if(a.kind==="spreadsheet")return;
   const el=document.createElement("article");el.className="notice";
   const h=document.createElement("b"),p=document.createElement("p");
   h.textContent=a.title||"Announcement";p.textContent=a.body||"";el.append(h,p);
-  (a.attachments||[]).forEach(file=>{const link=document.createElement("a");link.href=file.url;link.target="_blank";link.rel="noopener";link.textContent="Attachment: "+file.name;link.style.display="block";el.append(link);});box.append(el);
+  (a.attachments||[]).forEach(file=>{const link=document.createElement("a");link.href=file.url;link.target="_blank";link.rel="noopener";link.textContent="Attachment: "+file.name;link.style.display="block";el.append(link);});
+  if(box)box.append(el);
+  if(adminBox){
+   const card=el.cloneNode(true),canManage=activePortalRole==="admin";
+   if(canManage){
+    const actions=document.createElement("div");actions.className="row";
+    const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="Edit";
+    edit.onclick=async()=>{const title=prompt("Edit announcement title:",a.title||"");if(title===null)return;const body=prompt("Edit announcement message:",a.body||"");if(body===null)return;if(!title.trim()||!body.trim()){alert("Title and message are required.");return;}try{await updateDoc(doc(db,"announcements",d.id),{title:title.trim(),body:body.trim(),updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});await loadAnnouncements();}catch(e){alert("Could not edit announcement: "+friendly(e));}};
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete";
+    del.onclick=async()=>{if(!confirm("Delete this announcement?"))return;try{await deleteDoc(doc(db,"announcements",d.id));await loadAnnouncements();}catch(e){alert("Could not delete announcement: "+friendly(e));}};
+    actions.append(edit,del);card.append(actions);
+   }
+   adminBox.append(card);
+  }
  });
- if(!box.children.length)box.textContent="No announcements yet.";
+ if(box&&!box.children.length)box.textContent="No announcements yet.";
+ if(adminBox&&!adminBox.children.length)adminBox.textContent="No announcements yet.";
 }
 async function loadAdminPublishedInformation(){
  const box=$("#adminPublishedInfo");box.innerHTML="";
@@ -2519,7 +2533,7 @@ $("#postAnnouncement").onclick=async()=>{
    const uploaded=await uploadBytes(storageRef(storage,path),f,{contentType:f.type||"application/octet-stream"});
    attachments.push({name:f.name,path,contentType:f.type||"application/octet-stream",size:f.size,url:await getDownloadURL(uploaded.ref)});
   }
-  await addDoc(collection(db,"announcements"),{title,body,attachments,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});
+  await addDoc(collection(db,"announcements"),{title,body,attachments,published:true,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid,createdByRole:activePortalRole||"admin"});
   $("#announcementTitle").value="";$("#announcementBody").value="";$("#announcementFiles").value="";
   setMsg(msg,files.length?"Announcement and attachments published.":"Announcement published without attachments.","success");
   await loadAnnouncements();
