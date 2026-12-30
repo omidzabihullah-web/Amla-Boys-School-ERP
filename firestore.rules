@@ -71,6 +71,16 @@ service cloud.firestore {
       allow get: if true;
       allow list, create, update, delete: if activeAdmin();
     }
+    match /teacherIdIndex/{code} {
+      allow read: if activeAdmin() || (activeTeacher() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/teacherIdIndex/$(code))
+        && exists(/databases/$(database)/documents/teacherRoster/$(code))
+        && get(/databases/$(database)/documents/teacherRoster/$(code)).data.active == true
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.formationCode == code;
+      allow update, delete: if activeAdmin();
+    }
     match /results/{resultId} {
       allow create, update, delete: if activeAdmin();
       allow read: if activeAdmin()
