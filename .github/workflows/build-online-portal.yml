@@ -2,6 +2,12 @@ name: Build Amla Boys School Online Portal APK
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnostic_webview:
+        description: "Build a separate plain WebView test APK instead of the portal"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -42,13 +48,45 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Prepare ONLINE PORTAL for Android
+        env:
+          DIAGNOSTIC_WEBVIEW: ${{ github.event.inputs.diagnostic_webview }}
         run: |
           set -e
-          test -s online-portal.html
           mkdir -p www
-          cp online-portal.html www/index.html
+          if [ "$DIAGNOSTIC_WEBVIEW" = "true" ]; then
+            cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Amla WebView Test</title>
+            <style>
+              * { box-sizing: border-box; }
+              body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #102a43; color: white; font-family: Arial, sans-serif; text-align: center; }
+              main { max-width: 440px; padding: 32px 24px; border: 2px solid #54d6a0; border-radius: 20px; background: #183b56; }
+              h1 { color: #70e1b5; font-size: 28px; }
+              p { font-size: 18px; line-height: 1.5; }
+              strong { color: #ffe08a; }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>Android WebView is working</h1>
+              <p>Amla Boys School Online Portal diagnostic test.</p>
+              <p>If this message is visible, the Android app successfully loaded its local web page.</p>
+              <p><strong>TEST PASSED</strong></p>
+            </main>
+          </body>
+          </html>
+          HTML
+          else
+            test -s online-portal.html
+            cp online-portal.html www/index.html
+          fi
 
       - name: Check portal JavaScript syntax
+        if: github.event.inputs.diagnostic_webview != 'true'
         run: |
           python3 - <<'PY'
           import re
@@ -62,6 +100,8 @@ jobs:
           node --check /tmp/amla-online-portal-check.js
 
       - name: Create Capacitor project files
+        env:
+          DIAGNOSTIC_WEBVIEW: ${{ github.event.inputs.diagnostic_webview }}
         run: |
           cat > package.json <<'JSON'
           {
@@ -81,10 +121,17 @@ jobs:
             }
           }
           JSON
-          cat > capacitor.config.json <<'JSON'
+          if [ "$DIAGNOSTIC_WEBVIEW" = "true" ]; then
+            APP_ID="af.amla.boysschool.portaltest"
+            APP_NAME="Amla WebView Diagnostic"
+          else
+            APP_ID="af.amla.boysschool.portal"
+            APP_NAME="Amla Boys School Online Portal"
+          fi
+          cat > capacitor.config.json <<JSON
           {
-            "appId": "af.amla.boysschool.portal",
-            "appName": "Amla Boys School Online Portal",
+            "appId": "$APP_ID",
+            "appName": "$APP_NAME",
             "webDir": "www",
             "bundledWebRuntime": false
           }
@@ -131,7 +178,7 @@ jobs:
       - name: Upload Online Portal APK
         uses: actions/upload-artifact@v4
         with:
-          name: Amla-Boys-School-Online-Portal-APK
+          name: ${{ github.event.inputs.diagnostic_webview == 'true' && 'Amla-WebView-Diagnostic-APK' || 'Amla-Boys-School-Online-Portal-APK' }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
