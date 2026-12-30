@@ -884,7 +884,7 @@ async function loadPublishedResults(){
  if(!box)return;
  box.textContent="Loading published Excel sheets…";
  try{
-  const snap=await readDocs(collection(db,"results"));
+  const snap=await readDocs(activePortalRole==="teacher"?query(collection(db,"results"),where("published","==",true)):collection(db,"results"));
   const groups=new Map();
   snap.forEach(d=>{
    const x=d.data();if(x.published!==true)return;
@@ -1062,7 +1062,7 @@ async function loadAcademicStatistics(){
   // Published examination results are the required source for academic statistics.
   // Load optional school-wide collections separately so a permission/rules issue in
   // one collection cannot prevent the Statistics screen from opening.
-  const resultSnap=await readDocs(collection(db,"results"));
+  const resultSnap=await readDocs(activePortalRole==="teacher"?query(collection(db,"results"),where("published","==",true)):collection(db,"results"));
   academicStatisticsCache=[];
   resultSnap.forEach(d=>{const x=d.data()||{};if(x.published===true)academicStatisticsCache.push(x);});
   schoolStatisticsExtra={fund:[],announcements:0,schoolInfo:0,loadWarnings:[]};
