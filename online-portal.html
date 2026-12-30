@@ -1865,18 +1865,8 @@ async function activateSignedInUser(user){
  const profile=snap.data();
   activePortalProfile=profile;activePortalRole=profile.role||null;
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){
-  show("admin");
-  const tasks=[loadDashboardCharts(),loadAdminPublishedInformation(),loadSchoolFund(),loadPublishedResults(),loadAdminStudents(),loadTeacherRoster()];
-  Promise.allSettled(tasks).then(results=>results.forEach((r,i)=>{if(r.status==="rejected")console.warn("Admin panel preload failed",i,r.reason);}));
- }
-  else if(profile.role==="teacher"){
-  show("admin");
-  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.remove("hidden"));
-  const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";
-  const tasks=[loadDashboardCharts(),loadTeacherRoster(),loadAnnouncements(),loadAdminPublishedInformation(),loadAdminStudents(),loadSchoolFund(),loadAcademicStatistics(),loadPublishedResults()];
-  Promise.allSettled(tasks).then(results=>results.forEach((r,i)=>{if(r.status==="rejected")console.warn("Teacher panel preload failed",i,r.reason);}));
- }
+ if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();await loadTeacherRoster();}
+  else if(profile.role==="teacher"){show("admin");document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.remove("hidden"));const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";await Promise.all([loadTeacherRoster(),loadAnnouncements(),loadDashboardCharts(),loadAdminPublishedInformation(),loadAdminStudents(),loadSchoolFund(),loadAcademicStatistics(),loadPublishedResults()]);}
  else if(profile.role==="student"){
   try{if(!localStorage.getItem("amlaLanguageBeforeStudent"))localStorage.setItem("amlaLanguageBeforeStudent",localStorage.getItem("amlaPortalLanguage")||"en");}catch(e){}
   currentPortalLanguage="ps";translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);
