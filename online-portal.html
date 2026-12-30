@@ -150,7 +150,7 @@ body.dark .passing-total-students{background:linear-gradient(100deg,#1c3550,#203
 .login-brand h2{font-size:25px;color:#102f57;margin:0 0 7px}
 .login-brand p{margin:0;color:#718198;font-size:13px;line-height:1.55}
 .login-card{background:#fff;border:1px solid #e1e9f3;border-radius:20px;padding:22px;box-shadow:0 14px 38px #173d7010}
-.login-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;background:#f0f4f9;border-radius:12px;margin-bottom:20px}
+.login-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;background:#f0f4f9;border-radius:12px;margin-bottom:20px}
 .login-tabs button{background:transparent;color:#63758b;padding:11px 8px;border-radius:9px}
 .login-tabs button.active{background:#fff;color:#0d4d8c;box-shadow:0 2px 8px #173d7014}
 .login-form h3{font-size:19px;color:#17395f;margin:0 0 6px}
@@ -388,13 +388,13 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <div class="login-card">
  <div class="login-tabs" role="tablist" aria-label="Account access">
   <button type="button" id="loginTab" class="active" role="tab" aria-selected="true">Sign in</button>
-  <button type="button" id="registerTab" role="tab" aria-selected="false">Student account</button><button type="button" id="teacherRegisterTab" role="tab" aria-selected="false">Teacher account</button>
+  <button type="button" id="registerTab" role="tab" aria-selected="false">Sign up</button>
  </div>
  <div id="signinForm" class="login-form">
   <h3>Welcome back</h3>
   <p class="muted">Sign in to view your school results and information.</p>
-  <label for="loginId">Student ID / Teacher formation code / Admin email</label>
-  <input id="loginId" autocomplete="username" placeholder="Enter your Student ID or email">
+  <label for="loginId">ID</label>
+  <input id="loginId" autocomplete="username" placeholder="Enter your ID">
   <label for="password">Password</label>
   <div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="password-toggle" type="button" data-password-target="password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <button id="loginBtn" class="login-primary">Sign in to portal</button>
@@ -646,9 +646,25 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <script>
 (()=> {
  const signIn=document.getElementById("signinForm"), register=document.getElementById("registerForm"), teacher=document.getElementById("teacherRegisterForm");
- const tabs=[["loginTab","signin"],["registerTab","register"],["teacherRegisterTab","teacher"]].map(([id,key])=>[document.getElementById(id),key]);
- function selectTab(which){signIn.classList.toggle("hidden",which!=="signin");register.classList.toggle("hidden",which!=="register");teacher.classList.toggle("hidden",which!=="teacher");tabs.forEach(([el,key])=>{el.classList.toggle("active",key===which);el.setAttribute("aria-selected",String(key===which));});}
+ const tabs=[["loginTab","signin"],["registerTab","signup"]].map(([id,key])=>[document.getElementById(id),key]);
+ function selectTab(which){
+  const signingIn=which==="signin";
+  signIn.classList.toggle("hidden",!signingIn);
+  register.classList.toggle("hidden",signingIn);
+  teacher.classList.toggle("hidden",true);
+  tabs.forEach(([el,key])=>{el.classList.toggle("active",key===which);el.setAttribute("aria-selected",String(key===which));});
+ }
  tabs.forEach(([el,key])=>el.addEventListener("click",()=>selectTab(key)));
+ const teacherChoice=document.createElement("div");
+ teacherChoice.className="row";
+ teacherChoice.style.margin="0 0 14px";
+ teacherChoice.innerHTML='<button type="button" class="secondary" id="studentSignupChoice">Student account</button><button type="button" class="secondary" id="teacherSignupChoice">Teacher account</button>';
+ register.insertBefore(teacherChoice,register.firstChild);
+ document.getElementById("studentSignupChoice").addEventListener("click",()=>{register.classList.remove("hidden");teacher.classList.add("hidden");});
+ document.getElementById("teacherSignupChoice").addEventListener("click",()=>{register.classList.add("hidden");teacher.classList.remove("hidden");});
+ const signupTab=document.getElementById("registerTab");
+ signupTab.addEventListener("click",()=>{register.classList.remove("hidden");teacher.classList.add("hidden");});
+ 
 })();
 
 // Password visibility controls
