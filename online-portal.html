@@ -1602,6 +1602,9 @@ async function loadDashboardCharts(){
 }
 async function loadSchoolFund(){
  const box=$("#fundHistory");if(!box)return;
+ const teacherView=activePortalRole==="teacher";
+ ["fundType","fundAmount","fundCategory","fundDate","fundDescription","saveFundEntry","clearFundHistory"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=teacherView;});
+ const heading=$("#fundEntryHeading");if(heading)heading.textContent=teacherView?"Read-only school fund overview":"Add a transaction";
  box.textContent="Loading transactions…";
  try{
   const snap=await readDocs(collection(db,"schoolFund"));
@@ -1632,7 +1635,6 @@ async function loadSchoolFund(){
   table.append(body);box.replaceChildren(table);
  }catch(e){box.textContent=friendly(e);}
 }
-if(activePortalRole==="teacher"){["fundType","fundAmount","fundCategory","fundDate","fundDescription","saveFundEntry","clearFundHistory"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=true;});const heading=$("#fundEntryHeading");if(heading)heading.textContent="Read-only school fund overview";}
 $("#saveFundEntry").onclick=async()=>{
  const btn=$("#saveFundEntry"),type=$("#fundType").value,amount=Number($("#fundAmount").value);
  const category=$("#fundCategory").value.trim(),date=$("#fundDate").value,description=$("#fundDescription").value.trim();
