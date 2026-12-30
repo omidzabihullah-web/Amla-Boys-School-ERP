@@ -870,7 +870,7 @@ function openStudentDetails(student){
   if(studentText(exam.remarks)){const p=document.createElement("p");p.textContent="School remarks: "+exam.remarks;section.append(p);}
   body.append(section);
  });
- const dialog=$("#studentDetailsDialog");if(!dialog.open)dialog.showModal();
+ const dialog=$("#studentDetailsDialog");if(!dialog.open)openPortalDialog(dialog);
 }
 function publishedWorkbookKey(x){
  const clean=v=>String(v??"").trim().toLocaleLowerCase().replace(/\\s+/g," ");
@@ -1013,7 +1013,9 @@ $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
 $("#studentSearchMode")?.addEventListener("change",renderStudentDirectory);
 $("#refreshStudents")?.addEventListener("click",loadAdminStudents);
 function closeStudentDetailsDialog(){
- const dialog=$("#studentDetailsDialog");if(dialog?.open)dialog.close();
+ const dialog=$("#studentDetailsDialog");
+ if(dialog?.open&&history.state?.portalDialog==="studentDetailsDialog"){history.back();return;}
+ if(dialog?.open)dialog.close();
  translatePortal(languageBeforeStudentDialog||"en");
 }
 $("#closeStudentDialog")?.addEventListener("click",closeStudentDetailsDialog);
@@ -1217,6 +1219,8 @@ function renderAcademicStatistics(records,selectedYear){
 }
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
 $("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
+function openPortalDialog(dialog){if(!dialog)return;if(!dialog.open){try{history.pushState({...history.state,portalDialog:dialog.id},"","#dialog-"+dialog.id);}catch(e){}dialog.showModal();}}
+function closePortalDialog(dialog){if(!dialog?.open)return;if(history.state?.portalDialog===dialog.id){history.back();return;}dialog.close();}
 function showAdminView(viewId,options={}){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","laboratoryView","statisticsView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
@@ -1254,8 +1258,14 @@ $("#sidebarToggle")?.addEventListener("click",()=>{
 $("#sidebarBackdrop")?.addEventListener("click",()=>{if(history.state?.drawerOpen)history.back();else closeSidebar();});
 $("#sidebarLogout")?.addEventListener("click",logout);
 window.addEventListener("popstate",e=>{
- if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
  const state=e.state||{adminView:"dashboardHome",appRoot:true};
+ if(state.portalDialog){
+  const dialog=document.getElementById(state.portalDialog);
+  if(dialog?.open)dialog.close();
+  if(state.portalDialog==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+  return;
+ }
+ if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
  const viewId=state.adminView||"dashboardHome";
  showAdminView(viewId,{fromHistory:true});
  // Restore a nested Settings page only when the history entry explicitly names it.
@@ -1446,7 +1456,7 @@ async function loadAdminPublishedInformation(){
    const body=$("#publishedPreviewBody");body.innerHTML="";
    const sheet=document.createElement("p");sheet.className="muted";sheet.textContent="Worksheet: "+(x.sheetName||"");
    body.append(sheet,makeExcelTable(x.headers||[],x.rows||[]));
-   $("#publishedPreview").showModal();
+   openPortalDialog($("#publishedPreview"));
   };
   const edit=document.createElement("button");edit.textContent="Edit / Replace";edit.className="secondary";edit.hidden=activePortalRole!=="admin";
   edit.onclick=()=>{
@@ -1499,7 +1509,7 @@ async function loadAdminPublishedInformation(){
   actions.append(view,edit,del);card.append(title,detail,actions);box.append(card);
  });
 }
-$("#closePublishedPreview").onclick=()=>$("#publishedPreview").close();
+$("#closePublishedPreview").onclick=()=>closePortalDialog($("#publishedPreview"));
 
 
 
@@ -1663,12 +1673,12 @@ function teacherEmail(v){const id=normalizedTeacherCode(v);if(!/^[a-z0-9][a-z0-9
 function normalizedTeacherPhone(v){return String(v??"").normalize("NFKC").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9]/g,"");}
 function teacherSearchText(v){return String(v??"").normalize("NFKC").toLocaleLowerCase().replace(/[ي]/g,"ی").replace(/[ك]/g,"ک").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\u200B-\u200D\uFEFF]/g,"").trim();}
 function teacherFields(t){return ["fullName","fatherName","grandfatherName","formationCode","birthYear","serviceDuration","education","subject","position","district","phone","grade","step","notes"].map(k=>String(t[k]??"")).join(" ");}
-function renderTeacherRoster(){const box=$("#teacherRosterList"),summary=$("#teacherRosterSummary");if(!box)return;const q=teacherSearchText($("#teacherSearch")?.value||"");const list=teacherRosterCache.filter(t=>!q||teacherSearchText(teacherFields(t)).includes(q)).sort((a,b)=>String(a.fullName||"").localeCompare(String(b.fullName||"")));summary.textContent=list.length+" teacher/staff record(s)"+(q?" found.":" available.");box.replaceChildren();if(!list.length){box.textContent=q?"No matching teacher or staff record found.":"No teacher records found. Import the official workbook above.";return;}const grid=document.createElement("div");grid.className="teacher-directory";list.forEach(t=>{const card=document.createElement("button");card.type="button";card.className="teacher-card";const img=document.createElement("img");img.className="teacher-avatar";img.alt="";img.src=t.photoUrl||"";img.onerror=()=>{img.removeAttribute("src");img.classList.add("avatar-empty");};const info=document.createElement("span");info.className="teacher-card-info";const name=document.createElement("strong");name.textContent=t.fullName||"Unnamed staff";const meta=document.createElement("small");meta.textContent=[t.position,t.subject,t.formationCode].filter(Boolean).join(" · ");info.append(name,meta);card.append(img,info);card.addEventListener("click",()=>openTeacherDialog(t));grid.append(card);});box.append(grid);}
+function renderTeacherRoster(){const box=$("#teacherRosterList"),summary=$("#teacherRosterSummary");if(!box)return;const q=teacherSearchText($("#teacherSearch")?.value||"");box.replaceChildren();if(!q){summary.textContent="Search by teacher name, formation code, subject, position or mobile number to find a teacher.";box.textContent="Enter a search term to display matching teacher records.";return;}const list=teacherRosterCache.filter(t=>teacherSearchText(teacherFields(t)).includes(q)).sort((a,b)=>String(a.fullName||"").localeCompare(String(b.fullName||"")));summary.textContent=list.length+" matching teacher/staff record(s).";if(!list.length){box.textContent="No matching teacher or staff record found.";return;}const grid=document.createElement("div");grid.className="teacher-directory";list.forEach(t=>{const card=document.createElement("button");card.type="button";card.className="teacher-card";const img=document.createElement("img");img.className="teacher-avatar";img.alt="";img.src=t.photoUrl||"";img.onerror=()=>{img.removeAttribute("src");img.classList.add("avatar-empty");};const info=document.createElement("span");info.className="teacher-card-info";const name=document.createElement("strong");name.textContent=t.fullName||"Unnamed staff";const meta=document.createElement("small");meta.textContent=[t.position,t.subject,t.formationCode].filter(Boolean).join(" · ");info.append(name,meta);card.append(img,info);card.addEventListener("click",()=>openTeacherDialog(t));grid.append(card);});box.append(grid);}
 async function loadTeacherRoster(){const box=$("#teacherRosterList"),summary=$("#teacherRosterSummary");if(!box)return;box.textContent="Loading teacher directory…";try{const admin=activePortalRole==="admin",code=normalizedTeacherCode(activePortalProfile?.formationCode||"");if(admin)$("#teacherAdminTools").classList.remove("hidden");const snap=admin?await readDocs(collection(db,"teacherRoster")):await readDoc(doc(db,"teacherRoster",code));teacherRosterCache=admin?snap.docs.map(d=>({id:d.id,...d.data()})):(snap.exists()?[{id:snap.id,...snap.data()}]:[]);if(!admin&&teacherRosterCache[0]){const own=$("#teacherOwnProfile");own.classList.remove("hidden");own.textContent="Signed in as "+(teacherRosterCache[0].fullName||"Teacher")+" · "+(teacherRosterCache[0].position||"");}renderTeacherRoster();}catch(e){summary.textContent=friendly(e);box.textContent=friendly(e);}}
 const teacherEditableFields=[["fullName","Full name"],["fatherName","Father name"],["grandfatherName","Grandfather name"],["formationCode","Formation code"],["birthYear","Birth year"],["serviceDuration","Service duration"],["education","Education"],["subject","Subject"],["position","Position"],["district","District / area"],["phone","Mobile number"],["grade","Grade"],["step","Step"],["notes","Notes"]];
-function openTeacherDialog(t){const dialog=$("#teacherDetailsDialog"),form=$("#teacherDetailsForm"),admin=activePortalRole==="admin",teacherOwn=activePortalRole==="teacher"&&normalizedTeacherCode(activePortalProfile?.formationCode||"")===normalizedTeacherCode(t.formationCode||"");$("#teacherDialogTitle").textContent=t.fullName||"Teacher profile";$("#teacherDialogSubtitle").textContent=[t.position,t.formationCode].filter(Boolean).join(" · ");$("#teacherDialogPhoto").src=t.photoUrl||"";$("#teacherDialogPhoto").classList.toggle("avatar-empty",!t.photoUrl);form.replaceChildren();teacherEditableFields.forEach(([key,label])=>{const wrap=document.createElement("label");wrap.className="teacher-edit-field";wrap.textContent=label;let input;if(key==="notes"){input=document.createElement("textarea");input.rows=3;}else{input=document.createElement("input");input.type="text";}input.name=key;input.value=String(t[key]??"");input.readOnly=!admin||key==="formationCode";wrap.append(input);form.append(wrap);});$("#teacherPhotoControls").classList.toggle("hidden",!(admin||teacherOwn));$("#saveTeacherProfile").classList.toggle("hidden",!admin);$("#teacherPhotoInput").value="";dialog.dataset.teacherId=t.id;dialog.showModal();}
-$("#teacherDialogClose")?.addEventListener("click",()=>$("#teacherDetailsDialog").close());
-$("#teacherDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#teacherDetailsDialog"))$("#teacherDetailsDialog").close();});
+function openTeacherDialog(t){const dialog=$("#teacherDetailsDialog"),form=$("#teacherDetailsForm"),admin=activePortalRole==="admin",teacherOwn=activePortalRole==="teacher"&&normalizedTeacherCode(activePortalProfile?.formationCode||"")===normalizedTeacherCode(t.formationCode||"");$("#teacherDialogTitle").textContent=t.fullName||"Teacher profile";$("#teacherDialogSubtitle").textContent=[t.position,t.formationCode].filter(Boolean).join(" · ");$("#teacherDialogPhoto").src=t.photoUrl||"";$("#teacherDialogPhoto").classList.toggle("avatar-empty",!t.photoUrl);form.replaceChildren();teacherEditableFields.forEach(([key,label])=>{const wrap=document.createElement("label");wrap.className="teacher-edit-field";wrap.textContent=label;let input;if(key==="notes"){input=document.createElement("textarea");input.rows=3;}else{input=document.createElement("input");input.type="text";}input.name=key;input.value=String(t[key]??"");input.readOnly=!admin||key==="formationCode";wrap.append(input);form.append(wrap);});$("#teacherPhotoControls").classList.toggle("hidden",!(admin||teacherOwn));$("#saveTeacherProfile").classList.toggle("hidden",!admin);$("#teacherPhotoInput").value="";dialog.dataset.teacherId=t.id;openPortalDialog(dialog);}
+$("#teacherDialogClose")?.addEventListener("click",()=>closePortalDialog($("#teacherDetailsDialog")));
+$("#teacherDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#teacherDetailsDialog"))closePortalDialog($("#teacherDetailsDialog"));});
 $("#teacherSearch")?.addEventListener("input",renderTeacherRoster);
 $("#refreshTeacherRoster")?.addEventListener("click",loadTeacherRoster);
 $("#saveTeacherProfile")?.addEventListener("click",async()=>{const btn=$("#saveTeacherProfile"),id=$("#teacherDetailsDialog").dataset.teacherId;btn.disabled=true;try{if(activePortalRole!=="admin")throw Error("Administrator access required.");const data={};$("#teacherDetailsForm").querySelectorAll("[name]").forEach(el=>data[el.name]=el.value.trim());data.formationCode=normalizedTeacherCode(data.formationCode);data.phoneKey=normalizedTeacherPhone(data.phone);data.updatedAt=serverTimestamp();data.updatedBy=auth.currentUser.uid;const cached=teacherRosterCache.find(x=>x.id===id),batch=writeBatch(db);batch.set(doc(db,"teacherRoster",id),data,{merge:true});if(cached?.phoneKey&&cached.phoneKey!==data.phoneKey)batch.set(doc(db,"teacherPhoneIndex",cached.phoneKey),{active:false,updatedAt:serverTimestamp()},{merge:true});if(data.phoneKey&&data.formationCode)batch.set(doc(db,"teacherPhoneIndex",data.phoneKey),{formationCode:data.formationCode,active:true,updatedAt:serverTimestamp()},{merge:true});await batch.commit();if(cached)Object.assign(cached,data);$("#teacherDialogTitle").textContent=data.fullName||"Teacher profile";$("#teacherDialogSubtitle").textContent=[data.position,data.formationCode].filter(Boolean).join(" · ");renderTeacherRoster();$("#teacherDetailsDialog").close();setMsg($("#teacherRosterMsg"),"Teacher profile updated successfully.","success");}catch(e){alert("Could not save teacher profile: "+friendly(e));}finally{btn.disabled=false;}});
