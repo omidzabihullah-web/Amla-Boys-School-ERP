@@ -1767,7 +1767,7 @@ async function activateSignedInUser(user){
 $("#loginBtn").onclick=async()=>{
  const raw=$("#loginId").value.trim(),password=$("#password").value;
  try{
-  if(!raw||!password)throw Error("Enter your student ID or administrator email and password.");
+  if(!raw||!password)throw Error("Enter your ID and password.");
   await authPersistence;let credential;
   if(raw.includes("@"))credential=await signInWithEmailAndPassword(auth,raw,password);
   else{const phoneKey=normalizedTeacherPhone(raw);let teacherCode="";if(phoneKey){const phoneDoc=await readDoc(doc(db,"teacherPhoneIndex",phoneKey));if(phoneDoc.exists()&&phoneDoc.data().active===true)teacherCode=phoneDoc.data().formationCode||"";}if(teacherCode){credential=await signInWithEmailAndPassword(auth,teacherEmail(teacherCode),password);}else{credential=await signInWithEmailAndPassword(auth,studentEmail(raw),password);}}
