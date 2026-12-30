@@ -74,6 +74,11 @@ service cloud.firestore {
       allow get: if true;
       allow list, create, update, delete: if activeAdmin();
     }
+    match /teacherPhoneIndex/{phoneKey} {
+      // Contains only the formation-code lookup needed for teacher sign-in/registration.
+      allow get: if true;
+      allow list, create, update, delete: if activeAdmin();
+    }
     match /teacherIdIndex/{code} {
       allow read: if activeAdmin() || (activeTeacher() && resource.data.uid == request.auth.uid);
       allow create: if signedIn()
