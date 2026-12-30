@@ -1861,8 +1861,18 @@ async function activateSignedInUser(user){
  const profile=snap.data();
   activePortalProfile=profile;activePortalRole=profile.role||null;
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
- if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();await loadTeacherRoster();}
-  else if(profile.role==="teacher"){show("admin");document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.remove("hidden"));const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";await Promise.all([loadTeacherRoster(),loadAnnouncements(),loadDashboardCharts(),loadAdminPublishedInformation(),loadAdminStudents(),loadSchoolFund(),loadAcademicStatistics(),loadPublishedResults()]);}
+ if(profile.role==="admin"){
+  show("admin");
+  const tasks=[loadDashboardCharts(),loadAdminPublishedInformation(),loadSchoolFund(),loadPublishedResults(),loadAdminStudents(),loadTeacherRoster()];
+  Promise.allSettled(tasks).then(results=>results.forEach((r,i)=>{if(r.status==="rejected")console.warn("Admin panel preload failed",i,r.reason);}));
+ }
+  else if(profile.role==="teacher"){
+  show("admin");
+  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.remove("hidden"));
+  const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";
+  const tasks=[loadDashboardCharts(),loadTeacherRoster(),loadAnnouncements(),loadAdminPublishedInformation(),loadAdminStudents(),loadSchoolFund(),loadAcademicStatistics(),loadPublishedResults()];
+  Promise.allSettled(tasks).then(results=>results.forEach((r,i)=>{if(r.status==="rejected")console.warn("Teacher panel preload failed",i,r.reason);}));
+ }
  else if(profile.role==="student"){
   try{if(!localStorage.getItem("amlaLanguageBeforeStudent"))localStorage.setItem("amlaLanguageBeforeStudent",localStorage.getItem("amlaPortalLanguage")||"en");}catch(e){}
   currentPortalLanguage="ps";translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);
@@ -1870,7 +1880,9 @@ async function activateSignedInUser(user){
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
 $("#loginBtn").onclick=async()=>{
- const raw=$("#loginId").value.trim(),password=$("#password").value;
+ const raw=$("#loginId").value.trim(),password=$("#password").value,btn=$("#loginBtn");
+ if(btn.disabled)return;
+ btn.disabled=true;const originalLabel=btn.textContent;btn.textContent="Signing in…";
  try{
   if(!raw||!password)throw Error("Enter your ID and password.");
   await authPersistence;let credential;
@@ -1878,6 +1890,7 @@ $("#loginBtn").onclick=async()=>{
   else{const phoneKey=normalizedTeacherPhone(raw);let teacherCode="";if(phoneKey){const phoneDoc=await readDoc(doc(db,"teacherPhoneIndex",phoneKey));if(phoneDoc.exists()&&phoneDoc.data().active===true)teacherCode=phoneDoc.data().formationCode||"";}if(teacherCode){credential=await signInWithEmailAndPassword(auth,teacherEmail(teacherCode),password);}else{credential=await signInWithEmailAndPassword(auth,studentEmail(raw),password);}}
   await activateSignedInUser(credential.user);
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
+ finally{btn.disabled=false;btn.textContent=originalLabel;}
 };
 $("#registerBtn").onclick=async()=>{
  const fullName=$("#registerName").value.trim(),rawId=$("#registerStudentId").value.trim();
