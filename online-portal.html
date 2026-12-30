@@ -377,6 +377,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 .teacher-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:14px}.teacher-card{display:flex;align-items:center;gap:12px;text-align:left;background:var(--panel,#fff);color:var(--ink,#18324d);border:1px solid var(--line,#dce5ee);border-radius:13px;padding:12px;min-width:0}.teacher-card-info{display:flex;flex-direction:column;gap:5px;min-width:0}.teacher-card-info strong{overflow-wrap:anywhere}.teacher-card-info small{color:var(--muted,#62768e);overflow-wrap:anywhere}.teacher-avatar{width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;background:#e5edf5;border:2px solid var(--line,#dce5ee)}.avatar-empty{background:linear-gradient(135deg,#dce8f5,#aebfd2)}.teacher-details-dialog{box-sizing:border-box;width:min(760px,calc(100% - 12px));max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:14px;padding:12px;background:var(--panel,#fff);color:var(--ink,#18324d);box-shadow:0 18px 60px #0005}.teacher-details-dialog::backdrop{background:#07152599}.teacher-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.teacher-dialog-head h2{font-size:19px;margin:0}.teacher-dialog-head p{margin:3px 0}.teacher-profile-top{display:flex;align-items:center;gap:10px;margin:6px 0 10px}.teacher-profile-photo{width:68px;height:68px;flex:0 0 68px;object-fit:cover;border-radius:50%;border:2px solid var(--line,#dce5ee);background:#e5edf5}.teacher-profile-top label{display:block;font-size:12px;margin:0 0 4px}.teacher-profile-top input{max-width:100%;font-size:12px}.teacher-details-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px}.teacher-edit-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted,#62768e);min-width:0}.teacher-edit-field input,.teacher-edit-field textarea{box-sizing:border-box;width:100%;min-width:0;min-height:36px;padding:7px 9px;font-size:14px}.teacher-edit-field:last-child{grid-column:auto}.teacher-details-dialog button{margin-top:7px;padding:8px 12px}.teacher-details-dialog #saveTeacherProfile{width:100%;margin-top:10px}@media(max-width:560px){.teacher-details-form{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-edit-field:last-child{grid-column:auto}.teacher-details-dialog{padding:10px}.teacher-profile-photo{width:58px;height:58px;flex-basis:58px}.teacher-edit-field input,.teacher-edit-field textarea{font-size:13px;min-height:34px}}body.dark .teacher-card{background:#182333;color:#e5edf7;border-color:#2b3a4e}\n.teacher-photo-tap{padding:0!important;margin:0!important;border:0!important;background:transparent!important;border-radius:50%;line-height:0;box-shadow:0 2px 10px #173b5b20;cursor:pointer}.teacher-photo-tap:disabled{opacity:.75;cursor:default}.teacher-photo-tap:focus-visible{outline:3px solid #3989d7;outline-offset:4px}.teacher-photo-tap .teacher-profile-photo{display:block;transition:transform .16s ease,box-shadow .16s ease}.teacher-photo-tap:not(:disabled):active .teacher-profile-photo{transform:scale(.96)}.admin-section,.admin-home{animation:panelEnter .18s ease-out}@keyframes panelEnter{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:none}}
 </head>
 <body class="signed-out">
+<div id="portalBootNotice" role="status" aria-live="assertive" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:28px;background:#f3f7fc;color:#17324f;text-align:center;font:600 16px/1.6 Arial,sans-serif"><div><div style="font-size:22px;margin-bottom:12px">Amla Boys School</div><div id="portalBootText">Starting Online Portal…</div></div></div>
 <div id="networkStatus" role="status" aria-live="polite"></div>
 <header class="school-header"><div class="mark">A</div><div class="school-brand"><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
 <main>
@@ -686,21 +687,24 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 (function(){
  let startupFailure="No detailed browser error was captured.";
  const showStartupError=()=>{
-  if(window.__amlaPortalModuleReady)return;
+  if(window.__amlaPortalAppReady)return;
+  const message="Portal could not finish starting. Check your internet connection, then close and reopen the app. Diagnostic: "+startupFailure;
+  const boot=document.getElementById("portalBootNotice"),bootText=document.getElementById("portalBootText");
+  if(bootText)bootText.textContent=message;
+  if(boot){boot.style.display="flex";boot.style.background="#fff4f2";boot.style.color="#8b2424";}
   const box=document.getElementById("loginMsg");
-  if(box){box.textContent="Portal startup failed before Firebase sign-in loaded. Diagnostic: "+startupFailure;box.classList.remove("hidden");box.classList.add("error");}
- };
- window.__amlaPortalStartupTimer=setTimeout(showStartupError,10000);
+  if(box){box.textContent=message;box.classList.remove("hidden");box.classList.add("error");}
+ }; window.__amlaPortalStartupTimer=setTimeout(showStartupError,10000);
  const loginButton=document.getElementById("loginBtn");
- if(loginButton)loginButton.addEventListener("click",()=>{if(!window.__amlaPortalModuleReady)showStartupError();},true);
+ if(loginButton)loginButton.addEventListener("click",()=>{if(!window.__amlaPortalAppReady)showStartupError();},true);
  window.addEventListener("error",event=>{
-  if(window.__amlaPortalModuleReady)return;
+  if(window.__amlaPortalAppReady)return;
   const target=event.target;
   startupFailure=(event.message||"Script/module resource failed")+(event.filename?" | File: "+event.filename:"")+(event.lineno?" | Line: "+event.lineno:"")+(event.colno?" | Column: "+event.colno:"")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
   showStartupError();
  },true);
  window.addEventListener("unhandledrejection",event=>{
-  if(window.__amlaPortalModuleReady)return;
+  if(window.__amlaPortalAppReady)return;
   const reason=event.reason;
   startupFailure=reason?(reason.stack||reason.message||String(reason)):"Unhandled promise rejection";
   showStartupError();
@@ -731,7 +735,7 @@ const firestorePersistence=enableIndexedDbPersistence(db).catch(error=>{if(error
 async function readDocs(queryRef){await firestorePersistence;try{return await getDocs(queryRef);}catch(error){if(!navigator.onLine){try{return await getDocsFromCache(queryRef);}catch(cacheError){}}throw error;}}
 async function readDoc(docRef){await firestorePersistence;try{return await getDoc(docRef);}catch(error){if(!navigator.onLine){try{return await getDocFromCache(docRef);}catch(cacheError){}}throw error;}}
 
-window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
+
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
@@ -2886,6 +2890,11 @@ $("#publishExcelBtn").onclick=async()=>{
   },0);
  });
  languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
+ window.__amlaPortalModuleReady=true;
+ window.__amlaPortalAppReady=true;
+ clearTimeout(window.__amlaPortalStartupTimer);
+ const portalBootNotice=document.getElementById('portalBootNotice');
+ if(portalBootNotice)portalBootNotice.style.display='none';
 
 </script>
 
