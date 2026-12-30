@@ -196,7 +196,9 @@ jobs:
           profile: pixel_2
           script: |
             set -eux
-            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$APK"
+            ls -lh "$APK"
             adb install -r "$APK"
             adb logcat -c
             adb shell monkey -p af.amla.boysschool.portal 1
