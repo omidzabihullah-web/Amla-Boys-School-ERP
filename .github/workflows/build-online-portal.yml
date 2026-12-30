@@ -188,6 +188,8 @@ jobs:
       - name: Launch actual portal in Android emulator and capture runtime diagnostics
         if: github.event.inputs.diagnostic_webview != 'true'
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
