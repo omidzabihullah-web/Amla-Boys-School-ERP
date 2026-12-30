@@ -1646,7 +1646,8 @@ $("#teacherRegisterBtn")?.addEventListener("click",async()=>{
   await activateSignedInUser(credential.user);setMsg($("#teacherRegisterMsg"),"Teacher account created successfully.","success");
  }catch(e){setMsg($("#teacherRegisterMsg"),friendly(e),"error");}finally{btn.disabled=false;}
 });
-\n/* Student registration and login */
+
+/* Student registration and login */
 function normalizedStudentId(value){
  return String(value??"").normalize("NFKC").trim().toLowerCase()
   .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
