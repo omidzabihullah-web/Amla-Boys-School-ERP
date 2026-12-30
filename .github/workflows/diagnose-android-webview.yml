@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   diagnostic:
-    name: Build standalone Android WebView test APK
+    name: Build standalone Firebase module diagnostic APK
     runs-on: ubuntu-24.04
     steps:
       - name: Set up Node.js
@@ -40,23 +40,63 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Amla WebView Diagnostic</title>
+            <title>Amla Firebase WebView Diagnostic</title>
             <style>
-              * { box-sizing: border-box; }
-              body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #102a43; color: white; font-family: Arial, sans-serif; text-align: center; }
-              main { max-width: 440px; padding: 32px 24px; border: 2px solid #54d6a0; border-radius: 20px; background: #183b56; }
-              h1 { color: #70e1b5; font-size: 28px; }
-              p { font-size: 18px; line-height: 1.5; }
-              strong { color: #ffe08a; }
+              *{box-sizing:border-box}
+              body{margin:0;padding:20px;background:#eef3f9;color:#17324f;font:15px Arial,sans-serif}
+              main{max-width:650px;margin:0 auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 5px 22px #123b7014}
+              h1{font-size:22px;margin:0 0 8px;color:#0b477e}
+              p{line-height:1.5;color:#53677e}
+              .item{padding:12px;margin:9px 0;border:1px solid #dce5ef;border-radius:10px;overflow-wrap:anywhere}
+              .status{font-weight:700}.pending{color:#9a6a08}.pass{color:#167344}.fail{color:#b42318}
+              .detail{font-size:12px;color:#52677e;margin-top:6px;white-space:pre-wrap}
+              #overall{font-weight:800;font-size:17px;margin-top:18px}
             </style>
           </head>
           <body>
             <main>
-              <h1>Android WebView is working</h1>
-              <p>Amla Boys School Online Portal diagnostic test.</p>
-              <p>If this message is visible, Android successfully loaded the app's local web page.</p>
-              <p><strong>TEST PASSED</strong></p>
+              <h1>Amla Boys School — Startup Diagnostic</h1>
+              <p>This separate test checks the same remote modules used by the Online Portal. Keep the actual portal installed; this test does not access or change its data.</p>
+              <div id="results"></div>
+              <div id="overall">Running tests…</div>
             </main>
+            <script>
+              window.addEventListener("error",e=>addEvent("Browser error",false,e.message||"Unknown error"));
+              window.addEventListener("unhandledrejection",e=>addEvent("Unhandled rejection",false,String(e.reason?.stack||e.reason||"Unknown rejection")));
+              function addEvent(name,ok,detail){
+                const el=document.createElement("div");el.className="item";
+                const status=document.createElement("div");status.className="status "+(ok?"pass":"fail");status.textContent=(ok?"PASS: ":"FAIL: ")+name;
+                const d=document.createElement("div");d.className="detail";d.textContent=detail||"";
+                el.append(status,d);document.getElementById("results").append(el);
+              }
+              function pending(name){
+                const el=document.createElement("div");el.className="item";el.id="test-"+name.replace(/[^a-z0-9]/gi,"");
+                const s=document.createElement("div");s.className="status pending";s.textContent="RUNNING: "+name;el.append(s);
+                document.getElementById("results").append(el);return (ok,detail)=>{
+                  s.className="status "+(ok?"pass":"fail");s.textContent=(ok?"PASS: ":"FAIL: ")+name;
+                  const d=document.createElement("div");d.className="detail";d.textContent=detail||"";el.append(d);
+                };
+              }
+            </script>
+            <script type="module">
+              const overall=document.getElementById("overall");
+              let failed=0;
+              async function check(name,fn){
+                const finish=pending(name);
+                try{
+                  const result=await Promise.race([fn(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Timed out after 20 seconds")),20000))]);
+                  finish(true,result||"Loaded successfully.");
+                }catch(e){failed++;finish(false,String(e?.stack||e?.message||e));}
+              }
+              await check("Local JavaScript execution",async()=>{document.documentElement.dataset.js="working";return "Inline and module JavaScript executed."});
+              await check("Firebase App module",async()=>{const m=await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js");if(typeof m.initializeApp!=="function")throw Error("initializeApp export missing");return "firebase-app.js loaded; initializeApp export found."});
+              await check("Firebase Auth module",async()=>{const m=await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js");if(typeof m.getAuth!=="function")throw Error("getAuth export missing");return "firebase-auth.js loaded; getAuth export found."});
+              await check("Firebase Firestore module",async()=>{const m=await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");if(typeof m.getFirestore!=="function")throw Error("getFirestore export missing");return "firebase-firestore.js loaded; getFirestore export found."});
+              await check("Firebase Storage module",async()=>{const m=await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js");if(typeof m.getStorage!=="function")throw Error("getStorage export missing");return "firebase-storage.js loaded; getStorage export found."});
+              await check("XLSX module",async()=>{const m=await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");if(typeof m.read!=="function"&&!m.default)throw Error("XLSX exports missing");return "jsDelivr XLSX module loaded."});
+              overall.textContent=failed?"TESTS FAILED: "+failed+" check(s). Please send a screenshot of this screen.":"ALL TESTS PASSED. Remote modules used by the portal loaded in Android WebView.";
+              overall.style.color=failed?"#b42318":"#167344";
+            </script>
           </body>
           </html>
           HTML
