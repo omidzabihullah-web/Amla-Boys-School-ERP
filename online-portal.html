@@ -1341,6 +1341,19 @@ function show(role){
  if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
  // Clear sign-in credentials whenever the user returns to the signed-out screen.
  if(!role){
+  // Always return to a clean sign-in screen; never leave registration details visible after logout.
+  const signin=$("#signinForm"),register=$("#registerForm"),teacherRegister=$("#teacherRegisterForm");
+  signin?.classList.remove("hidden");
+  register?.classList.add("hidden");
+  teacherRegister?.classList.add("hidden");
+  $("#loginTab")?.classList.add("active");
+  $("#loginTab")?.setAttribute("aria-selected","true");
+  $("#registerTab")?.classList.remove("active");
+  $("#registerTab")?.setAttribute("aria-selected","false");
+  ["loginId","password","registerName","registerStudentId","registerPassword","registerPasswordConfirm","teacherRegisterPhone","teacherRegisterPassword","teacherRegisterPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el){el.value="";if(id.toLowerCase().includes("password"))el.type="password";}});
+  ["loginMsg","registerMsg","teacherRegisterMsg"].forEach(id=>{const el=$("#"+id);if(el){el.textContent="";el.classList.add("hidden");el.classList.remove("error","success");}});
+  const choice=$("#studentSignupChoice"),teacherChoice=$("#teacherSignupChoice");
+  choice?.classList.remove("active");teacherChoice?.classList.remove("active");
   // Restore the device language selected before the student session began.
   try{
    const previousLanguage=localStorage.getItem("amlaLanguageBeforeStudent");
