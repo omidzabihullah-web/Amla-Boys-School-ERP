@@ -182,3 +182,45 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+
+      # Test the actual packaged portal, not a separate sample HTML page.
+      - name: Launch actual portal in Android emulator and capture runtime diagnostics
+        if: github.event.inputs.diagnostic_webview != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -eux
+            APK="android/app/build/outputs/apk/debug/app-debug.apk"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell monkey -p af.amla.boysschool.portal 1
+            sleep 35
+            mkdir -p runtime-diagnostics
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml runtime-diagnostics/window.xml || true
+            adb logcat -d -v threadtime > runtime-diagnostics/logcat.txt
+            adb shell screencap -p /sdcard/portal.png
+            adb pull /sdcard/portal.png runtime-diagnostics/portal.png
+            echo "=== Visible UI text ==="
+            grep -Eo 'Starting Online Portal|Sign in|Create account|TEST PASSED|Startup error|Firebase|WebView' runtime-diagnostics/window.xml || true
+            echo "=== WebView and Chromium errors ==="
+            grep -Ei 'chromium|webview|capacitor|console|uncaught|exception|ERR_|failed to load|net::' runtime-diagnostics/logcat.txt | tail -n 250 || true
+            if grep -q 'Starting Online Portal\|Sign in\|Create account' runtime-diagnostics/window.xml; then
+              echo "PORTAL_RUNTIME_CHECK=VISIBLE"
+            else
+              echo "PORTAL_RUNTIME_CHECK=NO_PORTAL_TEXT"
+              exit 1
+            fi
+
+      - name: Upload Android runtime diagnostics
+        if: always() && github.event.inputs.diagnostic_webview != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amla-Online-Portal-Runtime-Diagnostics
+          path: runtime-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
