@@ -23,12 +23,6 @@ service cloud.firestore {
         && userDoc(request.auth.uid).data.approved == true
         && userDoc(request.auth.uid).data.active == true;
     }
-    function activeTeacher() {
-      return signedIn()
-        && userDoc(request.auth.uid).data.role == 'teacher'
-        && userDoc(request.auth.uid).data.approved == true
-        && userDoc(request.auth.uid).data.active == true;
-    }
     match /studentRoster/{studentId} {
       // Public exact-ID lookup is needed for self-registration. Listing remains admin-only.
       allow get: if true;
@@ -45,6 +39,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/studentRoster/$(request.resource.data.studentId))
         && get(/databases/$(database)/documents/studentRoster/$(request.resource.data.studentId)).data.fullName == request.resource.data.fullName
         && getAfter(/databases/$(database)/documents/studentIdIndex/$(request.resource.data.studentId)).data.uid == request.auth.uid
+      ) || (
+        signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'teacher'
+        && request.resource.data.approved == true
+        && request.resource.data.active == true
+        && exists(/databases/$(database)/documents/teacherRoster/$(request.resource.data.formationCode))
+        && get(/databases/$(database)/documents/teacherRoster/$(request.resource.data.formationCode)).data.active == true
+        && getAfter(/databases/$(database)/documents/teacherIdIndex/$(request.resource.data.formationCode)).data.uid == request.auth.uid
       );
       allow update, delete: if activeAdmin();
     }
