@@ -11,6 +11,12 @@ service cloud.firestore {
         && userDoc(request.auth.uid).data.approved == true
         && userDoc(request.auth.uid).data.active == true;
     }
+    function activeTeacher() {
+      return signedIn()
+        && userDoc(request.auth.uid).data.role == 'teacher'
+        && userDoc(request.auth.uid).data.approved == true
+        && userDoc(request.auth.uid).data.active == true;
+    }
     function activeStudent() {
       return signedIn()
         && userDoc(request.auth.uid).data.role == 'student'
@@ -44,6 +50,7 @@ service cloud.firestore {
     }
     match /studentIdIndex/{studentId} {
       allow read: if activeAdmin()
+        || (activeTeacher() && resource.data.published == true)
         || (activeStudent() && resource.data.uid == request.auth.uid);
       allow create: if activeAdmin() || (
         signedIn()
@@ -54,6 +61,15 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.studentId == studentId
       );
       allow update, delete: if activeAdmin();
+    }
+    match /teacherRoster/{teacherId} {
+      allow get: if activeAdmin()
+        || (activeTeacher() && userDoc(request.auth.uid).data.formationCode == teacherId);
+      allow list, create, update, delete: if activeAdmin();
+    }
+    match /teacherCodeIndex/{code} {
+      allow get: if true;
+      allow list, create, update, delete: if activeAdmin();
     }
     match /results/{resultId} {
       allow create, update, delete: if activeAdmin();
