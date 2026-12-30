@@ -1,0 +1,124 @@
+name: Diagnose Amla Android WebView
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    name: Build standalone Android WebView test APK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify Android SDK
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Create diagnostic web page
+        run: |
+          mkdir -p www
+          cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Amla WebView Diagnostic</title>
+            <style>
+              * { box-sizing: border-box; }
+              body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #102a43; color: white; font-family: Arial, sans-serif; text-align: center; }
+              main { max-width: 440px; padding: 32px 24px; border: 2px solid #54d6a0; border-radius: 20px; background: #183b56; }
+              h1 { color: #70e1b5; font-size: 28px; }
+              p { font-size: 18px; line-height: 1.5; }
+              strong { color: #ffe08a; }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>Android WebView is working</h1>
+              <p>Amla Boys School Online Portal diagnostic test.</p>
+              <p>If this message is visible, Android successfully loaded the app's local web page.</p>
+              <p><strong>TEST PASSED</strong></p>
+            </main>
+          </body>
+          </html>
+          HTML
+
+      - name: Create Capacitor project
+        run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "amla-webview-diagnostic",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "6.2.0",
+              "@capacitor/core": "6.2.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "6.2.0"
+            }
+          }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "af.amla.boysschool.portaltest",
+            "appName": "Amla WebView Diagnostic",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          JSON
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Maven Central mirror
+        run: |
+          cat > /tmp/amla-gradle-init.gradle <<'GRADLE'
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+          allprojects {
+            repositories {
+              all { repository ->
+                if (repository instanceof MavenArtifactRepository && repository.url.toString().contains("repo.maven.apache.org/maven2")) {
+                  repository.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                }
+              }
+              whenObjectAdded { repository ->
+                if (repository instanceof MavenArtifactRepository && repository.url.toString().contains("repo.maven.apache.org/maven2")) {
+                  repository.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                }
+              }
+            }
+          }
+          GRADLE
+
+      - name: Build diagnostic APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --init-script /tmp/amla-gradle-init.gradle assembleDebug
+
+      - name: Upload diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Amla-WebView-Diagnostic-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
