@@ -1957,11 +1957,19 @@ function updateNetworkStatus(){
 window.addEventListener("offline",()=>{if(networkStatus)networkStatus.dataset.offlineSeen="yes";updateNetworkStatus();});
 window.addEventListener("online",()=>{updateNetworkStatus();if(networkStatus?.dataset.offlineSeen==="yes")setTimeout(()=>window.location.reload(),900);});
 updateNetworkStatus();
-await authPersistence;
+// Register the auth observer immediately. Waiting for setPersistence here can
+// prevent the portal from completing startup in some Android WebViews.
 onAuthStateChanged(auth,async user=>{
  if(registrationInProgress)return;
  if(!user){show(null);return;}
- try{await activateSignedInUser(user);}catch(e){show(null);setMsg($("#loginMsg"),friendly(e),"error");}
+ try{
+  await authPersistence;
+  await activateSignedInUser(user);
+ }catch(e){
+  console.error("Portal session restore failed",e);
+  show(null);
+  setMsg($("#loginMsg"),friendly(e),"error");
+ }
 });
 /* Administrator-only roster import. Expected column headings may be English or Pashto. */
 $("#importRosterBtn").onclick=async()=>{
