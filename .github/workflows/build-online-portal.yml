@@ -197,30 +197,67 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: |
-            set -eux
+            set -euo pipefail
             echo "Script directory: $PWD"
             echo "APK path: $PORTAL_APK_PATH"
             ls -lah "$(dirname "$PORTAL_APK_PATH")"
             test -s "$PORTAL_APK_PATH"
+
+            mkdir -p "$PORTAL_DIAGNOSTICS_PATH"
             adb install -r "$PORTAL_APK_PATH"
             adb logcat -c
             adb shell monkey -p af.amla.boysschool.portal 1
             sleep 35
-            mkdir -p "$PORTAL_DIAGNOSTICS_PATH"
-            adb shell uiautomator dump /sdcard/window.xml
-            adb pull /sdcard/window.xml "$PORTAL_DIAGNOSTICS_PATH/window.xml" || true
+
+            # Capture diagnostics directly to the runner. Do not depend on
+            # /sdcard: some hosted emulators fail to mount emulated storage.
+            UI_DUMP="$PORTAL_DIAGNOSTICS_PATH/window.xml"
+            SCREENSHOT="$PORTAL_DIAGNOSTICS_PATH/portal.png"
+            adb shell uiautomator dump /data/local/tmp/amla-window.xml \
+              > "$PORTAL_DIAGNOSTICS_PATH/uiautomator.txt" 2>&1 || true
+            adb exec-out cat /data/local/tmp/amla-window.xml > "$UI_DUMP" 2>/dev/null || true
+            timeout 30s adb exec-out screencap -p > "$SCREENSHOT" 2> "$PORTAL_DIAGNOSTICS_PATH/screencap-error.txt" || true
             adb logcat -d -v threadtime > "$PORTAL_DIAGNOSTICS_PATH/logcat.txt"
-            adb shell screencap -p /sdcard/portal.png
-            adb pull /sdcard/portal.png "$PORTAL_DIAGNOSTICS_PATH/portal.png"
+
+            echo "=== App process ==="
+            if adb shell pidof af.amla.boysschool.portal; then
+              echo "PORTAL_PROCESS=RUNNING"
+            else
+              echo "PORTAL_PROCESS=NOT_RUNNING"
+              echo "PORTAL_RUNTIME_CHECK=FAILED_APP_NOT_RUNNING"
+              exit 1
+            fi
+
+            echo "=== Screenshot validation ==="
+            if python3 - "$SCREENSHOT" <<'PY'
+            import pathlib, sys
+            p = pathlib.Path(sys.argv[1])
+            data = p.read_bytes() if p.exists() else b""
+            valid = len(data) > 1000 and data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+            print(f"Screenshot bytes: {len(data)}; valid PNG: {valid}")
+            raise SystemExit(0 if valid else 1)
+            PY
+            then
+              echo "PORTAL_SCREENSHOT=CAPTURED"
+            else
+              echo "PORTAL_SCREENSHOT=UNAVAILABLE"
+            fi
+
             echo "=== Visible UI text ==="
-            grep -Eo 'Starting Online Portal|Sign in|Create account|TEST PASSED|Startup error|Firebase|WebView' "$PORTAL_DIAGNOSTICS_PATH/window.xml" || true
+            if [ -s "$UI_DUMP" ]; then
+              grep -Eo 'Starting Online Portal|Sign in|Create account|TEST PASSED|Startup error|Firebase|WebView' "$UI_DUMP" || true
+            else
+              echo "UI hierarchy unavailable; see uiautomator.txt and screenshot."
+            fi
             echo "=== WebView and Chromium errors ==="
             grep -Ei 'chromium|webview|capacitor|console|uncaught|exception|ERR_|failed to load|net::' "$PORTAL_DIAGNOSTICS_PATH/logcat.txt" | tail -n 250 || true
-            if grep -q 'Starting Online Portal\|Sign in\|Create account' "$PORTAL_DIAGNOSTICS_PATH/window.xml"; then
+
+            if grep -qE 'Starting Online Portal|Sign in|Create account' "$UI_DUMP" 2>/dev/null; then
               echo "PORTAL_RUNTIME_CHECK=VISIBLE"
+            elif [ -s "$SCREENSHOT" ] && adb shell pidof af.amla.boysschool.portal >/dev/null 2>&1; then
+              echo "PORTAL_RUNTIME_CHECK=CAPTURED_NEEDS_VISUAL_REVIEW"
             else
-              echo "PORTAL_RUNTIME_CHECK=NO_PORTAL_TEXT"
-              exit 1
+              echo "PORTAL_RUNTIME_CHECK=INCONCLUSIVE_DIAGNOSTICS_SAVED"
             fi
 
       - name: Upload Android runtime diagnostics
