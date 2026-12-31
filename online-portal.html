@@ -1033,9 +1033,11 @@ $("#studentSearchMode")?.addEventListener("change",renderStudentDirectory);
 
 function closeStudentDetailsDialog(){
  const dialog=$("#studentDetailsDialog");
- if(dialog?.open&&history.state?.portalDialog==="studentDetailsDialog"){history.back();return;}
- if(dialog?.open)dialog.close();
+ if(!dialog?.open)return;
+ const restoreHistory=history.state?.portalDialog==="studentDetailsDialog";
+ dialog.close();
  translatePortal(languageBeforeStudentDialog||"en");
+ if(restoreHistory){try{history.back();}catch(e){}}
 }
 $("#closeStudentDialog")?.addEventListener("click",closeStudentDetailsDialog);
 $("#studentDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#studentDetailsDialog"))closeStudentDetailsDialog();});
@@ -1265,7 +1267,13 @@ function renderAcademicStatistics(records,selectedYear){
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
 
 function openPortalDialog(dialog){if(!dialog)return;if(!dialog.open){try{history.pushState({...history.state,portalDialog:dialog.id},"","#dialog-"+dialog.id);}catch(e){}dialog.showModal();}}
-function closePortalDialog(dialog){if(!dialog?.open)return;if(history.state?.portalDialog===dialog.id){history.back();return;}dialog.close();}
+function closePortalDialog(dialog){
+ if(!dialog?.open)return;
+ const restoreHistory=history.state?.portalDialog===dialog.id;
+ dialog.close();
+ if(dialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+ if(restoreHistory){try{history.back();}catch(e){}}
+}
 function showAdminView(viewId,options={}){
  const ids=["dashboardHome","resultsSection","announcementSection","schoolInfoSection","manageInfoSection","studentsView","teachersView","attendanceView","fundView","timetableView","libraryView","laboratoryView","statisticsView","reportsView","settingsView","aboutView"];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle("hidden",id!==viewId);});
