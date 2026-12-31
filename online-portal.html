@@ -557,7 +557,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
  <div id="statisticsOtherCards" class="admin-shortcuts" style="margin:14px 0"></div>
  <div class="panel" style="margin-top:12px">
   <h3>Teachers and staff</h3>
-  <div id="statisticsTeacherNote" class="muted">Teacher records are not available in the portal yet. A reliable teacher count will appear after teacher profiles are implemented.</div>
+  <div id="statisticsTeacherNote" class="muted">Loading teacher and staff statistics…</div><div id="statisticsTeacherPositions" class="admin-shortcuts" style="margin-top:12px"></div>
  </div>
 </section>
 
@@ -1066,7 +1066,7 @@ async function loadAcademicStatistics(){
   const resultSnap=await readDocs(collection(db,"results"));
   academicStatisticsCache=[];
   resultSnap.forEach(d=>{const x=d.data()||{};if(x.published===true)academicStatisticsCache.push(x);});
-  schoolStatisticsExtra={fund:[],announcements:0,schoolInfo:0,loadWarnings:[]};
+  schoolStatisticsExtra={fund:[],announcements:0,schoolInfo:0,teachers:[],loadWarnings:[]};
   try{
    const fundSnap=await readDocs(collection(db,"schoolFund"));
    schoolStatisticsExtra.fund=fundSnap.docs.map(d=>d.data()||{});
@@ -1078,6 +1078,12 @@ async function loadAcademicStatistics(){
    announcementSnap.forEach(d=>{const x=d.data()||{};if(x.kind==="spreadsheet")schoolStatisticsExtra.schoolInfo++;else schoolStatisticsExtra.announcements++;});
   }catch(announcementError){
    schoolStatisticsExtra.loadWarnings.push("Announcement totals unavailable: "+friendly(announcementError));
+  }
+  try{
+   const teacherSnap=await readDocs(collection(db,"teacherRoster"));
+   schoolStatisticsExtra.teachers=teacherSnap.docs.map(d=>({id:d.id,...(d.data()||{})}));
+  }catch(teacherError){
+   schoolStatisticsExtra.loadWarnings.push("Teacher totals unavailable: "+friendly(teacherError));
   }
   const years=[...new Set(academicStatisticsCache.map(x=>studentText(x.term||x.studentInfo?.schoolYear||"").trim()).filter(Boolean))].sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}));
   academicStatisticsYearCount=years.length;
@@ -1120,6 +1126,26 @@ function renderSchoolWideStatistics(records,extra,selectedYear){
   const card=document.createElement("div");card.className="shortcut";
   const b=document.createElement("b");b.textContent=String(value);const span=document.createElement("span");span.textContent=label;card.append(b,span);cards.append(card);
  });
+ const teachers=Array.isArray(extra.teachers)?extra.teachers:[];
+ const activeTeachers=teachers.filter(t=>t.active!==false);
+ const inactiveTeachers=teachers.length-activeTeachers.length;
+ const teacherNote=$("#statisticsTeacherNote"),positionBox=$("#statisticsTeacherPositions");
+ if(teacherNote)teacherNote.textContent="ټول ښوونکي او کارکوونکي: "+teachers.length+" · فعال: "+activeTeachers.length+" · غیرفعال: "+inactiveTeachers;
+ if(positionBox){
+  positionBox.replaceChildren();
+  const positions=new Map();
+  teachers.forEach(t=>{
+   const position=studentText(t.position||"نامعلومه دنده").trim()||"نامعلومه دنده";
+   positions.set(position,(positions.get(position)||0)+1);
+  });
+  [...positions.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).forEach(([position,count])=>{
+   const card=document.createElement("div");card.className="shortcut";
+   const b=document.createElement("b");b.textContent=String(count);
+   const span=document.createElement("span");span.textContent=position;
+   card.append(b,span);positionBox.append(card);
+  });
+  if(!teachers.length&&!extra.loadWarnings?.some(w=>w.startsWith("Teacher totals unavailable:")))positionBox.textContent="No teacher records found in teacherRoster.";
+ }
  translatePortal(currentPortalLanguage);
 }
 function renderAcademicStatistics(records,selectedYear){
