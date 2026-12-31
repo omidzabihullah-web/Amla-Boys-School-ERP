@@ -2884,7 +2884,8 @@ $("#publishExcelBtn").onclick=async()=>{
    if(!languageOriginals.has(node))languageOriginals.set(node,node.nodeValue);
    const original=languageOriginals.get(node),trimmed=original.trim();
    if(!trimmed)continue;
-   const translated=lang==="en"?trimmed:(dict[trimmed]||trimmed);
+   const forcedPashtoStatus={"Passed":"ټولګي لوړتيا","Pass":"ټولګي لوړتيا","Failed":"ټولګي تکرار","Fail":"ټولګي تکرار","Conditional":"مشروط","Excused":"معذرتي","Excluded":"محروم","Not recorded":"ثبت نه دی شوی","Not Recorded":"ثبت نه دی شوی","Unknown":"ثبت نه دی شوی","ثبت شوي نه دي":"ثبت نه دی شوی","ثبت شوی نه دی":"ثبت نه دی شوی"};
+   const translated=forcedPashtoStatus[trimmed]||(lang==="en"?trimmed:(dict[trimmed]||trimmed));
    const nextValue=original.replace(trimmed,translated);if(node.nodeValue!==nextValue)node.nodeValue=nextValue;
   }
   document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
