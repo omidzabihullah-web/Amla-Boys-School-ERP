@@ -509,7 +509,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <section class="admin-section hidden" id="studentsView">
 <h2>Students</h2>
 
-<div class="row"><select id="studentSearchMode" aria-label="Search field"><option value="both">Search by name or ID</option><option value="name">Search by name</option><option value="id">Search by student ID</option><option value="subject">Search by subject</option></select><input id="studentSearch" type="search" placeholder="Enter student name or ID" aria-label="Search students"><button type="button" class="secondary" id="refreshStudents">Refresh</button></div>
+<div class="row"><select id="studentSearchMode" aria-label="Search field"><option value="both">Search by name or ID</option><option value="name">Search by name</option><option value="id">Search by student ID</option><option value="subject">Search by subject</option></select><input id="studentSearch" type="search" placeholder="Enter student name or ID" aria-label="Search students"></div>
 <div id="studentsSummary" class="muted" aria-live="polite">Loading students…</div>
 <div id="studentsDirectory" class="student-directory">Loading published student records…</div>
 
@@ -935,7 +935,6 @@ function renderPublishedResults(){
  table.append(tbody);box.append(table);
 }
 $("#publishedResultsSearch")?.addEventListener("input",renderPublishedResults);
-$("#refreshPublishedResults")?.addEventListener("click",loadPublishedResults);
 
 async function loadAdminStudents(){
  const box=$("#studentsDirectory");if(!box)return;
@@ -1011,7 +1010,6 @@ async function loadAdminStudents(){
 }
 $("#studentSearch")?.addEventListener("input",renderStudentDirectory);
 $("#studentSearchMode")?.addEventListener("change",renderStudentDirectory);
-$("#refreshStudents")?.addEventListener("click",loadAdminStudents);
 function closeStudentDetailsDialog(){
  const dialog=$("#studentDetailsDialog");
  if(dialog?.open&&history.state?.portalDialog==="studentDetailsDialog"){history.back();return;}
@@ -1218,7 +1216,6 @@ function renderAcademicStatistics(records,selectedYear){
  translatePortal(currentPortalLanguage);
 }
 $("#statisticsYear")?.addEventListener("change",()=>{const year=$("#statisticsYear").value;renderAcademicStatistics(academicStatisticsCache,year);renderSchoolWideStatistics(academicStatisticsCache,schoolStatisticsExtra,year);});
-$("#refreshStatistics")?.addEventListener("click",loadAcademicStatistics);
 function openPortalDialog(dialog){if(!dialog)return;if(!dialog.open){try{history.pushState({...history.state,portalDialog:dialog.id},"","#dialog-"+dialog.id);}catch(e){}dialog.showModal();}}
 function closePortalDialog(dialog){if(!dialog?.open)return;if(history.state?.portalDialog===dialog.id){history.back();return;}dialog.close();}
 function showAdminView(viewId,options={}){
@@ -1662,7 +1659,6 @@ $("#saveFundEntry").onclick=async()=>{
  }catch(e){setMsg($("#fundMsg"),friendly(e),"error");}
  finally{btn.disabled=false;}
 };
-$("#refreshFund").onclick=loadSchoolFund;
 $("#clearFundHistory").onclick=async()=>{
  const btn=$("#clearFundHistory");
  if(!confirm("Delete ALL school fund transactions? This cannot be undone."))return;
@@ -1695,7 +1691,6 @@ $("#teacherPhotoTap")?.addEventListener("click",()=>{if(!$("#teacherPhotoTap").d
 $("#teacherDialogClose")?.addEventListener("click",()=>closePortalDialog($("#teacherDetailsDialog")));
 $("#teacherDetailsDialog")?.addEventListener("click",e=>{if(e.target===$("#teacherDetailsDialog"))closePortalDialog($("#teacherDetailsDialog"));});
 $("#teacherSearch")?.addEventListener("input",renderTeacherRoster);
-$("#refreshTeacherRoster")?.addEventListener("click",loadTeacherRoster);
 $("#saveTeacherProfile")?.addEventListener("click",async()=>{const btn=$("#saveTeacherProfile"),id=$("#teacherDetailsDialog").dataset.teacherId;btn.disabled=true;try{if(activePortalRole!=="admin")throw Error("Administrator access required.");const data={};$("#teacherDetailsForm").querySelectorAll("[name]").forEach(el=>data[el.name]=el.value.trim());data.formationCode=normalizedTeacherCode(data.formationCode);data.phoneKey=normalizedTeacherPhone(data.phone);data.updatedAt=serverTimestamp();data.updatedBy=auth.currentUser.uid;const cached=teacherRosterCache.find(x=>x.id===id),batch=writeBatch(db);batch.set(doc(db,"teacherRoster",id),data,{merge:true});if(cached?.phoneKey&&cached.phoneKey!==data.phoneKey)batch.set(doc(db,"teacherPhoneIndex",cached.phoneKey),{active:false,updatedAt:serverTimestamp()},{merge:true});if(data.phoneKey&&data.formationCode)batch.set(doc(db,"teacherPhoneIndex",data.phoneKey),{formationCode:data.formationCode,active:true,updatedAt:serverTimestamp()},{merge:true});await batch.commit();if(cached)Object.assign(cached,data);$("#teacherDialogTitle").textContent=data.fullName||"Teacher profile";$("#teacherDialogSubtitle").textContent=[data.position,data.formationCode].filter(Boolean).join(" · ");renderTeacherRoster();$("#teacherDetailsDialog").close();setMsg($("#teacherRosterMsg"),"Teacher profile updated successfully.","success");}catch(e){alert("Could not save teacher profile: "+friendly(e));}finally{btn.disabled=false;}});
 $("#teacherPhotoInput")?.addEventListener("change",async e=>{
  const file=e.target.files?.[0],id=$("#teacherDetailsDialog").dataset.teacherId;
