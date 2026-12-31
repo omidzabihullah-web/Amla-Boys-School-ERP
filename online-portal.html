@@ -1378,6 +1378,12 @@ $("#sidebarBackdrop")?.addEventListener("click",()=>{if(history.state?.drawerOpe
 $("#sidebarLogout")?.addEventListener("click",logout);
 window.addEventListener("popstate",e=>{
  const state=e.state||{adminView:"dashboardHome",appRoot:true};
+ const activeDialog=document.querySelector("dialog[open]");
+ if(activeDialog){
+  activeDialog.close();
+  if(activeDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+  return;
+ }
  if(state.portalDialog){
   const dialog=document.getElementById(state.portalDialog);
   if(dialog?.open)dialog.close();
@@ -3041,6 +3047,8 @@ $("#publishExcelBtn").onclick=async()=>{
   const adminPanel=document.getElementById("adminPanel");
   const adminVisible=adminPanel&&!adminPanel.classList.contains("hidden");
   const state=history.state||{};
+  const activeDialog=document.querySelector("dialog[open]");
+  if(activeDialog&&!canGoBack){activeDialog.close();if(activeDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");return;}
   if(adminVisible){
    const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome"&&!state.settingsPage&&!state.drawerOpen;
    if(atDashboard){
