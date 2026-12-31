@@ -50,7 +50,7 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .sidebar-bottom{margin-top:auto;border-top:1px solid #ffffff24;padding:11px 7px 2px;display:grid;gap:3px}
 .sidebar-bottom small{color:#9bb8dc;letter-spacing:.7px;font-size:8px}.sidebar-bottom span{font-size:10px;color:#fff}
 .admin-content{min-width:0;width:100%}
-.sidebar-toggle-row{display:flex;align-items:center;min-height:34px;margin:0 0 8px}.sidebar-toggle{width:40px;height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #d8e3ef;border-radius:9px;background:#fff;color:#0a4c86;cursor:pointer;box-shadow:0 2px 7px #0b31500d}.sidebar-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:currentColor}.admin-layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}.admin-layout.sidebar-collapsed>.admin-sidebar{display:none}
+.sidebar-toggle-row{display:flex;align-items:center;gap:9px;min-height:34px;margin:0 0 8px}.portal-refresh-button{width:36px;height:36px;flex:0 0 36px;display:inline-grid;place-items:center;padding:0;border:1px solid #d8e3ef;border-radius:50%;background:#fff;color:#1769b2;box-shadow:0 2px 7px #0b31500d;transition:transform .18s ease,background .18s ease}.portal-refresh-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.portal-refresh-button:active{transform:rotate(-35deg)}.portal-refresh-button:disabled{opacity:.55}.admin-layout.drawer-open .portal-refresh-button{visibility:hidden;pointer-events:none}.portal-refresh-button.is-refreshing svg{animation:portalRefreshSpin .8s linear infinite}@keyframes portalRefreshSpin{to{transform:rotate(360deg)}}.sidebar-toggle{width:40px;height:36px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid #d8e3ef;border-radius:9px;background:#fff;color:#0a4c86;cursor:pointer;box-shadow:0 2px 7px #0b31500d}.sidebar-toggle span{display:block;width:19px;height:2px;border-radius:2px;background:currentColor}.admin-layout.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}.admin-layout.sidebar-collapsed>.admin-sidebar{display:none}
  .admin-section .notice{margin:12px 0}.admin-section .notice .row{align-items:center;gap:12px;padding:5px 0}.admin-section .notice .row strong{overflow-wrap:anywhere;text-align:right}.admin-section .notice ul{margin:9px 0 0;padding-left:20px;line-height:1.8}.danger{background:#b83232!important;color:#fff!important;border:1px solid #a52626!important}.danger:hover{background:#922525!important}
 .admin-home{min-height:calc(100vh - 112px);display:flex;flex-direction:column;gap:12px}
 .dashboard-analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:2px}
@@ -453,7 +453,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
  <div class="sidebar-bottom"><small>AMLA BOYS SCHOOL</small><span>Administrator Panel</span></div>
 </aside>
 <div class="admin-content">
-<div class="sidebar-toggle-row"><button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Open navigation menu" aria-expanded="false" title="Open navigation menu"><span></span><span></span><span></span></button></div>
+<div class="sidebar-toggle-row"><button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Open navigation menu" aria-expanded="false" title="Open navigation menu"><span></span><span></span><span></span></button><button type="button" id="portalRefreshButton" class="portal-refresh-button" aria-label="Refresh current page" title="Refresh current page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4.5 10a7.5 7.5 0 0 1 12.8-4.8L20 8M4 17v-5h5m10.5 2a7.5 7.5 0 0 1-12.8 4.8L4 16"/></svg></button></div>
 <div class="admin-home" id="dashboardHome">
 <div class="admin-top"><div><h2>School dashboard</h2><span class="pill">Administrator workspace</span><p class="muted">Manage Amla Boys School from one place.</p></div></div>
 <div class="dashboard-analytics">
@@ -1832,7 +1832,8 @@ async function refreshPortalData(){
   focused.closest?.("form")
  );
  const dialogOpen=[...document.querySelectorAll("dialog")].some(dialog=>dialog.open);
- if(portalRefreshBusy||userIsEditing||dialogOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ const drawerOpen=!!(history.state?.drawerOpen||document.querySelector(".admin-layout.drawer-open"));
+ if(portalRefreshBusy||userIsEditing||dialogOpen||drawerOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
  portalRefreshBusy=true;
  try{
   if(activePortalRole==="student"&&activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);
@@ -1844,26 +1845,25 @@ async function refreshPortalData(){
  }catch(error){console.warn("Automatic portal refresh failed:",error);}
  finally{portalRefreshBusy=false;}
 }
-// Pull down at the top of the currently visible panel to refresh only that panel.
-let panelPullStart=null,panelPullBusy=false;
+// Refresh is explicit: use the round toolbar button, never a pull-down gesture.
+let panelRefreshBusy=false;
 const panelRefreshers={
  dashboardHome:loadDashboardCharts,studentsView:loadAdminStudents,teachersView:loadTeacherRoster,
  resultsSection:loadPublishedResults,announcementSection:loadAnnouncements,
  schoolInfoSection:loadAdminPublishedInformation,manageInfoSection:loadAdminPublishedInformation,
  fundView:loadSchoolFund,statisticsView:loadAcademicStatistics
 };
-document.addEventListener("touchstart",e=>{const p=e.touches?.[0];if(!p)return;const content=$(".admin-content");if(!content||!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;panelPullStart={y:p.clientY,x:p.clientX,atTop:content.scrollTop<=0};},{passive:true});
-document.addEventListener("touchend",async e=>{
- const p=e.changedTouches?.[0],start=panelPullStart;panelPullStart=null;
- if(!p||!start||panelPullBusy||!start.atTop||p.clientY-start.y<85||Math.abs(p.clientX-start.x)>65)return;
+$("#portalRefreshButton")?.addEventListener("click",async()=>{
+ const btn=$("#portalRefreshButton"),layout=$(".admin-layout");
+ if(!btn||panelRefreshBusy||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden||layout?.classList.contains("drawer-open")||document.querySelector("dialog[open]"))return;
  const active=document.querySelector(".admin-section:not(.hidden),.admin-home:not(.hidden)");
- const id=active?.id;if(!id||!panelRefreshers[id]||document.querySelector("dialog[open]"))return;
- panelPullBusy=true;const content=$(".admin-content");let note=$("#pullRefreshNotice");
- if(!note){note=document.createElement("div");note.id="pullRefreshNotice";note.className="muted";note.style.cssText="text-align:center;padding:8px;font-size:13px";content?.prepend(note);}
- note.textContent="Refreshing "+id.replace(/View|Section|Home/g,"")+"…";
- try{await panelRefreshers[id]();note.textContent="Updated";}catch(err){note.textContent="Refresh failed: "+friendly(err);}
- finally{panelPullBusy=false;setTimeout(()=>{if(note?.isConnected)note.remove();},1400);}
-},{passive:true});
+ const id=active?.id,refresh=panelRefreshers[id];
+ if(!refresh)return;
+ panelRefreshBusy=true;btn.disabled=true;btn.classList.add("is-refreshing");btn.setAttribute("aria-label","Refreshing current page");
+ try{await refresh();}
+ catch(err){alert("Refresh failed: "+friendly(err));}
+ finally{panelRefreshBusy=false;btn.disabled=false;btn.classList.remove("is-refreshing");btn.setAttribute("aria-label","Refresh current page");}
+});
 async function activateSignedInUser(user){
  activePortalUser=user;activePortalRole=null;activePortalProfile=null;
   const snap=await readDoc(doc(db,"users",user.uid));
