@@ -2915,7 +2915,7 @@ $("#publishExcelBtn").onclick=async()=>{
   languageObserverTimer=setTimeout(()=>{
    languageObserverTimer=null;
    const active=portalLanguage?.value||currentPortalLanguage;
-   if(active!=="en")translatePortal(active);
+   translatePortal(active);
   },0);
  });
  languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
