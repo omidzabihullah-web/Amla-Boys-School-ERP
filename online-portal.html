@@ -1275,7 +1275,13 @@ window.addEventListener("popstate",e=>{
  // Restore a nested Settings page only when the history entry explicitly names it.
  if(viewId==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});
  else closeSettingsPage();
- if(state.drawerOpen)openSidebar();else closeSidebar();
+ if(viewId==="dashboardHome"){
+  // Returning to the dashboard must always leave the navigation drawer hidden.
+  closeSidebar();
+  if(state.drawerOpen){
+   try{history.replaceState({...state,drawerOpen:false},"",location.href);}catch(err){}
+  }
+ }else if(state.drawerOpen)openSidebar();else closeSidebar();
  // Keep one harmless root history entry so Android's Back button returns to the
  // dashboard instead of immediately closing the WebView when the portal is at root.
  if(state.appRoot&&!state.appBackGuard){
