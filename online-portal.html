@@ -754,7 +754,6 @@ const firestorePersistence=enableIndexedDbPersistence(db).catch(error=>{if(error
 async function readDocs(queryRef){await firestorePersistence;try{return await getDocs(queryRef);}catch(error){if(!navigator.onLine){try{return await getDocsFromCache(queryRef);}catch(cacheError){}}throw error;}}
 async function readDoc(docRef){await firestorePersistence;try{return await getDoc(docRef);}catch(error){if(!navigator.onLine){try{return await getDocFromCache(docRef);}catch(cacheError){}}throw error;}}
 
-window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 let adminStudentRecords=[];
 function studentText(value){return value===null||value===undefined?"":String(value).trim();}
 function renderStudentDirectory(){
@@ -2025,6 +2024,8 @@ $("#loginBtn").onclick=async()=>{
   await activateSignedInUser(credential.user);
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
 };
+// Mark startup ready only after the sign-in handler has been attached.
+window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 $("#registerBtn").onclick=async()=>{
  const fullName=$("#registerName").value.trim(),rawId=$("#registerStudentId").value.trim();
  const password=$("#registerPassword").value,confirmPassword=$("#registerPasswordConfirm").value;
