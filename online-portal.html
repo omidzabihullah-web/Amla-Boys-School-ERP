@@ -375,7 +375,8 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
  .admin-shortcuts{grid-template-columns:1fr}
  .shortcut{min-height:100px}
 }
-\n.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.calendar-toolbar strong{flex:1;text-align:center}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;direction:ltr}.calendar-weekday,.calendar-day{min-width:0;border:1px solid #e1e9f3;border-radius:8px;text-align:center;padding:5px 1px}.calendar-weekday{background:#edf4fb;font-size:10px;font-weight:700}.calendar-day{min-height:70px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.calendar-day.today{border:2px solid #1769b2;background:#edf6ff}.calendar-day .greg{font-size:16px;font-weight:800}.calendar-day .solar,.calendar-day .lunar{font-size:9px;color:#61758c;line-height:1.2}.calendar-day.empty{border-color:transparent;background:transparent}@media(max-width:520px){.calendar-grid{gap:2px}.calendar-day{min-height:60px}.calendar-day .solar,.calendar-day .lunar{font-size:8px}}/* Keep Pashto teacher information and statistics fully right-to-left. */
+\n.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.calendar-toolbar strong{flex:1;text-align:center}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;direction:ltr}.calendar-weekday,.calendar-day{min-width:0;border:1px solid #e1e9f3;border-radius:8px;text-align:center;padding:5px 1px}.calendar-weekday{background:#edf4fb;font-size:10px;font-weight:700}.calendar-day{min-height:70px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.calendar-day.today{border:2px solid #1769b2;background:#edf6ff}.calendar-day .greg{font-size:16px;font-weight:800}.calendar-day .solar,.calendar-day .lunar{font-size:9px;color:#61758c;line-height:1.2}.calendar-day.empty{border-color:transparent;background:transparent}@media(max-width:520px){.calendar-grid{gap:2px}.calendar-day{min-height:60px}.calendar-day .solar,.calendar-day .lunar{font-size:8px}}.student-statistics-view{margin-top:18px;padding-top:14px;border-top:2px solid var(--line,#dce5ee)}.student-statistics-view .panel{margin-top:10px}
+/* Keep Pashto teacher information and statistics fully right-to-left. */
 #statisticsView,#teachersView,.teacher-details-dialog{direction:rtl;text-align:right}
 #statisticsView .row,#statisticsView .statistics-donut-wrap{direction:rtl}
 #statisticsView table{direction:rtl}
@@ -658,7 +659,7 @@ body.dark .statistics-donut-center small{color:#b7c6d8}
 <div class="row"><div><h2>Student dashboard</h2><span class="pill">Student account</span></div><button class="secondary" id="logoutStudent">Sign out</button></div>
 <div id="studentInfo" class="muted"></div><div class="notice"><b>Change your password</b><label for="currentStudentPassword">Current password</label><div class="password-wrap"><input id="currentStudentPassword" type="password" autocomplete="current-password"><button class="password-toggle" type="button" data-password-target="currentStudentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><label for="newStudentPassword">New password (at least 8 characters)</label><div class="password-wrap"><input id="newStudentPassword" type="password" autocomplete="new-password"><button class="password-toggle" type="button" data-password-target="newStudentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button id="changeStudentPassword" type="button" style="margin-top:10px">Update password</button><div id="passwordChangeMsg" class="muted"></div></div>
 <div class="row" style="margin:12px 0"><button type="button" class="secondary" id="openStudentCalendar">Calendar / تقویم</button></div><section id="studentCalendarSection" class="hidden"><div class="calendar-toolbar"><button type="button" class="secondary" id="studentCalendarPrev">‹</button><strong id="studentCalendarMonthTitle"></strong><button type="button" class="secondary" id="studentCalendarNext">›</button><button type="button" class="secondary" id="studentCalendarToday">Today</button></div><div id="studentCalendarGrid" class="calendar-grid"></div><button type="button" class="secondary" id="closeStudentCalendar">Back to student dashboard</button></section>
-<hr><h2>My results</h2><div id="studentResults"></div>
+<div class="row" style="margin:12px 0"><button type="button" class="secondary" id="openStudentStatistics">احصايه / Statistics</button></div><hr><h2>My results</h2><div id="studentResults"></div>
 <hr><h2>School information</h2><div id="studentInformation"></div>
 </section>
 
@@ -1280,6 +1281,11 @@ function closePortalDialog(dialog){
 let portalCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 const calendarTargets=[{title:"#calendarMonthTitle",grid:"#calendarGrid",prev:"#calendarPrev",next:"#calendarNext",today:"#calendarToday"},{title:"#studentCalendarMonthTitle",grid:"#studentCalendarGrid",prev:"#studentCalendarPrev",next:"#studentCalendarNext",today:"#studentCalendarToday"}];
 function calendarDateText(date,locale,calendar){try{return new Intl.DateTimeFormat(locale+"-u-ca-"+calendar,{day:"numeric"}).format(date)}catch(e){return new Intl.DateTimeFormat(locale,{day:"numeric"}).format(date)}}
+const studentStatsButton=$("#openStudentStatistics");
+const statsView=$("#statisticsView");
+const statsHomeParent=statsView?.parentElement;
+const statsHomeNext=statsView?.nextSibling;
+studentStatsButton?.addEventListener("click",()=>{if(!statsView)return;statsView.classList.remove("hidden");statsView.scrollIntoView({behavior:"smooth",block:"start"});loadAcademicStatistics();});
 function renderCalendar(){const m=portalCalendarMonth,first=new Date(m.getFullYear(),m.getMonth(),1),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),locale=currentPortalLanguage==="ps"?"ps-AF":currentPortalLanguage==="fa"?"fa-AF":"en-US";const heading=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric"}).format(first)+" · "+calendarDateText(first,locale,"persian")+" شمسي · "+calendarDateText(first,locale,"islamic-umalqura")+" قمري";calendarTargets.forEach(t=>{const grid=$(t.grid);if(!grid)return;$(t.title).textContent=heading;grid.replaceChildren();["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>{const e=document.createElement("div");e.className="calendar-weekday";e.textContent=d;grid.append(e)});for(let i=0;i<first.getDay();i++){const e=document.createElement("div");e.className="calendar-day empty";grid.append(e)}for(let d=1;d<=days;d++){const date=new Date(m.getFullYear(),m.getMonth(),d),cell=document.createElement("div");cell.className="calendar-day"+(date.toDateString()===new Date().toDateString()?" today":"");const g=document.createElement("span");g.className="greg";g.textContent=d;const p=document.createElement("span");p.className="solar";p.textContent=calendarDateText(date,locale,"persian")+" شمسي";const h=document.createElement("span");h.className="lunar";h.textContent=calendarDateText(date,locale,"islamic-umalqura")+" قمري";cell.append(g,p,h);grid.append(cell)}})}
 function shiftCalendar(n){portalCalendarMonth=new Date(portalCalendarMonth.getFullYear(),portalCalendarMonth.getMonth()+n,1);renderCalendar()}
 calendarTargets.forEach(t=>{$(t.prev)?.addEventListener("click",()=>shiftCalendar(-1));$(t.next)?.addEventListener("click",()=>shiftCalendar(1));$(t.today)?.addEventListener("click",()=>{portalCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);renderCalendar()})});
@@ -1447,6 +1453,18 @@ function show(role){
  if(!role)window.__amlaAdminHistoryReady=false;
  if((role==="admin"||role==="teacher")&&!window.__amlaAdminHistoryReady){try{history.replaceState({adminView:"dashboardHome",appRoot:true,drawerOpen:false},"","#admin-dashboardHome");history.pushState({adminView:"dashboardHome",appRoot:true,appBackGuard:true,drawerOpen:false},"","#admin-dashboardHome");window.__amlaAdminHistoryReady=true;}catch(e){}}
  $("#studentPanel").classList.toggle("hidden",role!=="student");
+ const studentStats=$("#statisticsView");
+ if(studentStats){
+  if(role==="student"){
+   $("#studentPanel").appendChild(studentStats);
+   studentStats.classList.add("student-statistics-view");
+  }else if(statsHomeParent){
+   statsHomeParent.insertBefore(studentStats,statsHomeNext&&statsHomeNext.parentNode===statsHomeParent?statsHomeNext:null);
+   studentStats.classList.remove("student-statistics-view");
+   studentStats.classList.add("hidden");
+  }
+ }
+
  const announcementsPanel=$("#announcementsPanel");
  if(announcementsPanel)announcementsPanel.classList.toggle("hidden",!role);
  // Clear sign-in credentials whenever the user returns to the signed-out screen.
