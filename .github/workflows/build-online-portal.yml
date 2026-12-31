@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/excel-results-importer
+      - fix/teacher-photo-tap-from-working-build-187
     paths:
       - "online-portal.html"
       - ".github/workflows/build-online-portal.yml"
