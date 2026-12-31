@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/excel-results-importer
+      - fix/portal-build-48-requested-updates
     paths:
       - "online-portal.html"
       - ".github/workflows/build-online-portal.yml"
