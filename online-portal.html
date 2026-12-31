@@ -8,6 +8,7 @@
 <style>
 :root{--blue:#07366c;--blue2:#1769b2;--bg:#f4f7fb;--ink:#1c2e45;--muted:#66788e;--line:#e2e9f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
+#pullRefreshIndicator{position:fixed;z-index:3000;top:0;left:50%;transform:translate(-50%,-110%);padding:9px 16px;border-radius:0 0 14px 14px;background:#073b7a;color:#fff;font-size:12px;font-weight:700;box-shadow:0 5px 16px #06265330;transition:transform .16s ease;pointer-events:none;white-space:nowrap}#pullRefreshIndicator.visible{transform:translate(-50%,8px)}#pullRefreshIndicator.refreshing{background:#1769b2}
 body{font-size:calc(15px * var(--portal-font-scale,1))}
 .side-link .side-icon svg{width:calc(19px * var(--portal-icon-scale,1));height:calc(19px * var(--portal-icon-scale,1))}
 .sidebar-logout .side-icon svg{width:calc(21px * var(--portal-icon-scale,1));height:calc(21px * var(--portal-icon-scale,1))}
@@ -1822,6 +1823,54 @@ async function refreshPortalData(){
  }catch(error){console.warn("Automatic portal refresh failed:",error);}
  finally{portalRefreshBusy=false;}
 }
+async function refreshCurrentPortalPage(){
+ if(portalRefreshBusy)return;
+ if(!navigator.onLine)throw Error("You are offline. Connect to the internet and pull down again.");
+ const view=(history.state||{}).adminView||"dashboardHome";
+ if(activePortalRole==="student"){if(activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);return;}
+ if(activePortalRole!=="admin"&&activePortalRole!=="teacher")return;
+ switch(view){
+  case "dashboardHome":await Promise.all([loadDashboardCharts(),loadAnnouncements()]);break;
+  case "resultsSection":if(activePortalRole==="admin")await loadPublishedResults();break;
+  case "announcementSection":await loadAnnouncements();break;
+  case "manageInfoSection":await loadAdminPublishedInformation();break;
+  case "studentsView":await loadAdminStudents();break;
+  case "teachersView":await loadTeacherRoster();break;
+  case "fundView":if(activePortalRole==="admin")await loadSchoolFund();break;
+  case "statisticsView":await loadAcademicStatistics();break;
+  default:break;
+ }
+}
+const pullIndicator=document.createElement("div");
+pullIndicator.id="pullRefreshIndicator";pullIndicator.setAttribute("role","status");pullIndicator.setAttribute("aria-live","polite");
+pullIndicator.textContent="Pull down to refresh";document.body.append(pullIndicator);
+let pullStartY=0,pullDistance=0,pullTracking=false,pullInProgress=false;
+const pullLimit=78;
+document.addEventListener("touchstart",event=>{
+ if(pullInProgress||!auth.currentUser||!activePortalRole||event.touches.length!==1||event.target?.closest?.("dialog"))return;
+ if((window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>0)return;
+ pullStartY=event.touches[0].clientY;pullDistance=0;pullTracking=true;
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+ if(!pullTracking||pullInProgress||event.touches.length!==1)return;
+ const delta=event.touches[0].clientY-pullStartY;
+ if(delta<=0){pullTracking=false;return;}
+ if((window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>0){pullTracking=false;return;}
+ pullDistance=Math.min(delta*.55,110);
+ pullIndicator.style.transform="translate(-50%,"+Math.max(-12,pullDistance-42)+"px)";
+ pullIndicator.classList.add("visible");pullIndicator.textContent=pullDistance>=pullLimit*.55?"Release to refresh":"Pull down to refresh";
+ if(delta>8)event.preventDefault();
+},{passive:false});
+async function finishPullRefresh(){
+ pullTracking=false;
+ if(pullDistance<pullLimit*.55){pullIndicator.classList.remove("visible");pullIndicator.style.transform="";return;}
+ pullInProgress=true;pullIndicator.classList.add("visible","refreshing");pullIndicator.style.transform="translate(-50%,8px)";pullIndicator.textContent="Refreshing…";
+ try{await refreshCurrentPortalPage();pullIndicator.textContent="Updated";}
+ catch(error){pullIndicator.textContent=error?.message||"Refresh failed";}
+ finally{setTimeout(()=>{pullIndicator.classList.remove("visible","refreshing");pullIndicator.style.transform="";pullIndicator.textContent="Pull down to refresh";pullDistance=0;pullInProgress=false;},850);}
+}
+document.addEventListener("touchend",()=>{if(pullTracking)finishPullRefresh();},{passive:true});
+document.addEventListener("touchcancel",()=>{pullTracking=false;pullIndicator.classList.remove("visible");pullIndicator.style.transform="";pullDistance=0;},{passive:true});
 // Refresh in the background every 30 seconds, never while a form or dialog is in use.
 setInterval(refreshPortalData,30000);
 async function activateSignedInUser(user){
