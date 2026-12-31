@@ -1285,6 +1285,8 @@ const statsView=$("#statisticsView");
 const statsHomeParent=statsView?.parentElement;
 const statsHomeNext=statsView?.nextSibling;
 studentStatsButton?.addEventListener("click",()=>{if(!statsView)return;statsView.classList.remove("hidden");statsView.scrollIntoView({behavior:"smooth",block:"start"});loadAcademicStatistics();});
+let currentPortalLanguage="en";
+try{currentPortalLanguage=localStorage.getItem("amlaPortalLanguage")||"en"}catch(e){}
 function renderCalendar(){const m=portalCalendarMonth,first=new Date(m.getFullYear(),m.getMonth(),1),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),locale=currentPortalLanguage==="ps"?"ps-AF":currentPortalLanguage==="fa"?"fa-AF":"en-US";const heading=new Intl.DateTimeFormat(locale,{month:"long",year:"numeric"}).format(first)+" · "+calendarDateText(first,locale,"persian")+" شمسي · "+calendarDateText(first,locale,"islamic-umalqura")+" قمري";calendarTargets.forEach(t=>{const grid=$(t.grid);if(!grid)return;$(t.title).textContent=heading;grid.replaceChildren();["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d=>{const e=document.createElement("div");e.className="calendar-weekday";e.textContent=d;grid.append(e)});for(let i=0;i<first.getDay();i++){const e=document.createElement("div");e.className="calendar-day empty";grid.append(e)}for(let d=1;d<=days;d++){const date=new Date(m.getFullYear(),m.getMonth(),d),cell=document.createElement("div");cell.className="calendar-day"+(date.toDateString()===new Date().toDateString()?" today":"");const g=document.createElement("span");g.className="greg";g.textContent=d;const p=document.createElement("span");p.className="solar";p.textContent=calendarDateText(date,locale,"persian")+" شمسي";const h=document.createElement("span");h.className="lunar";h.textContent=calendarDateText(date,locale,"islamic-umalqura")+" قمري";cell.append(g,p,h);grid.append(cell)}})}
 function shiftCalendar(n){portalCalendarMonth=new Date(portalCalendarMonth.getFullYear(),portalCalendarMonth.getMonth()+n,1);renderCalendar()}
 calendarTargets.forEach(t=>{$(t.prev)?.addEventListener("click",()=>shiftCalendar(-1));$(t.next)?.addEventListener("click",()=>shiftCalendar(1));$(t.today)?.addEventListener("click",()=>{portalCalendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);renderCalendar()})});
@@ -3007,8 +3009,6 @@ $("#publishExcelBtn").onclick=async()=>{
   if(languageStatus)languageStatus.textContent=lang==="en"?"Your language choice is saved on this device.":(dict["Your language choice is saved on this device."]||"");
   if(portalLanguage)portalLanguage.value=lang;
  }
- let currentPortalLanguage="en";
- try{currentPortalLanguage=localStorage.getItem("amlaPortalLanguage")||"en"}catch(e){}
  translatePortal(currentPortalLanguage);
  if(portalLanguage)portalLanguage.addEventListener("change",()=>{
   currentPortalLanguage=portalLanguage.value;
