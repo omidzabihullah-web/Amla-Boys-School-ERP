@@ -540,27 +540,20 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
   <div id="loginMsg" class="notice hidden" role="status"></div>
  </div>
  <div id="registerForm" class="login-form hidden">
-  <h3>Create your student account</h3>
-  <p class="muted">Use the same details recorded in the school's official student list.</p>
-  <label for="registerName">Student full name / د زده کوونکي بشپړ نوم</label>
-  <input id="registerName" autocomplete="name" maxlength="100" placeholder="Enter your full name">
-  <label for="registerStudentId">اساس ګڼه</label>
-  <input id="registerStudentId" autocomplete="off" maxlength="40" placeholder="Enter your student ID">
+  <h3>Create account</h3>
+  <p class="muted">Enter your اساس ګڼه or registered mobile number. The portal will identify whether you are a student or teacher.</p>
+  <label for="registerIdentifier">اساس ګڼه / د موبایل شمېره</label>
+  <input id="registerIdentifier" autocomplete="off" maxlength="40" placeholder="Enter your اساس ګڼه or mobile number">
+  <label for="registerName">Student full name / د زده کوونکي بشپړ نوم <span class="muted">(students only)</span></label>
+  <input id="registerName" autocomplete="name" maxlength="100" placeholder="Enter your full name (students only)">
   <label for="registerPassword">Create password</label>
   <div class="password-wrap"><input id="registerPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button class="password-toggle" type="button" data-password-target="registerPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <label for="registerPasswordConfirm">Confirm password</label>
-  <div class="password-wrap"><input id="registerPasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter your password again"><button class="password-toggle" type="button" data-password-target="registerPasswordConfirm" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-  <button id="registerBtn" class="login-primary">Create student account</button>
+  <div class="password-wrap"><input id="registerPasswordConfirm" type="password" autocomplete="new-password" placeholder="Enter your password again"><button class="password-toggle" type="button" data-password-target="registerPasswordConfirm" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <button id="registerBtn" class="login-primary">Create account</button>
   <div id="registerMsg" class="notice hidden" role="status"></div>
-  <div class="login-hint"><span>🔒</span><span>Your name and اساس ګڼه must match the official school record before registration can be completed.</span></div>
- </div>
-<div id="teacherRegisterForm" class="login-form hidden">
-<h3>Create teacher account</h3><p class="muted">Use the mobile number recorded in the official teacher register.</p>
-<label for="teacherRegisterPhone">Mobile number / د موبایل شمېره</label><input id="teacherRegisterPhone" type="tel" autocomplete="tel" placeholder="Enter your registered mobile number">
-<label for="teacherRegisterPassword">Password (at least 8 characters)</label><input id="teacherRegisterPassword" type="password" autocomplete="new-password">
-<label for="teacherRegisterPasswordConfirm">Confirm password</label><input id="teacherRegisterPasswordConfirm" type="password" autocomplete="new-password">
-<button type="button" id="teacherRegisterBtn" class="login-primary">Create teacher account</button><div id="teacherRegisterMsg" class="notice hidden"></div>
-</div>
+  <div class="login-hint"><span>🔒</span><span>Students must enter their registered name and اساس ګڼه. Teachers must enter the mobile number recorded in the official teacher register.</span></div>
+ </div></div>
 </div>
 <script>
 (function(){
@@ -857,26 +850,15 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 
 <script>
 (()=> {
- const signIn=document.getElementById("signinForm"), register=document.getElementById("registerForm"), teacher=document.getElementById("teacherRegisterForm");
+ const signIn=document.getElementById("signinForm"), register=document.getElementById("registerForm");
  const tabs=[["loginTab","signin"],["registerTab","signup"]].map(([id,key])=>[document.getElementById(id),key]);
  function selectTab(which){
   const signingIn=which==="signin";
   signIn.classList.toggle("hidden",!signingIn);
   register.classList.toggle("hidden",signingIn);
-  teacher.classList.toggle("hidden",true);
   tabs.forEach(([el,key])=>{el.classList.toggle("active",key===which);el.setAttribute("aria-selected",String(key===which));});
  }
  tabs.forEach(([el,key])=>el.addEventListener("click",()=>selectTab(key)));
- const teacherChoice=document.createElement("div");
- teacherChoice.className="row";
- teacherChoice.style.margin="0 0 14px";
- teacherChoice.innerHTML='<button type="button" class="secondary" id="studentSignupChoice">Student account</button><button type="button" class="secondary" id="teacherSignupChoice">Teacher account</button>';
- register.insertBefore(teacherChoice,register.firstChild);
- document.getElementById("studentSignupChoice").addEventListener("click",()=>{register.classList.remove("hidden");teacher.classList.add("hidden");});
- document.getElementById("teacherSignupChoice").addEventListener("click",()=>{register.classList.add("hidden");teacher.classList.remove("hidden");});
- const signupTab=document.getElementById("registerTab");
- signupTab.addEventListener("click",()=>{register.classList.remove("hidden");teacher.classList.add("hidden");});
- 
 })();
 
 // Password visibility controls
@@ -2211,17 +2193,6 @@ $("#deleteTeacherRoster")?.addEventListener("click",async()=>{
  }catch(e){setMsg($("#teacherRosterMsg"),friendly(e),"error");}
  finally{btn.disabled=false;}
 });
-$("#teacherRegisterBtn")?.addEventListener("click",async()=>{
- const btn=$("#teacherRegisterBtn"),phone=normalizedTeacherPhone($("#teacherRegisterPhone").value),pw=$("#teacherRegisterPassword").value,cp=$("#teacherRegisterPasswordConfirm").value;btn.disabled=true;
- try{
-  if(!phone||!pw||!cp)throw Error("Enter your registered mobile number and complete all fields.");if(pw.length<8)throw Error("Password must contain at least 8 characters.");if(pw!==cp)throw Error("Passwords do not match.");
-  const index=await readDoc(doc(db,"teacherPhoneIndex",phone));if(!index.exists()||index.data().active!==true||!index.data().formationCode)throw Error("Mobile number not found in the teacher register. Ask the administrator to import the latest teacher sheet.");const code=normalizedTeacherCode(index.data().formationCode);
-  await authPersistence;const credential=await createUserWithEmailAndPassword(auth,teacherEmail(code),pw);
-  const batch=writeBatch(db);batch.set(doc(db,"teacherIdIndex",code),{uid:credential.user.uid});batch.set(doc(db,"users",credential.user.uid),{role:"teacher",approved:true,active:true,formationCode:code,createdAt:serverTimestamp()});await batch.commit();
-  await activateSignedInUser(credential.user);setMsg($("#teacherRegisterMsg"),"Teacher account created successfully.","success");
- }catch(e){setMsg($("#teacherRegisterMsg"),friendly(e),"error");}finally{btn.disabled=false;}
-});
-
 /* Student registration and login */
 function normalizedStudentId(value){
  return String(value??"").normalize("NFKC").trim().toLowerCase()
@@ -2410,52 +2381,66 @@ $("#loginBtn").onclick=async()=>{
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
 };
 $("#registerBtn").onclick=async()=>{
- const fullName=$("#registerName").value.trim(),rawId=$("#registerStudentId").value.trim();
+ const identifier=$("#registerIdentifier").value.trim(),fullName=$("#registerName").value.trim();
  const password=$("#registerPassword").value,confirmPassword=$("#registerPasswordConfirm").value;
- const btn=$("#registerBtn");btn.disabled=true;
+ const btn=$("#registerBtn");btn.disabled=true;registrationInProgress=true;
  try{
-  if(!fullName||!rawId||!password||!confirmPassword)throw Error("Complete all four fields.");
+  if(!identifier||!password||!confirmPassword)throw Error("Enter your اساس ګڼه or registered mobile number and complete the password fields.");
   if(password.length<8)throw Error("Choose a password with at least 8 characters.");
   if(password!==confirmPassword)throw Error("The passwords do not match.");
-  const id=normalizedStudentId(rawId);
-  if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(id))throw Error("Check the اساس ګڼه. Use letters, numbers, dots, underscores or hyphens.");
-  // Public exact-ID lookup is allowed; roster listing is admin-only and causes permission-denied.
-  const rosterDoc=await readDoc(doc(db,"studentRoster",id));
-  if(!rosterDoc.exists())throw Error("This اساس ګڼه was not found in the official student list. Ask the school office to re-import the student roster using the exact ID.");
-  const roster=rosterDoc.data();
-  const rosterId=normalizedStudentId(rosterDoc.id||id);
-  if(normalizedStudentName(fullName)!==normalizedStudentName(roster.fullName))throw Error("The name and اساس ګڼه do not match the official school list.");
-  const email=studentEmail(rosterId);
-  registrationInProgress=true;
+  // Identify the account from the official records, not from the number's appearance.
+  const studentId=normalizedStudentId(identifier),phone=normalizedTeacherPhone(identifier);
+  const [rosterDoc,teacherIndex]=await Promise.all([
+   readDoc(doc(db,"studentRoster",studentId)),
+   phone?readDoc(doc(db,"teacherPhoneIndex",phone)):Promise.resolve(null)
+  ]);
+  const isStudent=rosterDoc.exists();
+  const isTeacher=!!(teacherIndex&&teacherIndex.exists()&&teacherIndex.data().active===true&&teacherIndex.data().formationCode);
+  if(isStudent&&isTeacher)throw Error("This number matches both a student ID and a teacher mobile number. Please contact the school office to verify the correct account.");
+  if(!isStudent&&!isTeacher)throw Error("No matching student ID or registered teacher mobile number was found. Check the number or ask the school office to update the official register.");
   let credential;
-  try{await authPersistence;credential=await createUserWithEmailAndPassword(auth,email,password);}
-  catch(authError){
-   if(authError.code!=="auth/email-already-in-use")throw authError;
+  if(isStudent){
+   if(!fullName)throw Error("Enter the student's full name.");
+   if(!/^[a-z0-9][a-z0-9._-]{0,39}$/.test(studentId))throw Error("Check the اساس ګڼه. Use letters, numbers, dots, underscores or hyphens.");
+   const roster=rosterDoc.data(),rosterId=normalizedStudentId(rosterDoc.id||studentId);
+   if(normalizedStudentName(fullName)!==normalizedStudentName(roster.fullName))throw Error("The name and اساس ګڼه do not match the official school list.");
+   const email=studentEmail(rosterId);
+   try{await authPersistence;credential=await createUserWithEmailAndPassword(auth,email,password);}
+   catch(authError){
+    if(authError.code!=="auth/email-already-in-use")throw authError;
     await authPersistence;credential=await signInWithEmailAndPassword(auth,email,password);
+   }
+   const batch=writeBatch(db);
+   batch.set(doc(db,"studentIdIndex",rosterId),{uid:credential.user.uid,studentName:roster.fullName});
+   batch.set(doc(db,"users",credential.user.uid),{
+    role:"student",approved:true,active:true,studentId:rosterId,fullName:roster.fullName,
+    grade:roster.grade||"",section:roster.section||"",createdAt:serverTimestamp()
+   });
+   await batch.commit();
+  }else{
+   const code=normalizedTeacherCode(teacherIndex.data().formationCode);
+   await authPersistence;credential=await createUserWithEmailAndPassword(auth,teacherEmail(code),password);
+   const batch=writeBatch(db);
+   batch.set(doc(db,"teacherIdIndex",code),{uid:credential.user.uid});
+   batch.set(doc(db,"users",credential.user.uid),{role:"teacher",approved:true,active:true,formationCode:code,createdAt:serverTimestamp()});
+   await batch.commit();
   }
-  const batch=writeBatch(db);
-  batch.set(doc(db,"studentIdIndex",rosterId),{uid:credential.user.uid,studentName:roster.fullName});
-  batch.set(doc(db,"users",credential.user.uid),{
-   role:"student",approved:true,active:true,studentId:rosterId,fullName:roster.fullName,
-   grade:roster.grade||"",section:roster.section||"",createdAt:serverTimestamp()
-  });
-  await batch.commit();
   registrationInProgress=false;
   await activateSignedInUser(credential.user);
-  $("#loginId").value=rawId;$("#password").value="";
-  setMsg($("#registerMsg"),"Your account was created. You are signed in; your password was not saved in the form.","success");
-  $("#registerPassword").value="";$("#registerPasswordConfirm").value="";
+  $("#loginId").value=identifier;$("#password").value="";
+  setMsg($("#registerMsg"),isStudent?"Student account created successfully. You are now signed in.":"Teacher account created successfully. You are now signed in.","success");
+  ["registerName","registerIdentifier","registerPassword","registerPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
  }catch(e){
   registrationInProgress=false;
   let message=friendly(e);
-  if(e.code==="auth/email-already-in-use")message="An account already exists for this اساس ګڼه. Please sign in or contact the school administrator.";
+  if(e.code==="auth/email-already-in-use")message="An account already exists for this ID or mobile number. Please sign in or contact the school administrator.";
   setMsg($("#registerMsg"),message,"error");
- }finally{btn.disabled=false;}
+ }finally{registrationInProgress=false;btn.disabled=false;}
 };
 async function logout(){
  try{
   await authPersistence;await signOut(auth);
-  ["loginId","password","registerName","registerStudentId","registerPassword","registerPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
+  ["loginId","password","registerName","registerIdentifier","registerPassword","registerPasswordConfirm"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
   show(null);
   setMsg($("#loginMsg"),"Signed out. Sign-in fields have been cleared.","success");
  }catch(e){setMsg($("#loginMsg"),friendly(e),"error");}
