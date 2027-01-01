@@ -197,7 +197,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           script: |
-            set -euo pipefail
+            set -eu
             echo "Script directory: $PWD"
             echo "APK path: $PORTAL_APK_PATH"
             ls -lah "$(dirname "$PORTAL_APK_PATH")"
