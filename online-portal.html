@@ -719,7 +719,31 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 <div id="fundHistory" class="tablewrap">Loading transactions…</div>
 </section>
 <section class="admin-section module-placeholder hidden" id="timetableView"><h2>Timetable</h2><p>Class timetables are not yet implemented.</p></section>
-<section class="admin-section module-placeholder hidden" id="libraryView"><h2>Library</h2><p>Library management is not yet implemented.</p></section>
+<section class="admin-section hidden" id="libraryView" dir="rtl">
+ <h2>کتابتون</h2>
+ <div id="libraryRoleNote" class="notice">د کتابونو نوملړ او د کتاب اخېستلو ريکارډونه</div>
+ <div id="libraryEditorAssignment" class="panel hidden">
+  <h3>د کتابتون مسؤول ښوونکی ټاکل</h3>
+  <label for="libraryEditorSelect">ښوونکی وټاکئ</label><select id="libraryEditorSelect"><option value="">ښوونکی وټاکئ</option></select>
+  <button type="button" id="saveLibraryEditor">د مسؤول ښوونکي ثبت</button><div id="libraryAssignmentMsg" class="muted"></div>
+ </div>
+ <div id="libraryManageArea" class="hidden">
+  <div class="panel"><h3>د کتاب ثبت</h3>
+   <div class="row"><label style="flex:1">د کتاب نوم<input id="libraryBookTitle" maxlength="180"></label><label style="flex:1">لیکوال<input id="libraryBookAuthor" maxlength="140"></label></div>
+   <div class="row"><label style="flex:1">د کتاب کوډ<input id="libraryBookCode" maxlength="60"></label><label style="flex:1">د کتابونو شمېر<input id="libraryBookQuantity" type="number" min="1" step="1" value="1"></label></div>
+   <label>یادښت<input id="libraryBookNotes" maxlength="300"></label><button type="button" id="libraryAddBook">کتاب ثبت کړئ</button><div id="libraryBookMsg" class="muted"></div>
+  </div>
+  <div class="panel"><h3>د کتاب اخېستلو ريکارډ</h3>
+   <div class="row"><label style="flex:1">د کتاب نوم<select id="libraryLoanBook"><option value="">کتاب وټاکئ</option></select></label><label style="flex:1">کتاب اخېستونکی<select id="libraryBorrowerType"><option value="student">زده‌کوونکی</option><option value="teacher">ښوونکی</option></select></label></div>
+   <div class="row"><label style="flex:1">د اخېستونکي نوم<input id="libraryBorrowerName" maxlength="140"></label><label style="flex:1">اساس ګڼه / د موبایل شمېره<input id="libraryBorrowerId" maxlength="60"></label></div>
+   <div class="row"><label style="flex:1">د کتاب اخېستلو نېټه<input id="libraryBorrowDate" type="date"></label><label style="flex:1">د بېرته سپارلو نېټه<input id="libraryDueDate" type="date"></label></div>
+   <button type="button" id="libraryAddLoan">د کتاب اخېستلو ريکارډ ثبت کړئ</button><div id="libraryLoanMsg" class="muted"></div>
+  </div>
+ </div>
+ <div id="libraryDueAlerts" class="notice hidden" aria-live="polite"></div>
+ <h3>د کتابونو نوملړ</h3><div id="libraryBooksList" class="tablewrap">معلومات لوډ کېږي…</div>
+ <h3>د کتاب اخېستلو ريکارډونه</h3><div id="libraryLoansList" class="tablewrap">معلومات لوډ کېږي…</div>
+</section>
 <section class="admin-section module-placeholder hidden" id="laboratoryView"><h2>School Laboratory</h2></section>
 <section class="admin-section hidden" id="statisticsView">
  <div class="row"><div><h2>احصايه / Statistics</h2><p class="muted">Academic-year statistics from published Excel result sheets.</p></div></div>
@@ -824,7 +848,7 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 <div id="studentInfo" class="muted"></div><div class="notice"><b>Change your password</b><label for="currentStudentPassword">Current password</label><div class="password-wrap"><input id="currentStudentPassword" type="password" autocomplete="current-password"><button class="password-toggle" type="button" data-password-target="currentStudentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><label for="newStudentPassword">New password (at least 8 characters)</label><div class="password-wrap"><input id="newStudentPassword" type="password" autocomplete="new-password"><button class="password-toggle" type="button" data-password-target="newStudentPassword" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><button id="changeStudentPassword" type="button" style="margin-top:10px">Update password</button><div id="passwordChangeMsg" class="muted"></div></div>
 <div class="row" style="margin:12px 0"><button type="button" class="secondary" id="openStudentCalendar">Calendar / تقویم</button></div><section id="studentCalendarSection" class="hidden"><div id="studentCalendarCurrentDate" class="calendar-current-date" aria-label="Today in three calendars"></div><div class="calendar-toolbar"><button type="button" class="secondary" id="studentCalendarPrev">‹</button><strong id="studentCalendarMonthTitle"></strong><button type="button" class="secondary" id="studentCalendarNext">›</button><button type="button" class="secondary" id="studentCalendarToday">Today</button></div><div id="studentCalendarGrid" class="calendar-grid"></div><button type="button" class="secondary" id="closeStudentCalendar">Back to student dashboard</button></section>
 <div class="row" style="margin:12px 0"><button type="button" class="secondary" id="openStudentStatistics">احصايه / Statistics</button></div><hr><h2>My results</h2><div id="studentResults"></div>
-<hr><h2>School information</h2><div id="studentInformation"></div>
+<hr><section id="studentLibrarySection" dir="rtl"><h2>کتابتون</h2><h3>د کتابونو نوملړ</h3><div id="studentLibraryBooks" class="tablewrap">معلومات لوډ کېږي…</div><h3>د کتاب اخېستلو ريکارډونه</h3><div id="studentLibraryLoans" class="tablewrap">معلومات لوډ کېږي…</div></section><hr><h2>School information</h2><div id="studentInformation"></div>
 </section>
 
 </main>
@@ -1486,6 +1510,7 @@ function showAdminView(viewId,options={}){
  if(viewId==="resultsSection")loadPublishedResults();
  if(viewId==="dashboardHome")loadDashboardCharts();
  if(viewId==="statisticsView")loadAcademicStatistics();
+ if(viewId==="libraryView")loadLibrary();
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
  if(!options.fromHistory){try{history.pushState({adminView:viewId,settingsPage:null,drawerOpen:false},"","#admin-"+viewId);}catch(e){}}
 }
@@ -1881,6 +1906,70 @@ $("#closePublishedPreview").onclick=()=>closePortalDialog($("#publishedPreview")
 
 
 
+
+/* Pashto library register and borrowing records. Only admin / assigned library editor can write. */
+let libraryBooksCache=[],libraryLoansCache=[],libraryEditorCode="";
+const libraryText=v=>String(v??"").trim();
+function libraryCanManage(){return activePortalRole==="admin"||(activePortalRole==="teacher"&&libraryEditorCode&&normalizedTeacherCode(activePortalProfile?.formationCode||"")===normalizedTeacherCode(libraryEditorCode));}
+function libraryDateToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kabul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const o={};parts.forEach(p=>o[p.type]=p.value);return o.year+"-"+o.month+"-"+o.day;}
+function libraryMsg(id,msg,error=false){const el=$("#"+id);if(el){el.textContent=msg;el.classList.toggle("error",error);}}
+function libraryTable(headers,rows){const table=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");headers.forEach(h=>{const th=document.createElement("th");th.textContent=h;tr.append(th);});thead.append(tr);table.append(thead);const body=document.createElement("tbody");rows.forEach(row=>{const r=document.createElement("tr");row.forEach(v=>{const td=document.createElement("td");if(v instanceof Node)td.append(v);else td.textContent=String(v??"");r.append(td);});body.append(r);});table.append(body);return table;}
+async function loadLibrary(){
+ const booksBox=$("#libraryBooksList"),loansBox=$("#libraryLoansList");if(!booksBox||!activePortalRole)return;
+ booksBox.textContent="معلومات لوډ کېږي…";loansBox.textContent="معلومات لوډ کېږي…";
+ try{
+  const [settings,books,loans]=await Promise.all([readDoc(doc(db,"librarySettings","permissions")),readDocs(collection(db,"libraryBooks")),readDocs(collection(db,"libraryRecords"))]);
+  libraryEditorCode=settings.exists()?String(settings.data().editorTeacherCode||""):"";
+  libraryBooksCache=books.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.title||"").localeCompare(String(b.title||"")));
+  libraryLoansCache=loans.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.borrowDate||"").localeCompare(String(a.borrowDate||"")));
+  const manager=libraryCanManage(),admin=activePortalRole==="admin";
+  $("#libraryManageArea").classList.toggle("hidden",!manager);
+  $("#libraryEditorAssignment").classList.toggle("hidden",!admin);
+  $("#libraryRoleNote").textContent=manager?"تاسو د کتابتون د ثبت او سمون واک لرئ.": "تاسو د کتابونو او اخېستلو ريکارډونه یوازې کتلای شئ.";
+  if(admin)await populateLibraryEditorSelect();
+  renderLibraryBooks();renderLibraryLoans();
+  if(activePortalRole==="student"){renderLibraryStudentReadOnly();return;}
+  const today=libraryDateToday(),due=libraryLoansCache.filter(x=>x.status!=="returned"&&x.dueDate&&x.dueDate<=today);
+  const alertBox=$("#libraryDueAlerts");
+  if(manager&&due.length){alertBox.classList.remove("hidden");alertBox.textContent="د کتابونو د بېرته سپارلو نېټه رسېدلې یا تېره شوې: "+due.length+" ريکارډونه. لاندې ريکارډونه وګورئ او د سپارلو حالت یې ثبت کړئ.";}
+  else alertBox.classList.add("hidden");
+  if(manager)populateLibraryBookSelect();
+ }catch(e){booksBox.textContent="د کتابونو معلومات نه شول لوډ: "+friendly(e);loansBox.textContent=friendly(e);}
+}
+async function populateLibraryEditorSelect(){
+ const select=$("#libraryEditorSelect");if(!select)return;
+ try{
+  const snap=await readDocs(collection(db,"teacherRoster")),list=snap.docs.map(d=>({id:d.id,...d.data()})).filter(t=>t.active!==false).sort((a,b)=>String(a.fullName||"").localeCompare(String(b.fullName||"")));
+  select.replaceChildren(new Option("ښوونکی وټاکئ",""));
+  list.forEach(t=>select.add(new Option((t.fullName||"بې نومه")+" — "+(t.phone||t.formationCode||t.id),t.formationCode||t.id)));
+  select.value=libraryEditorCode;
+ }catch(e){libraryMsg("libraryAssignmentMsg","د ښوونکو نوملړ نه شو لوډ: "+friendly(e),true);}
+}
+function renderLibraryBooks(){
+ const box=$("#libraryBooksList");if(!box)return;
+ if(!libraryBooksCache.length){box.textContent="تر اوسه کتابونه نه دي ثبت شوي.";return;}
+ const rows=libraryBooksCache.map(b=>{const active=libraryLoansCache.filter(x=>x.bookId===b.id&&x.status!=="returned").length;const actions=document.createDocumentFragment();if(libraryCanManage()){const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="سمون";edit.onclick=()=>editLibraryBook(b);const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="ړنګول";del.onclick=()=>deleteLibraryBook(b);actions.append(edit,del);}return [b.title,b.author||"—",b.code||"—",b.quantity||1,Math.max(0,(b.quantity||1)-active),actions];});
+ box.replaceChildren(libraryTable(["د کتاب نوم","لیکوال","کوډ","ټول شمېر","شته کتابونه","کړنې"],rows));
+}
+function renderLibraryLoans(){
+ const box=$("#libraryLoansList");if(!box)return;
+ if(!libraryLoansCache.length){box.textContent="تر اوسه د کتاب اخېستلو ريکارډ نشته.";return;}
+ const rows=libraryLoansCache.map(x=>{let status=x.status==="returned"?"کتاب بېرته سپارل شوی":(x.dueDate&&x.dueDate<libraryDateToday()?"د سپارلو نېټه تېره شوې":"کتاب لا نه دی سپارل شوی");let action="—";if(libraryCanManage()&&x.status!=="returned"){const btn=document.createElement("button");btn.type="button";btn.textContent="بېرته سپارل ثبتول";btn.onclick=()=>markLibraryReturned(x);action=btn;}return [x.borrowerName,x.borrowerType==="teacher"?"ښوونکی":"زده‌کوونکی",x.bookTitle,x.borrowDate,x.dueDate,status,action];});
+ box.replaceChildren(libraryTable(["اخېستونکی","ډول","کتاب","د کتاب اخېستلو نېټه","د بېرته سپارلو نېټه","حالت","کړنه"],rows));
+}
+function renderLibraryStudentReadOnly(){
+ const books=$("#studentLibraryBooks"),loans=$("#studentLibraryLoans");if(books){if(!libraryBooksCache.length)books.textContent="تر اوسه کتابونه نه دي ثبت شوي.";else books.replaceChildren(libraryTable(["د کتاب نوم","لیکوال","کوډ","ټول شمېر"],libraryBooksCache.map(b=>[b.title,b.author||"—",b.code||"—",b.quantity||1])));}
+ if(loans){if(!libraryLoansCache.length)loans.textContent="تر اوسه د کتاب اخېستلو ريکارډ نشته.";else loans.replaceChildren(libraryTable(["اخېستونکی","ډول","کتاب","د کتاب اخېستلو نېټه","د بېرته سپارلو نېټه","حالت"],libraryLoansCache.map(x=>[x.borrowerName,x.borrowerType==="teacher"?"ښوونکی":"زده‌کوونکی",x.bookTitle,x.borrowDate,x.dueDate,x.status==="returned"?"کتاب بېرته سپارل شوی":(x.dueDate<libraryDateToday()?"د سپارلو نېټه تېره شوې":"کتاب لا نه دی سپارل شوی")])));}
+}
+function populateLibraryBookSelect(){const s=$("#libraryLoanBook");if(!s)return;const current=s.value;s.replaceChildren(new Option("کتاب وټاکئ",""));libraryBooksCache.forEach(b=>{const active=libraryLoansCache.filter(x=>x.bookId===b.id&&x.status!=="returned").length,available=(b.quantity||1)-active;if(available>0)s.add(new Option(b.title+" ("+available+")",b.id));});if([...s.options].some(o=>o.value===current))s.value=current;}
+async function editLibraryBook(b){const title=prompt("د کتاب نوم",b.title||"");if(title===null)return;const author=prompt("لیکوال",b.author||"");if(author===null)return;const quantity=Number(prompt("د کتابونو ټول شمېر",String(b.quantity||1)));if(!title.trim()||!Number.isInteger(quantity)||quantity<1){alert("د کتاب نوم او سم شمېر ولیکئ.");return;}try{await updateDoc(doc(db,"libraryBooks",b.id),{title:title.trim(),author:author.trim(),quantity,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid});await loadLibrary();}catch(e){alert(friendly(e));}}
+async function deleteLibraryBook(b){if(libraryLoansCache.some(x=>x.bookId===b.id&&x.status!=="returned")){alert("دا کتاب لا هم له چا سره دی؛ اوس نه شي ړنګېدای.");return;}if(!confirm("دا کتاب له نوملړه ړنګ کړئ؟"))return;try{await deleteDoc(doc(db,"libraryBooks",b.id));await loadLibrary();}catch(e){alert(friendly(e));}}
+async function markLibraryReturned(x){if(!confirm("ایا کتاب بېرته سپارل شوی؟"))return;try{await updateDoc(doc(db,"libraryRecords",x.id),{status:"returned",returnedAt:serverTimestamp(),returnedDate:libraryDateToday(),checkedBy:auth.currentUser.uid});await loadLibrary();}catch(e){alert(friendly(e));}}
+$("#saveLibraryEditor")?.addEventListener("click",async()=>{const code=$("#libraryEditorSelect").value;if(!code){libraryMsg("libraryAssignmentMsg","یو ښوونکی وټاکئ.",true);return;}try{await setDoc(doc(db,"librarySettings","permissions"),{editorTeacherCode:code,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});libraryMsg("libraryAssignmentMsg","د کتابتون مسؤول ښوونکی ثبت شو.");await loadLibrary();}catch(e){libraryMsg("libraryAssignmentMsg",friendly(e),true);}});
+$("#libraryAddBook")?.addEventListener("click",async()=>{if(!libraryCanManage())return;const title=libraryText($("#libraryBookTitle").value),author=libraryText($("#libraryBookAuthor").value),code=libraryText($("#libraryBookCode").value),quantity=Number($("#libraryBookQuantity").value),notes=libraryText($("#libraryBookNotes").value);if(!title||!Number.isInteger(quantity)||quantity<1){libraryMsg("libraryBookMsg","د کتاب نوم او سم شمېر ولیکئ.",true);return;}try{await addDoc(collection(db,"libraryBooks"),{title,author,code,quantity,notes,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});["libraryBookTitle","libraryBookAuthor","libraryBookCode","libraryBookNotes"].forEach(id=>$("#"+id).value="");$("#libraryBookQuantity").value="1";libraryMsg("libraryBookMsg","کتاب په بریالیتوب ثبت شو.");await loadLibrary();}catch(e){libraryMsg("libraryBookMsg",friendly(e),true);}});
+$("#libraryAddLoan")?.addEventListener("click",async()=>{if(!libraryCanManage())return;const book=libraryBooksCache.find(b=>b.id===$("#libraryLoanBook").value),borrowerName=libraryText($("#libraryBorrowerName").value),borrowerId=libraryText($("#libraryBorrowerId").value),borrowerType=$("#libraryBorrowerType").value,borrowDate=$("#libraryBorrowDate").value||libraryDateToday(),dueDate=$("#libraryDueDate").value;if(!book||!borrowerName||!dueDate||dueDate<borrowDate){libraryMsg("libraryLoanMsg","کتاب، د اخېستونکي نوم او سمه نېټه وټاکئ.",true);return;}const active=libraryLoansCache.filter(x=>x.bookId===book.id&&x.status!=="returned").length;if(active>=(book.quantity||1)){libraryMsg("libraryLoanMsg","له دې کتاب څخه نورې نسخې نه دي پاتې.",true);return;}try{await addDoc(collection(db,"libraryRecords"),{bookId:book.id,bookTitle:book.title,borrowerName,borrowerId,borrowerType,borrowDate,dueDate,status:"active",createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});$("#libraryBorrowerName").value="";$("#libraryBorrowerId").value="";$("#libraryDueDate").value="";libraryMsg("libraryLoanMsg","د کتاب اخېستلو ريکارډ ثبت شو.");await loadLibrary();}catch(e){libraryMsg("libraryLoanMsg",friendly(e),true);}});
+$("#libraryBorrowerType")?.addEventListener("change",()=>{const label=$("#libraryBorrowerId").previousElementSibling;if(label)label.textContent=$("#libraryBorrowerType").value==="student"?"اساس ګڼه":"د موبایل شمېره";});
+
 /* Administrator school fund: stored separately from student fees/results. */
 const fundMoney=value=>"AFN "+Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 function dashboardNumber(value){
@@ -2232,6 +2321,7 @@ async function refreshCurrentPortalPage(){
   case "teachersView":await loadTeacherRoster();break;
   case "fundView":if(activePortalRole==="admin")await loadSchoolFund();break;
   case "statisticsView":await loadAcademicStatistics();break;
+  case "libraryView":await loadLibrary();break;
   default:break;
  }
 }
@@ -2302,10 +2392,10 @@ async function activateSignedInUser(user){
   activePortalProfile=profile;activePortalRole=profile.role||null;
  if(profile.active!==true||profile.approved!==true){await signOut(auth);show(null);setMsg($("#loginMsg"),"This account is not active. Contact the administrator.","error");return;}
  if(profile.role==="admin"){show("admin");await loadAdminPublishedInformation();await loadSchoolFund();await loadDashboardCharts();await loadPublishedResults();await loadAdminStudents();await loadTeacherRoster();}
-  else if(profile.role==="teacher"){show("admin");document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("hidden",!["dashboardHome","teachersView","studentsView","announcementSection","schoolInfoSection","manageInfoSection","settingsView","aboutView"].includes(a.dataset.view)));const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";await Promise.all([loadTeacherRoster(),loadAnnouncements(),loadDashboardCharts(),loadAdminPublishedInformation(),loadAdminStudents()]);}
+  else if(profile.role==="teacher"){show("admin");document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("hidden",!["dashboardHome","teachersView","studentsView","announcementSection","schoolInfoSection","manageInfoSection","libraryView","settingsView","aboutView"].includes(a.dataset.view)));const sb=$(".sidebar-bottom span");if(sb)sb.textContent="Teacher workspace";await Promise.all([loadTeacherRoster(),loadAnnouncements(),loadDashboardCharts(),loadAdminPublishedInformation(),loadAdminStudents(),loadLibrary()]);}
  else if(profile.role==="student"){
   try{if(!localStorage.getItem("amlaLanguageBeforeStudent"))localStorage.setItem("amlaLanguageBeforeStudent",localStorage.getItem("amlaPortalLanguage")||"en");}catch(e){}
-  currentPortalLanguage="ps";translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);
+  currentPortalLanguage="ps";translatePortal("ps");show("student");await loadStudentWorkspace(user,profile);await loadLibrary();
  }
  else{await signOut(auth);show(null);setMsg($("#loginMsg"),"Unrecognized account role.","error");}
 }
