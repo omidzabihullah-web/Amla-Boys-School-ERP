@@ -1391,12 +1391,14 @@ window.addEventListener("popstate",e=>{
   return;
  }
  if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
- const viewId=state.adminView||"dashboardHome";
+ // A Back navigation must never restore the navigation drawer. If an older
+ // history entry represents the open drawer, return to the dashboard instead.
+ const viewId=state.drawerOpen?"dashboardHome":(state.adminView||"dashboardHome");
  showAdminView(viewId,{fromHistory:true});
  // Restore a nested Settings page only when the history entry explicitly names it.
  if(viewId==="settingsView"&&state.settingsPage)openSettingsPage(state.settingsPage,{fromHistory:true});
  else closeSettingsPage();
- if(state.drawerOpen)openSidebar();else closeSidebar();
+ closeSidebar();
  // Keep one harmless root history entry so Android's Back button returns to the
  // dashboard instead of immediately closing the WebView when the portal is at root.
  if(state.appRoot&&!state.appBackGuard){
