@@ -3211,60 +3211,6 @@ $("#postAnnouncement").onclick=async()=>{
  finally{btn.disabled=false;}
 };
 
-$("#excelFile").onchange=async()=>{
- excelWorkbook=excelRows=excelHeaders=null;$("#sheetSelect").innerHTML="";$("#sheetSelect").disabled=true;
- $("#previewExcelBtn").disabled=true;$("#publishExcelBtn").disabled=true;$("#excelPreview").innerHTML="";
- try{
-  const f=$("#excelFile").files[0];if(!f)return;
-  if(f.size>15*1024*1024)throw Error("Maximum Excel file size is 15 MB.");
-  const XLSX=await loadXLSX();
-  excelWorkbook=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
-  excelWorkbook.SheetNames.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;$("#sheetSelect").append(o);});
-  $("#sheetSelect").disabled=false;$("#previewExcelBtn").disabled=false;
-  setMsg($("#excelMsg"),"Workbook loaded. Select a worksheet and preview it.","success");
- }catch(e){excelWorkbook=null;setMsg($("#excelMsg"),friendly(e),"error");}
-};
-$("#previewExcelBtn").onclick=async()=>{
- try{
-  const XLSX=await loadXLSX();
-  const n=$("#sheetSelect").value;if(!excelWorkbook||!n)throw Error("Select a worksheet first.");
-  const matrix=XLSX.utils.sheet_to_json(excelWorkbook.Sheets[n],{header:1,defval:"",raw:false});
-  const rows=matrix.filter(r=>r.some(v=>String(v??"").trim()!==""));
-  if(!rows.length)throw Error("Worksheet is empty.");
-  if(rows.length>1000)throw Error("Please split worksheets into 1,000 non-empty rows or fewer.");
-  const width=Math.max(...rows.map(r=>r.length));if(width>60)throw Error("This worksheet has more than 60 columns.");
-  excelHeaders=Array.from({length:width},(_,i)=>"Column "+(i+1));
-  excelRows=rows.map(r=>Array.from({length:width},(_,i)=>String(r[i]??"")));
-  $("#excelPreview").replaceChildren(makeExcelTable(excelHeaders,excelRows));
-  $("#publishExcelBtn").disabled=false;setMsg($("#excelMsg"),rows.length+" rows ready. Review the preview before publishing.","success");
- }catch(e){excelRows=excelHeaders=null;$("#publishExcelBtn").disabled=true;setMsg($("#excelMsg"),friendly(e),"error");}
-};
-$("#publishExcelBtn").onclick=async()=>{
- if(!excelRows||!excelHeaders)return;
- const title=$("#excelTitle").value.trim()||$("#excelFile").files[0]?.name||"School information";
- /* Firestore cannot store nested arrays. Each worksheet row is an object containing a cells array. */
- const storedRows=excelRows.map(cells=>({cells}));
- const payload={
-  kind:"spreadsheet",title,sheetName:$("#sheetSelect").value,
-  headers:excelHeaders,rows:storedRows,published:true,
-  createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
- };
- const sizeCheck={...payload,createdAt:null};
- if(new TextEncoder().encode(JSON.stringify(sizeCheck)).length>700000){
-  setMsg($("#excelMsg"),"This worksheet is too large for one Firestore record. Split it into smaller worksheets.","error");return;
- }
- if(!confirm("Publish "+title+" for all students?"))return;
- const btn=$("#publishExcelBtn");btn.disabled=true;
- try{
-  await addDoc(collection(db,"announcements"),payload);
-  setMsg($("#excelMsg"),"Information published successfully. Students will see it under School information.","success");
-  await loadAdminPublishedInformation();
-  $("#excelFile").value="";$("#excelTitle").value="";$("#sheetSelect").innerHTML="";
-  $("#sheetSelect").disabled=true;$("#excelPreview").innerHTML="";$("#previewExcelBtn").disabled=true;
-  excelWorkbook=excelRows=excelHeaders=null;
- }catch(e){setMsg($("#excelMsg"),friendly(e),"error");}
- finally{btn.disabled=false;}
-};
 
  // Apply and persist the selected appearance on this device.
  const themeStatus=document.getElementById("themeStatus");
