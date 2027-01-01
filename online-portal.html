@@ -675,6 +675,49 @@ input[type="month"]::-webkit-calendar-picker-indicator{
  .calendar-toolbar button{min-width:34px;min-height:35px;padding:7px 9px}
 }
 
+
+/* Transparent glass sidebar and brighter dimensional icon treatment. */
+.admin-sidebar{
+ background:rgba(255,255,255,.10)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%)!important;
+ backdrop-filter:blur(18px) saturate(170%)!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:0 10px 30px rgba(15,42,72,.10),inset 0 1px 0 rgba(255,255,255,.32)!important;
+}
+.admin-sidebar .sidebar-brand{background:transparent}
+.admin-sidebar .sidebar-label,
+.admin-sidebar .sidebar-brand small,
+.admin-sidebar .sidebar-bottom small{color:rgba(45,72,100,.78)}
+.admin-sidebar .sidebar-brand b,
+.admin-sidebar .sidebar-bottom span,
+.admin-sidebar .sidebar-logout,
+.admin-sidebar .side-link{color:#203d59}
+.admin-sidebar .sidebar-logout{border-bottom-color:rgba(49,82,116,.15)}
+.admin-sidebar .sidebar-logout:hover{background:rgba(255,255,255,.24)}
+.admin-sidebar .side-link{background:transparent;border-color:transparent}
+.admin-sidebar .side-link:hover,
+.admin-sidebar .side-link.active{
+ background:rgba(255,255,255,.30)!important;
+ border-color:rgba(255,255,255,.42)!important;
+ color:#123f6b!important;
+}
+.admin-sidebar .side-link .side-icon,
+.admin-sidebar .sidebar-logout .side-icon{
+ background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(221,235,251,.46))!important;
+ border:1px solid rgba(255,255,255,.72);
+ box-shadow:0 4px 9px rgba(26,61,98,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -2px 3px rgba(55,91,132,.10);
+}
+.admin-sidebar .side-link.active .side-icon{
+ background:linear-gradient(145deg,#fff,rgba(192,221,255,.86))!important;
+ box-shadow:0 4px 10px rgba(25,91,158,.22),inset 0 1px 0 #fff;
+}
+.admin-sidebar .sidebar-bottom{border-top-color:rgba(49,82,116,.16)}
+@media(max-width:700px){
+ .admin-sidebar{background:rgba(255,255,255,.10)!important}
+ .admin-sidebar .side-link:hover,
+ .admin-sidebar .side-link.active{background:rgba(255,255,255,.30)!important}
+}
+
 </style>
 </head>
 <body class="signed-out">
