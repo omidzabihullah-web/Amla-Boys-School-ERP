@@ -718,6 +718,105 @@ input[type="month"]::-webkit-calendar-picker-indicator{
  .admin-sidebar .side-link.active{background:rgba(255,255,255,.30)!important}
 }
 
+
+/* Modern glassmorphism school dashboard: visual refresh only, existing live charts stay intact. */
+.admin-home{
+ position:relative;
+ isolation:isolate;
+ padding:clamp(10px,2vw,20px);
+ border-radius:24px;
+ background:
+  radial-gradient(circle at 92% 4%,rgba(90,167,255,.18),transparent 34%),
+  radial-gradient(circle at 4% 96%,rgba(107,211,190,.13),transparent 32%),
+  linear-gradient(145deg,rgba(239,247,255,.76),rgba(246,250,255,.44));
+ border:1px solid rgba(255,255,255,.72);
+ box-shadow:0 14px 36px rgba(26,63,103,.07),inset 0 1px 0 rgba(255,255,255,.82);
+}
+.admin-top{
+ position:relative;
+ overflow:hidden;
+ min-height:116px;
+ padding:clamp(18px,3vw,28px);
+ border-radius:20px;
+ color:#173c61;
+ background:linear-gradient(125deg,rgba(255,255,255,.78),rgba(217,236,255,.56));
+ border:1px solid rgba(255,255,255,.88);
+ box-shadow:0 8px 24px rgba(38,87,135,.09),inset 0 1px 0 #fff;
+ -webkit-backdrop-filter:blur(18px) saturate(150%);
+ backdrop-filter:blur(18px) saturate(150%);
+}
+.admin-top:after{
+ content:"";
+ position:absolute;
+ width:170px;height:170px;
+ right:-42px;top:-75px;
+ border-radius:50%;
+ background:radial-gradient(circle,rgba(78,153,226,.22),rgba(78,153,226,0));
+ pointer-events:none;
+}
+.admin-top h2{color:#173e65;font-size:clamp(22px,3vw,30px);letter-spacing:-.5px}
+.admin-top .muted{color:#58738e;font-size:12px}
+.admin-top .pill{
+ color:#245b8c;
+ background:rgba(255,255,255,.64);
+ border:1px solid rgba(255,255,255,.86);
+ box-shadow:0 3px 10px rgba(37,83,130,.07);
+}
+.dashboard-analytics{gap:clamp(10px,1.8vw,18px);margin-top:16px}
+.analytics-card{
+ position:relative;
+ overflow:hidden;
+ padding:clamp(15px,2vw,21px);
+ border-radius:20px;
+ background:linear-gradient(145deg,rgba(255,255,255,.84),rgba(235,245,255,.58));
+ border:1px solid rgba(255,255,255,.92);
+ box-shadow:0 10px 26px rgba(28,67,107,.075),inset 0 1px 0 rgba(255,255,255,.95);
+ -webkit-backdrop-filter:blur(18px) saturate(155%);
+ backdrop-filter:blur(18px) saturate(155%);
+ transition:transform .2s ease,box-shadow .2s ease;
+}
+.analytics-card:before{
+ content:"";
+ position:absolute;left:0;top:18px;bottom:18px;width:4px;
+ border-radius:0 5px 5px 0;
+ background:linear-gradient(180deg,#4b9ce5,#8ac8f5);
+}
+.analytics-card:nth-child(2):before{background:linear-gradient(180deg,#35b58d,#9bd9bd)}
+.analytics-card:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(28,67,107,.11),inset 0 1px 0 #fff}
+.analytics-heading{align-items:center;gap:10px;margin-bottom:10px}
+.analytics-heading h3{color:#214766;font-size:15px;font-weight:750}
+.analytics-heading span{
+ padding:5px 9px;border-radius:20px;
+ color:#53718e;background:rgba(255,255,255,.65);
+ border:1px solid rgba(255,255,255,.85);font-size:10px;font-weight:700;
+}
+.analytics-chart{min-height:132px}
+.analytics-track{height:11px;background:rgba(202,219,237,.55);box-shadow:inset 0 1px 2px rgba(32,65,99,.08)}
+.analytics-fill{background:linear-gradient(90deg,#388bd2,#7bc2f2);box-shadow:0 2px 7px rgba(49,133,202,.22)}
+.analytics-fill.expense{background:linear-gradient(90deg,#d99a48,#f2c779)}
+.analytics-metric{color:#496781}
+.analytics-legend{color:#69829a}
+.analytics-foot{color:#7890a6}
+body.dark .admin-home{
+ background:radial-gradient(circle at 92% 4%,rgba(64,126,190,.18),transparent 34%),linear-gradient(145deg,rgba(23,36,52,.88),rgba(18,29,43,.72));
+ border-color:rgba(143,174,205,.16);
+}
+body.dark .admin-top,body.dark .analytics-card{
+ background:linear-gradient(145deg,rgba(39,58,78,.88),rgba(27,43,61,.78));
+ border-color:rgba(166,195,223,.16);
+}
+body.dark .admin-top h2,body.dark .analytics-heading h3{color:#e4f1ff}
+body.dark .admin-top .muted,body.dark .analytics-metric,body.dark .analytics-legend,body.dark .analytics-foot{color:#a9bfd5}
+body.dark .admin-top .pill,body.dark .analytics-heading span{color:#c7def4;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
+@media(max-width:700px){
+ .admin-home{padding:9px;border-radius:17px}
+ .admin-top{min-height:96px;padding:16px;border-radius:16px}
+ .dashboard-analytics{grid-template-columns:1fr;gap:10px;margin-top:11px}
+ .analytics-card{border-radius:16px;padding:14px}
+ .analytics-chart{min-height:105px}
+}
+@media(prefers-reduced-motion:reduce){.analytics-card{transition:none}}
+
 </style>
 </head>
 <body class="signed-out">
