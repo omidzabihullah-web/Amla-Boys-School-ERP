@@ -1261,6 +1261,41 @@ html[dir="rtl"] #adminPanel .admin-sidebar{
  #adminPanel .side-link .side-icon{width:26px!important;height:26px!important;min-width:26px!important;flex-basis:26px!important}
 }
 
+
+/* High-contrast navigation in dark mode: keep every label readable. */
+body.dark #adminPanel .admin-sidebar{
+ background:rgba(17,31,49,.97)!important;
+ border:1px solid rgba(173,204,238,.32)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.10)!important;
+ color:#f4f8ff!important;
+}
+body.dark #adminPanel .sidebar-brand b,
+body.dark #adminPanel .sidebar-logout,
+body.dark #adminPanel .side-link,
+body.dark #adminPanel .side-link>span:last-child,
+body.dark #adminPanel .sidebar-bottom span{color:#f2f7ff!important}
+body.dark #adminPanel .sidebar-brand small,
+body.dark #adminPanel .sidebar-label,
+body.dark #adminPanel .sidebar-bottom small{color:#b8cce4!important}
+body.dark #adminPanel .side-link>span:last-child{
+ font-weight:800!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.75)!important;
+}
+body.dark #adminPanel .side-link .side-icon,
+body.dark #adminPanel .sidebar-logout .side-icon{
+ background:linear-gradient(145deg,#f8fbff,#cbdcf0)!important;
+ border:1px solid #fff!important;
+ box-shadow:0 3px 9px rgba(0,0,0,.42),inset 0 1px 0 #fff!important;
+}
+body.dark #adminPanel .side-link .side-icon svg,
+body.dark #adminPanel .sidebar-logout .side-icon svg{
+ filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))!important;
+ stroke-width:2.35!important;
+}
+body.dark #adminPanel .side-link:hover,
+body.dark #adminPanel .side-link.active{background:rgba(73,151,226,.28)!important;color:#fff!important}
+body.dark #adminPanel .sidebar-logout{border-bottom-color:rgba(196,218,243,.24)!important}
+body.dark #adminPanel .sidebar-bottom{border-top-color:rgba(196,218,243,.24)!important}
 </style>
 </head>
 <body class="signed-out">
