@@ -3226,16 +3226,10 @@ $("#publishExcelBtn").onclick=async()=>{
 <script>
 /* Route Android's hardware Back button through the portal's screen history. */
 (function(){
- const capacitor=window.Capacitor;
- let capacitorApp=capacitor?.Plugins?.App||null;
- if(!capacitorApp&&typeof capacitor?.registerPlugin==="function"){
-  try{capacitorApp=capacitor.registerPlugin("App");}catch(e){}
- }
- if(window.__amlaAndroidBackReady)return;
- window.__amlaAndroidBackReady=true;
+ if(window.__amlaAndroidBackInstalled)return;
  const handleBack=({canGoBack}={})=>{
   const activeDialog=document.querySelector("dialog[open]");
-  // Dialogs take priority over every underlying screen.
+  // Always dismiss the topmost popup before navigating to another screen.
   if(activeDialog){
    closePortalDialog(activeDialog);
    return;
@@ -3252,9 +3246,8 @@ $("#publishExcelBtn").onclick=async()=>{
     if(canGoBack)history.back();else closeSettingsPage();
     return;
    }
-   const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome";
-   if(atDashboard){
-    capacitorApp?.exitApp?.();
+   if((state.adminView||"dashboardHome")==="dashboardHome"){
+    window.Capacitor?.Plugins?.App?.exitApp?.();
     return;
    }
    if(canGoBack){history.back();return;}
@@ -3263,24 +3256,33 @@ $("#publishExcelBtn").onclick=async()=>{
    return;
   }
   if(canGoBack)history.back();
-  else capacitorApp?.exitApp?.();
+  else window.Capacitor?.Plugins?.App?.exitApp?.();
  };
- if(capacitorApp&&typeof capacitorApp.addListener==="function"){
-  try{capacitorApp.addListener("backButton",handleBack);}catch(e){}
- }
- // WebView/browser fallback: the dialog's own history entry is consumed first.
- window.addEventListener("popstate",()=>{
-  const activeDialog=document.querySelector("dialog[open]");
-  if(activeDialog){
-   activeDialog.close();
-   if(activeDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+ const register=()=>{
+  const capacitor=window.Capacitor;
+  if(!capacitor)return false;
+  let app=capacitor.Plugins?.App;
+  if(!app&&typeof capacitor.registerPlugin==="function"){
+   try{app=capacitor.registerPlugin("App");}catch(e){}
   }
- });
+  if(!app||typeof app.addListener!=="function")return false;
+  try{
+   const registration=app.addListener("backButton",handleBack);
+   if(registration&&typeof registration.then==="function"){
+    registration.then(()=>{window.__amlaAndroidBackInstalled=true;}).catch(()=>{});
+   }else{
+    window.__amlaAndroidBackInstalled=true;
+   }
+   return true;
+  }catch(e){return false;}
+ };
+ // Capacitor's bridge can become available just after the page scripts run.
+ // Retry briefly instead of permanently marking the listener ready too early.
+ if(!register()){
+  let attempts=0;
+  const retry=setInterval(()=>{
+   attempts++;
+   if(register()||attempts>=40)clearInterval(retry);
+  },250);
+ }
 })();</script>
-
-</body>
-</html>
-
-<!-- Online Portal syntax fix: 4fec9ef -->
-
-<!-- Trigger Online Portal APK build for results-import false-duplicate fix -->
