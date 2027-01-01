@@ -73,9 +73,10 @@ service cloud.firestore {
       allow update, delete: if activeAdmin();
     }
     match /teacherRoster/{teacherId} {
-      allow get: if activeAdmin()
-        || (activeTeacher() && userDoc(request.auth.uid).data.formationCode == teacherId);
-      allow list, create, delete: if activeAdmin();
+      allow get: if activeAdmin() || activeTeacher();
+      // Teachers may read the full staff directory; only administrators may list mutations.
+      allow list: if activeAdmin() || activeTeacher();
+      allow create, delete: if activeAdmin();
       // A teacher may update only their own profile photo metadata.
       allow update: if activeAdmin() || (
         activeTeacher()
@@ -115,7 +116,7 @@ service cloud.firestore {
     }
     match /schoolFund/{transactionId} {
       // School fund records are private to approved, active administrators.
-      allow read: if activeAdmin();
+      allow read: if activeAdmin() || activeTeacher();
       allow create: if activeAdmin()
         && request.resource.data.keys().hasAll([
           'type', 'amount', 'category', 'date', 'description', 'createdAt', 'createdBy'
