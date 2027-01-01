@@ -416,6 +416,72 @@ body.dark .app-download-copy span,body.dark .app-download-copy small{color:#b7c6
 body.dark #appUpdateNotice{background:#1c3047;border-color:#345575;color:#e5edf7}
 body.dark #appUpdateNotice span{color:#c1d0e1}
 @media(max-width:520px){#appUpdateNotice{margin:8px 8px 0;align-items:stretch;flex-direction:column}#appUpdateNotice a{width:100%}}
+
+/* Amla Portal — unified professional visual system (presentation only) */
+:root{
+ --blue:#123f70;--blue2:#1769b2;--bg:#f3f6fa;--ink:#1b2d42;
+ --muted:#66788e;--line:#dfe7f0;
+ --portal-radius:16px;--portal-shadow:0 8px 26px rgba(20,48,78,.07);
+}
+body{background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;letter-spacing:.05px}
+header{box-shadow:0 3px 14px rgba(20,48,78,.035);backdrop-filter:saturate(140%) blur(10px)}
+.panel,.admin-section,.analytics-card,.statistics-donut-card,.shortcut,.login-card{
+ border:1px solid var(--line);border-radius:var(--portal-radius);
+ box-shadow:var(--portal-shadow)
+}
+.panel,.admin-section{padding:clamp(14px,2.2vw,22px)}
+h1,h2,h3,h4{letter-spacing:-.2px}
+label{font-weight:650;color:#405873}
+input,select,textarea{
+ min-height:44px;border:1px solid #d5e0ec;border-radius:11px;
+ background:#fff;color:var(--ink);transition:border-color .18s,box-shadow .18s
+}
+input:focus,select:focus,textarea:focus{
+ outline:none;border-color:#3986ca;box-shadow:0 0 0 3px rgba(57,134,202,.14)
+}
+button{border-radius:11px;min-height:40px;transition:transform .16s,box-shadow .16s,background .16s}
+button:not(:disabled):active{transform:translateY(1px)}
+button:not(.secondary):not(.danger){box-shadow:0 3px 9px rgba(23,105,178,.13)}
+button.secondary{border:1px solid #dce6f0}
+.admin-sidebar{box-shadow:0 12px 30px rgba(6,38,83,.16)}
+.side-link{transition:background .18s,color .18s,transform .18s}
+.side-link:hover{transform:translateX(-1px)}
+.admin-top,.admin-hero{box-shadow:0 8px 22px rgba(11,74,154,.13)}
+.shortcut{transition:transform .18s,box-shadow .18s,border-color .18s}
+.shortcut:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(20,48,78,.11);border-color:#c9d9ea}
+.analytics-card,.statistics-donut-card{box-shadow:0 4px 16px rgba(20,48,78,.045)}
+.tablewrap{border:1px solid var(--line);border-radius:12px}
+table{border-collapse:separate;border-spacing:0}
+th{background:#edf3f9;font-weight:750}
+th:first-child{border-top-left-radius:8px}
+th:last-child{border-top-right-radius:8px}
+td,th{padding:11px 10px}
+.notice{border-radius:12px}
+.login-shell{max-width:500px}
+.login-card{padding:clamp(18px,4vw,26px)}
+.login-brand h2{letter-spacing:-.5px}
+body.dark{
+ --bg:#101b2a;--ink:#e5edf7;--muted:#a7b6c8;--line:#2a3d53;
+ background:var(--bg);color:var(--ink)
+}
+body.dark .panel,body.dark .admin-section,body.dark .analytics-card,
+body.dark .statistics-donut-card,body.dark .shortcut,body.dark .login-card{
+ background:#17263a;border-color:#2a3d53;box-shadow:0 8px 26px rgba(0,0,0,.16)
+}
+body.dark input,body.dark select,body.dark textarea{background:#122033;color:#e5edf7;border-color:#354b63}
+body.dark th{background:#20344b;color:#d8e5f3}
+body.dark td{border-color:#2a3d53}
+body.dark .shortcut b,body.dark .admin-section h2,body.dark .analytics-heading h3,
+body.dark .statistics-donut-card h4{color:#e5edf7}
+body.dark .shortcut span,body.dark label{color:#b4c3d4}
+body.dark .login-tabs{background:#122033}
+body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
+@media(max-width:760px){
+ .panel,.admin-section{border-radius:13px}
+ .admin-content{min-width:0}
+ button{min-height:42px}
+}
+
 </style>
 </head>
 <body class="signed-out">\n<script>
