@@ -3226,43 +3226,57 @@ $("#publishExcelBtn").onclick=async()=>{
 <script>
 /* Route Android's hardware Back button through the portal's screen history. */
 (function(){
- const capacitorApp=window.Capacitor?.Plugins?.App;
- if(!capacitorApp||typeof capacitorApp.addListener!=="function"||window.__amlaAndroidBackReady)return;
+ const capacitor=window.Capacitor;
+ let capacitorApp=capacitor?.Plugins?.App||null;
+ if(!capacitorApp&&typeof capacitor?.registerPlugin==="function"){
+  try{capacitorApp=capacitor.registerPlugin("App");}catch(e){}
+ }
+ if(window.__amlaAndroidBackReady)return;
  window.__amlaAndroidBackReady=true;
- capacitorApp.addListener("backButton",({canGoBack}={})=>{
+ const handleBack=({canGoBack}={})=>{
+  const activeDialog=document.querySelector("dialog[open]");
+  // Dialogs take priority over every underlying screen.
+  if(activeDialog){
+   closePortalDialog(activeDialog);
+   return;
+  }
   const adminPanel=document.getElementById("adminPanel");
   const adminVisible=adminPanel&&!adminPanel.classList.contains("hidden");
   const state=history.state||{};
-  const activeDialog=document.querySelector("dialog[open]");
-  // A visible popup always gets first priority: close it before navigating to any earlier screen.
-  if(activeDialog){closePortalDialog(activeDialog);return;}
   if(adminVisible){
-   const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome"&&!state.settingsPage&&!state.drawerOpen;
-   if(atDashboard){
-    capacitorApp.exitApp?.();
-    return;
-   }
-   if(canGoBack){
-    history.back();
+   if(state.drawerOpen){
+    if(canGoBack)history.back();else closeSidebar();
     return;
    }
    if(state.settingsPage){
-    closeSettingsPage();
+    if(canGoBack)history.back();else closeSettingsPage();
     return;
    }
-   if(state.drawerOpen){
-    closeSidebar();
+   const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome";
+   if(atDashboard){
+    capacitorApp?.exitApp?.();
     return;
    }
+   if(canGoBack){history.back();return;}
    showAdminView("dashboardHome");
    closeSidebar();
    return;
   }
   if(canGoBack)history.back();
-  else capacitorApp.exitApp?.();
+  else capacitorApp?.exitApp?.();
+ };
+ if(capacitorApp&&typeof capacitorApp.addListener==="function"){
+  try{capacitorApp.addListener("backButton",handleBack);}catch(e){}
+ }
+ // WebView/browser fallback: the dialog's own history entry is consumed first.
+ window.addEventListener("popstate",()=>{
+  const activeDialog=document.querySelector("dialog[open]");
+  if(activeDialog){
+   activeDialog.close();
+   if(activeDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+  }
  });
-})();
-</script>
+})();</script>
 
 </body>
 </html>
