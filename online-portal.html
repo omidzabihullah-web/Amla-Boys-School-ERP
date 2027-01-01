@@ -1026,6 +1026,169 @@ body.dark .modal,body.dark .popup,body.dark .popover-content{
 body.dark .admin-content th{background:rgba(55,79,104,.78)}
 body.dark .admin-content td{background:rgba(16,33,51,.22)}
 
+
+
+/* Refined compact sidebar: smaller footprint, clearer icons and labels. */
+.admin-layout{
+ grid-template-columns:minmax(132px,142px) minmax(0,1fr)!important;
+ gap:10px!important;
+}
+.admin-sidebar{
+ width:100%!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:72vh!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ padding:8px 6px!important;
+ gap:4px!important;
+}
+.sidebar-brand{gap:7px!important;padding:2px 5px 8px!important}
+.sidebar-logo{width:31px!important;height:31px!important;flex-basis:31px!important;font-size:19px!important}
+.sidebar-brand b{font-size:13px!important}
+.sidebar-brand small{font-size:10px!important}
+.sidebar-logout{font-size:12px!important;gap:7px!important;padding:7px 6px!important}
+.sidebar-logout .side-icon{width:27px!important;height:27px!important;flex-basis:27px!important}
+.sidebar-label{font-size:10px!important;padding:8px 6px 4px!important}
+.side-link{
+ min-height:39px!important;
+ padding:6px 7px!important;
+ gap:8px!important;
+ font-size:12px!important;
+ line-height:1.2!important;
+}
+.side-link .side-icon{width:27px!important;height:27px!important;min-width:27px!important;flex-basis:27px!important}
+.side-link .side-icon svg{width:21px!important;height:21px!important}
+.sidebar-bottom{padding:8px 6px 2px!important}
+.sidebar-bottom small{font-size:9px!important}
+.sidebar-bottom span{font-size:10px!important}
+
+@media(max-width:760px){
+ .admin-layout{
+  grid-template-columns:minmax(104px,clamp(104px,27vw,116px)) minmax(0,1fr)!important;
+  gap:6px!important;
+  align-items:start!important;
+ }
+ .admin-sidebar{
+  position:relative!important;
+  top:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:70vh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-rows:min-content!important;
+  align-content:start!important;
+  justify-items:stretch!important;
+  gap:4px!important;
+  padding:6px 4px!important;
+  border-radius:12px!important;
+ }
+ .sidebar-brand{grid-column:1/-1!important;justify-content:center!important;padding:0 0 4px!important}
+ .sidebar-brand div{display:none!important}
+ .sidebar-logo{width:28px!important;height:28px!important;flex-basis:28px!important}
+ .sidebar-logout{
+  grid-column:1/-1!important;
+  min-height:32px!important;
+  padding:3px 2px!important;
+  gap:6px!important;
+  justify-content:center!important;
+  font-size:11px!important;
+ }
+ .sidebar-logout .side-icon{width:25px!important;height:25px!important;min-width:25px!important;flex-basis:25px!important}
+ .sidebar-label{grid-column:1/-1!important;padding:4px 1px 2px!important;font-size:9px!important}
+ .side-link{
+  min-height:57px!important;
+  height:auto!important;
+  padding:5px 2px!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  align-items:center!important;
+  gap:4px!important;
+  margin:0!important;
+  text-align:center!important;
+  font-size:clamp(9px,2.5vw,10px)!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+ }
+ .side-link .side-icon{
+  width:29px!important;height:29px!important;min-width:29px!important;flex:0 0 29px!important;
+ }
+ .side-link .side-icon svg{width:22px!important;height:22px!important}
+ .side-link>span:last-child{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.15!important;
+ }
+ .sidebar-bottom{grid-column:1/-1!important;margin-top:2px!important;padding:5px 2px 1px!important;text-align:center!important}
+ .sidebar-bottom span{font-size:9px!important;line-height:1.2!important}
+ .admin-content{min-width:0!important;width:100%!important;overflow-x:clip!important}
+}
+@media(max-width:380px){
+ .admin-layout{grid-template-columns:minmax(100px,27vw) minmax(0,1fr)!important;gap:5px!important}
+ .admin-sidebar{padding:5px 3px!important}
+ .side-link{min-height:55px!important;font-size:9px!important}
+ .side-link .side-icon{width:27px!important;height:27px!important;min-width:27px!important;flex-basis:27px!important}
+}
+
+/* Glass treatment for nested/sub-panels generated inside every portal section. */
+.admin-content [class*="subpanel"],
+.admin-content [class*="sub-panel"],
+.admin-content [class*="subsection"],
+.admin-content [class*="sub-section"],
+.admin-content [class*="inner-panel"],
+.admin-content [class*="detail-panel"],
+.admin-content [class*="settings-"],
+.admin-content [class*="profile-"],
+.admin-content [class*="result-"],
+.admin-content [class*="record-"],
+.admin-content [class*="group-"],
+.admin-content [class*="list-"],
+.admin-content [class*="history-"],
+.admin-content [class*="preview-"],
+.admin-content [class*="form-"],
+.admin-content [class*="section"]> .panel,
+.admin-content [class*="section"]> .card,
+.admin-content [class*="section"]> [class*="card"],
+.admin-content [class*="section"]> [class*="panel"],
+.admin-content .admin-section>div,
+.admin-content .admin-section>article,
+.admin-content .admin-section>section{
+ background:rgba(255,255,255,.48);
+ -webkit-backdrop-filter:blur(20px) saturate(150%);
+ backdrop-filter:blur(20px) saturate(150%);
+ border-color:rgba(255,255,255,.78);
+ box-shadow:0 7px 22px rgba(29,66,105,.07),inset 0 1px 0 rgba(255,255,255,.72);
+}
+body.dark .admin-content [class*="subpanel"],
+body.dark .admin-content [class*="sub-panel"],
+body.dark .admin-content [class*="subsection"],
+body.dark .admin-content [class*="sub-section"],
+body.dark .admin-content [class*="inner-panel"],
+body.dark .admin-content [class*="detail-panel"],
+body.dark .admin-content [class*="settings-"],
+body.dark .admin-content [class*="profile-"],
+body.dark .admin-content [class*="result-"],
+body.dark .admin-content [class*="record-"],
+body.dark .admin-content [class*="group-"],
+body.dark .admin-content [class*="list-"],
+body.dark .admin-content [class*="history-"],
+body.dark .admin-content [class*="preview-"],
+body.dark .admin-content [class*="form-"],
+body.dark .admin-content [class*="section"]> .panel,
+body.dark .admin-content [class*="section"]> .card,
+body.dark .admin-content [class*="section"]> [class*="card"],
+body.dark .admin-content [class*="section"]> [class*="panel"],
+body.dark .admin-content .admin-section>div,
+body.dark .admin-content .admin-section>article,
+body.dark .admin-content .admin-section>section{
+ background:rgba(27,46,67,.68);
+ border-color:rgba(166,196,225,.17);
+ box-shadow:0 7px 22px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.04);
+ color:#e3edf8;
+}
+
 </style>
 </head>
 <body class="signed-out">
