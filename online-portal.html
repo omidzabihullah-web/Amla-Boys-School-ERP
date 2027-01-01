@@ -38,6 +38,14 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
 
 
+
+/* Published information cards use a compact top-right close control. */
+.published-info-card{position:relative;padding:18px 48px 14px 14px}
+.published-info-title{display:block;padding-right:2px;overflow-wrap:anywhere}
+.published-info-close{position:absolute;top:8px;right:9px;width:30px;height:30px;min-width:30px;padding:0;border:1px solid #e1a0a0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#c63838;font:700 23px/1 Arial,sans-serif;box-shadow:0 2px 6px #7f1d1d20;cursor:pointer}
+.published-info-close:hover{background:#fff0f0;border-color:#cf7777;transform:scale(1.04)}
+.published-info-close:focus-visible{outline:3px solid #f3a5a5;outline-offset:2px}
+
 /* Colorful, raised navigation icons and compact one-screen sidebar. */
 .side-link .side-icon,
 .sidebar-logout .side-icon{
@@ -1860,8 +1868,8 @@ async function loadAdminPublishedInformation(){
  }
  if(docs.length){const heading=document.createElement("h3");heading.textContent="Published school information";box.append(heading);}
  docs.forEach(x=>{
-  const card=document.createElement("div");card.className="notice";
-  const title=document.createElement("b");title.textContent=x.title||"School information";
+  const card=document.createElement("div");card.className="notice published-info-card";
+  const title=document.createElement("b");title.className="published-info-title";title.textContent=x.title||"School information";
   const detail=document.createElement("p");detail.className="muted";
   detail.textContent="Worksheet: "+(x.sheetName||"")+" · "+(x.rows?.length||0)+" rows";
   const actions=document.createElement("div");actions.className="row";
@@ -1910,7 +1918,7 @@ async function loadAdminPublishedInformation(){
    };
    picker.click();
   };
-  const del=document.createElement("button");del.textContent="Delete";del.className="secondary";del.hidden=activePortalRole!=="admin";
+  const del=document.createElement("button");del.type="button";del.textContent="×";del.className="published-info-close";del.setAttribute("aria-label",'Delete "'+(x.title||"School information")+'"');del.title="Delete published information";del.hidden=activePortalRole!=="admin";
   del.onclick=async()=>{
    if(!confirm('Delete "'+(x.title||"School information")+'"? Students will no longer see it.'))return;
    del.disabled=true;
@@ -1921,7 +1929,7 @@ async function loadAdminPublishedInformation(){
     setMsg($("#excelMsg"),"Published information deleted.","success");
    }catch(e){del.disabled=false;setMsg($("#excelMsg"),friendly(e),"error");}
   };
-  actions.append(view,edit,del);card.append(title,detail,actions);box.append(card);
+  actions.append(view,edit);card.append(del,title,detail,actions);box.append(card);
  });
 }
 /* Text-only school introduction. Administrators can edit; other roles are read-only. */
