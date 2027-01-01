@@ -405,10 +405,50 @@ body.dark .app-download-card{background:linear-gradient(110deg,#1c3047,#182333);
 body.dark .app-download-copy strong{color:#e5edf7}
 body.dark .app-download-copy span,body.dark .app-download-copy small{color:#b7c6d8}
 @media(max-width:520px){.app-download-card{align-items:stretch;flex-direction:column;gap:12px;padding:14px}.app-download-button{width:100%}}
+
+/* Native app update notice */
+#appUpdateNotice{display:none;position:relative;z-index:1100;margin:10px auto 0;max-width:900px;padding:12px 14px;border:1px solid #c9e1fa;border-radius:12px;background:linear-gradient(105deg,#eaf5ff,#f8fbff);color:#173e66;box-shadow:0 4px 14px #173d7010;align-items:center;justify-content:space-between;gap:12px}
+#appUpdateNotice.visible{display:flex}
+#appUpdateNotice .update-copy{min-width:0;display:grid;gap:3px}
+#appUpdateNotice strong{font-size:14px}
+#appUpdateNotice span{font-size:12px;line-height:1.4;color:#526d88}
+#appUpdateNotice a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border-radius:9px;background:#1769b2;color:#fff;text-decoration:none;font-size:12px;font-weight:750}
+body.dark #appUpdateNotice{background:#1c3047;border-color:#345575;color:#e5edf7}
+body.dark #appUpdateNotice span{color:#c1d0e1}
+@media(max-width:520px){#appUpdateNotice{margin:8px 8px 0;align-items:stretch;flex-direction:column}#appUpdateNotice a{width:100%}}
 </style>
 </head>
-<body class="signed-out">
+<body class="signed-out">\n<script>
+(function(){
+ const APP_BUILD="__AMLA_APP_BUILD__";
+ function isNative(){
+  const cap=window.Capacitor;
+  const ua=navigator.userAgent||"";
+  return !!((cap&&((typeof cap.isNativePlatform==="function"&&cap.isNativePlatform())||(typeof cap.getPlatform==="function"&&cap.getPlatform()!=="web")))||window.location.protocol==="capacitor:"||window.location.hostname==="localhost"||ua.indexOf("; wv)")!==-1||(ua.indexOf("Android")!==-1&&ua.indexOf("Version/")!==-1&&ua.indexOf("Chrome/")!==-1));
+ }
+ async function checkForAppUpdate(){
+  if(!isNative()||!/^\\d+$/.test(APP_BUILD))return;
+  try{
+   const response=await fetch("https://api.github.com/repos/omidzabihullah-web/Amla-Boys-School-ERP/releases/latest",{cache:"no-store",headers:{"Accept":"application/vnd.github+json"}});
+   if(!response.ok)return;
+   const release=await response.json();
+   const match=String(release.tag_name||"").match(/^online-portal-v(\\d+)$/);
+   if(!match||Number(match[1])<=Number(APP_BUILD))return;
+   const notice=document.getElementById("appUpdateNotice");
+   const text=document.getElementById("appUpdateText");
+   const link=document.getElementById("appUpdateLink");
+   if(!notice||!link)return;
+   if(text)text.textContent="Version "+match[1]+" is available. Download it to update the school portal.";
+   link.href=release.html_url||"https://github.com/omidzabihullah-web/Amla-Boys-School-ERP/releases/latest";
+   notice.classList.add("visible");
+  }catch(error){console.info("App update check unavailable",error);}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",checkForAppUpdate,{once:true});else checkForAppUpdate();
+})();
+</script>
+
 <div id="networkStatus" role="status" aria-live="polite"></div>
+<div id="appUpdateNotice" role="status" aria-live="polite"><div class="update-copy"><strong>New app update available</strong><span id="appUpdateText">A newer version of the Amla Boys School Portal is ready.</span></div><a id="appUpdateLink" href="https://github.com/omidzabihullah-web/Amla-Boys-School-ERP/releases/latest" target="_blank" rel="noopener">Download update</a></div>
 <header class="school-header"><div class="mark">A</div><div class="school-brand"><h1>Amla Boys School</h1><small>Online Student Results & School Information Portal</small></div></header>
 <main>
 <section id="loginPanel" class="login-shell">
