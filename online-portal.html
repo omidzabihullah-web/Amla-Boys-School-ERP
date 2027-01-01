@@ -3377,7 +3377,16 @@ $("#publishExcelBtn").onclick=async()=>{
    const original=languageOriginals.get(node),trimmed=original.trim();
    if(!trimmed)continue;
    const forcedPashtoStatus={"Passed":"ټولګي لوړتيا","Pass":"ټولګي لوړتيا","بریالی":"ټولګي لوړتيا","بریالي":"ټولګي لوړتيا","د ټولګي لوړتيا":"ټولګي لوړتيا","د ټولګي لوړتیا":"ټولګي لوړتيا","Failed":"ټولګي تکرار","Fail":"ټولګي تکرار","ناکام":"ټولګي تکرار","ناکامه":"ټولګي تکرار","د ټولګي تکرار":"ټولګي تکرار","Conditional":"مشروط","مشروط":"مشروط","Excused":"معذرتي","معذرت":"معذرتي","معذرتي":"معذرتي","Excluded":"محروم","محروم":"محروم","Not recorded":"ثبت نه دی شوی","Not Recorded":"ثبت نه دی شوی","Unknown":"ثبت نه دی شوی","ثبت شوي نه دي":"ثبت نه دی شوی","ثبت شوی نه دی":"ثبت نه دی شوی","ثبت نه دی شوی":"ثبت نه دی شوی"};
-   const translated=forcedPashtoStatus[trimmed]||(lang==="en"?trimmed:(dict[trimmed]||trimmed));
+   let translated=forcedPashtoStatus[trimmed]||trimmed;
+   if(!forcedPashtoStatus[trimmed]&&lang!=="en"){
+    // Translate dictionary phrases inside mixed text nodes too, not only when
+    // the entire node exactly matches one dictionary entry.
+    const phrases=Object.keys(dict).sort((a,b)=>b.length-a.length);
+    for(const phrase of phrases){
+     if(!phrase)continue;
+     translated=translated.split(phrase).join(dict[phrase]);
+    }
+   }
    const nextValue=original.replace(trimmed,translated);if(node.nodeValue!==nextValue)node.nodeValue=nextValue;
   }
   document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
