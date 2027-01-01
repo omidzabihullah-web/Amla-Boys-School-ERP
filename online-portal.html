@@ -465,7 +465,7 @@ body.dark .app-download-copy span,body.dark .app-download-copy small{color:#b7c6
     (typeof cap.getPlatform==="function"&&cap.getPlatform()!=="web")
    ));
    const ua=navigator.userAgent||"";
-   const androidWebView=/;\\s*wv\\)/i.test(ua)||(/Android/i.test(ua)&&/Version\\/\\d/i.test(ua)&&/Chrome\\//i.test(ua));
+   const androidWebView=ua.indexOf("; wv)")!==-1||(ua.indexOf("Android")!==-1&&ua.indexOf("Version/")!==-1&&ua.indexOf("Chrome/")!==-1);
    if(capNative||androidWebView||window.location.protocol==="capacitor:"){
     document.documentElement.classList.add("native-app");
     const card=document.querySelector(".app-download-card");
