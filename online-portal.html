@@ -37,6 +37,44 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 
 
+
+/* Colorful, raised navigation icons and compact one-screen sidebar. */
+.side-link .side-icon,
+.sidebar-logout .side-icon{
+  position:relative;
+  overflow:visible;
+  border-radius:10px;
+  background:linear-gradient(145deg,#ffffff 0%,#e8f1ff 100%);
+  box-shadow:0 3px 0 #9db5d2,0 5px 9px #001b3d35,inset 0 1px 0 #fff;
+}
+.side-link .side-icon svg,
+.sidebar-logout .side-icon svg{
+  filter:drop-shadow(0 1px 1px #17385b55);
+  stroke-width:2.05;
+}
+.side-link[data-view="dashboardHome"] .side-icon{color:#2878d0}
+.side-link[data-view="teachersView"] .side-icon{color:#8b5bd6}
+.side-link[data-view="studentsView"] .side-icon{color:#159a83}
+.side-link[data-view="attendanceView"] .side-icon{color:#e29a27}
+.side-link[data-view="fundView"] .side-icon{color:#199b62}
+.side-link[data-view="resultsSection"] .side-icon{color:#e05b52}
+.side-link[data-view="announcementSection"] .side-icon{color:#d65b9b}
+.side-link[data-view="schoolInfoSection"] .side-icon{color:#3686bd}
+.side-link[data-view="manageInfoSection"] .side-icon{color:#6478d8}
+.side-link[data-view="timetableView"] .side-icon{color:#c27a32}
+.side-link[data-view="libraryView"] .side-icon{color:#198eaa}
+.side-link[data-view="laboratoryView"] .side-icon{color:#20a47c}
+.side-link[data-view="calendarView"] .side-icon{color:#bd6ac8}
+.side-link[data-view="statisticsView"] .side-icon{color:#4776d0}
+.side-link[data-view="settingsView"] .side-icon{color:#66758b}
+.side-link[data-view="aboutView"] .side-icon{color:#e0a02d}
+.sidebar-logout .side-icon{color:#e05252}
+.side-link.active .side-icon{background:linear-gradient(145deg,#fff,#d8eaff);box-shadow:0 3px 0 #7fa7d2,0 5px 10px #001b3d40}
+.side-link:hover .side-icon{transform:translateY(-1px)}
+.side-link .side-icon{transition:transform .16s ease,box-shadow .16s ease}
+.shortcut .symbol{filter:drop-shadow(0 2px 2px #17385b30)}
+.admin-section svg,.analytics-card svg,.shortcut svg,button svg{filter:drop-shadow(0 1px 1px #17385b25)}
+
 /* Compact responsive administrator workspace */
 .admin-layout{display:grid;grid-template-columns:166px minmax(0,1fr);gap:14px;align-items:start;width:100%}
  .admin-sidebar{width:166px;min-width:0;height:calc(100vh - 112px);min-height:520px;max-height:900px;overflow-y:auto;background:linear-gradient(180deg,#073b7a,#062653);color:#fff;border-radius:17px;padding:12px 9px;display:flex;flex-direction:column;box-shadow:0 8px 22px #06265320;position:sticky;top:8px}
@@ -122,14 +160,14 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
  main{margin:8px auto;padding:0 8px}
  #adminPanel{padding:0}
  .admin-layout{grid-template-columns:156px minmax(0,1fr);gap:8px;align-items:stretch}
-  .admin-sidebar{position:sticky;top:6px;width:156px;height:calc(100dvh - 82px);min-height:0;max-height:none;padding:8px 6px;border-radius:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;column-gap:5px;row-gap:3px}
- .sidebar-logout{grid-column:1/-1;flex-direction:column;justify-content:center;gap:5px;padding:7px 2px;font-size:10px;text-align:center;margin-bottom:3px}.sidebar-logout .side-icon{width:34px;height:34px;border-radius:10px;background:#fff;color:#0a4c86}.sidebar-logout svg{width:29px;height:29px}.sidebar-brand{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;gap:0;padding:0 0 8px}
+  .admin-sidebar{position:sticky;top:6px;width:156px;height:calc(100dvh - 82px);min-height:0;max-height:none;padding:6px 5px;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;column-gap:4px;row-gap:2px}
+ .sidebar-logout{grid-column:1/-1;flex-direction:row;justify-content:center;gap:7px;padding:4px 2px;font-size:9px;text-align:center;margin-bottom:1px;min-height:31px}.sidebar-logout .side-icon{width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:linear-gradient(145deg,#fff,#ffe8e8);color:#d64b4b}.sidebar-logout svg{width:19px;height:19px}.sidebar-brand{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-align:center;gap:0;padding:0 0 4px}
  .sidebar-logo{margin:0;width:28px;height:28px;flex:0 0 28px;font-size:16px}
  .sidebar-brand div{display:none}.sidebar-brand b{font-size:10px}.sidebar-brand small{font-size:8px}
  .sidebar-label{grid-column:1/-1;font-size:0;text-align:center;padding:4px 0 2px;letter-spacing:0}
- .side-link{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-width:0;min-height:66px;padding:6px 2px;gap:5px;margin:0;font-size:9px;line-height:1.2;white-space:normal;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0b}
- .side-link .side-icon{width:32px;height:32px;flex:0 0 32px;border-radius:9px;background:#ffffff;color:#0a4c86;display:grid;place-items:center}.side-link .side-icon svg{width:27px;height:27px}.side-link.active .side-icon{background:#dceeff;color:#073b7a}.side-link:hover,.side-link.active{background:#1769b2;border-color:#ffffff55}
- .sidebar-bottom{grid-column:1/-1;margin-top:8px;padding:7px 2px 1px;text-align:center}
+ .side-link{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;min-width:0;min-height:47px;padding:3px 1px;gap:2px;margin:0;font-size:8px;line-height:1.08;white-space:normal;border:1px solid #ffffff20;border-radius:8px;background:#ffffff0b}
+ .side-link .side-icon{width:25px;height:25px;flex:0 0 25px;border-radius:8px;display:grid;place-items:center}.side-link .side-icon svg{width:19px;height:19px}.side-link.active .side-icon{background:#dceeff;color:#073b7a}.side-link:hover,.side-link.active{background:#1769b2;border-color:#ffffff55}
+ .sidebar-bottom{grid-column:1/-1;margin-top:3px;padding:4px 2px 1px;text-align:center}
  .sidebar-bottom small{display:none}.sidebar-bottom span{font-size:7px;line-height:1.2}
  .admin-home{min-height:calc(100dvh - 82px);gap:8px}
  .admin-top{padding:9px 9px;border-radius:10px;gap:5px;align-items:center}
