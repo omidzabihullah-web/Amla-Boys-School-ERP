@@ -864,11 +864,23 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 
 <script>
 (function(){
- let startupFailure="No detailed browser error was captured.";
+ let startupFailure="";
+ const resourceDiagnostics=()=>{
+  let resources=[];
+  try{resources=performance.getEntriesByType("resource").map(x=>x.name).filter(x=>/firebase|gstatic|jsdelivr|xlsx/i.test(x)).slice(-8);}catch(e){}
+  return " | Online: "+navigator.onLine+" | Origin: "+location.origin+" | Platform: "+(window.Capacitor?.getPlatform?.()||"unknown")+" | Browser: "+(navigator.userAgent||"unknown")+" | Module resources: "+(resources.join(" ; ")||"none recorded");
+ };
  const showStartupError=()=>{
   if(window.__amlaPortalModuleReady)return;
+  const detail=startupFailure||"No JavaScript error event was received before the startup timeout.";
   const box=document.getElementById("loginMsg");
-  if(box){box.textContent="Portal startup failed before Firebase sign-in loaded. Diagnostic: "+startupFailure;box.classList.remove("hidden");box.classList.add("error");}
+  if(box){box.textContent="Portal startup failed before Firebase sign-in loaded. Diagnostic: "+detail+resourceDiagnostics();box.classList.remove("hidden");box.classList.add("error");}
+ };
+ window.__amlaCaptureModuleError=event=>{
+  if(window.__amlaPortalModuleReady)return;
+  const target=event&&event.target;
+  startupFailure="Main Firebase module failed to load or execute"+(target&&target.src?" | Script: "+target.src:"")+" | Event type: "+(event&&event.type||"unknown");
+  showStartupError();
  };
  window.__amlaPortalStartupTimer=setTimeout(showStartupError,10000);
  const loginButton=document.getElementById("loginBtn");
@@ -876,7 +888,8 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
  window.addEventListener("error",event=>{
   if(window.__amlaPortalModuleReady)return;
   const target=event.target;
-  startupFailure=(event.message||"Script/module resource failed")+(event.filename?" | File: "+event.filename:"")+(event.lineno?" | Line: "+event.lineno:"")+(event.colno?" | Column: "+event.colno:"")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
+  if(target&&target.tagName==="SCRIPT"&&target.type==="module"){window.__amlaCaptureModuleError(event);return;}
+  startupFailure=(event.message||"Script/resource error")+(event.filename?" | File: "+event.filename:"")+(event.lineno?" | Line: "+event.lineno:"")+(event.colno?" | Column: "+event.colno:"")+(target&&target.src?" | Resource: "+target.src:"")+(event.error&&event.error.stack?" | "+event.error.stack:"");
   showStartupError();
  },true);
  window.addEventListener("unhandledrejection",event=>{
@@ -887,7 +900,7 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
  });
 })();
 </script>
-<script type="module">
+<script type="module" id="amlaMainModule" onerror="window.__amlaCaptureModuleError(event)">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,setPersistence,indexedDBLocalPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
