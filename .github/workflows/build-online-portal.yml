@@ -50,6 +50,21 @@ jobs:
           mkdir -p www
           cp online-portal.html www/index.html
 
+      - name: Embed Android app build number for update checks
+        env:
+          APP_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path("www/index.html")
+          html = path.read_text(encoding="utf-8")
+          html = html.replace('__AMLA_APP_BUILD__', os.environ['APP_BUILD_NUMBER'])
+          path.write_text(html, encoding="utf-8")
+          if '__AMLA_APP_BUILD__' in html:
+              raise SystemExit("Android app build number was not embedded")
+          PY
+
       - name: Check portal JavaScript syntax
         run: |
           python3 - <<'PY'
