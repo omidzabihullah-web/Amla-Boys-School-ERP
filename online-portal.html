@@ -8,7 +8,7 @@
 <style>
 :root{--blue:#07366c;--blue2:#1769b2;--bg:#f4f7fb;--ink:#1c2e45;--muted:#66788e;--line:#e2e9f1}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Arial,sans-serif;color:var(--ink)}
-#pullRefreshIndicator{position:fixed;z-index:3000;top:0;left:50%;transform:translate(-50%,-110%);padding:9px 16px;border-radius:0 0 14px 14px;background:#073b7a;color:#fff;font-size:12px;font-weight:700;box-shadow:0 5px 16px #06265330;transition:transform .16s ease;pointer-events:none;white-space:nowrap}#pullRefreshIndicator.visible{transform:translate(-50%,8px)}#pullRefreshIndicator.refreshing{background:#1769b2}
+#pullRefreshIndicator{position:fixed;z-index:3000;top:8px;left:50%;width:42px;height:42px;display:grid;place-items:center;overflow:hidden;border:3px solid #d7e8f8;border-top-color:#1769b2;border-radius:50%;background:#fff;color:transparent;font-size:0;box-shadow:0 4px 14px #06265330;transform:translate(-50%,-150%);transition:transform .18s ease;pointer-events:none}#pullRefreshIndicator:before{content:"↓";color:#1769b2;font-size:22px;font-weight:800;line-height:1}#pullRefreshIndicator.visible{transform:translate(-50%,0)}#pullRefreshIndicator.refreshing{border-color:#d7e8f8;border-top-color:#1769b2;animation:pullRefreshSpin .75s linear infinite}#pullRefreshIndicator.refreshing:before{content:""}@keyframes pullRefreshSpin{to{transform:translate(-50%,0) rotate(360deg)}}
 body{font-size:calc(15px * var(--portal-font-scale,1))}
 .side-link .side-icon svg{width:calc(19px * var(--portal-icon-scale,1));height:calc(19px * var(--portal-icon-scale,1))}
 .sidebar-logout .side-icon svg{width:calc(21px * var(--portal-icon-scale,1));height:calc(21px * var(--portal-icon-scale,1))}
