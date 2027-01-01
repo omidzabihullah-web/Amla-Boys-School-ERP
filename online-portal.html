@@ -817,6 +817,118 @@ body.dark .admin-top .pill,body.dark .analytics-heading span{color:#c7def4;backg
 }
 @media(prefers-reduced-motion:reduce){.analytics-card{transition:none}}
 
+
+/* Unified glassmorphism environment across every portal screen and panel. */
+:root{
+ --bg:#eaf1f9;--ink:#193550;--muted:#637b93;--line:rgba(255,255,255,.78);
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 5%,rgba(93,164,231,.18),transparent 34%),
+  radial-gradient(ellipse at 92% 18%,rgba(151,129,226,.13),transparent 32%),
+  linear-gradient(145deg,#edf4fb 0%,#e7eff8 48%,#f3f6fb 100%);
+ background-attachment:fixed;
+}
+header.school-header{
+ background:rgba(255,255,255,.56);
+ -webkit-backdrop-filter:blur(24px) saturate(155%);
+ backdrop-filter:blur(24px) saturate(155%);
+ border-bottom:1px solid rgba(255,255,255,.78);
+ box-shadow:0 8px 28px rgba(30,66,105,.07);
+}
+.panel,.admin-section,.analytics-card,.shortcut,.statistics-donut-card,
+.login-card,.login-hint,.notice,.admin-top,.admin-hero,
+#announcementsPanel,.student-card,.teacher-card,.result-card,
+.info-card,.published-info-card,.settings-card,.calendar-card,
+.attendance-card,.fund-card,.library-card,.timetable-card,
+.lab-card,.dashboard-card,.admin-content .card{
+ background:rgba(255,255,255,.58);
+ -webkit-backdrop-filter:blur(20px) saturate(150%);
+ backdrop-filter:blur(20px) saturate(150%);
+ border:1px solid rgba(255,255,255,.82);
+ box-shadow:0 10px 28px rgba(29,66,105,.085),inset 0 1px 0 rgba(255,255,255,.82);
+}
+.admin-section,.panel,.login-card{border-radius:19px}
+.analytics-card,.shortcut,.statistics-donut-card{border-radius:16px}
+.admin-top{
+ background:linear-gradient(115deg,rgba(28,112,185,.88),rgba(72,151,211,.78));
+ border-color:rgba(255,255,255,.55);
+ box-shadow:0 10px 26px rgba(25,91,154,.16),inset 0 1px 0 rgba(255,255,255,.34);
+}
+.admin-hero{
+ background:linear-gradient(115deg,rgba(9,55,112,.91),rgba(28,113,192,.84));
+ border-color:rgba(255,255,255,.34);
+}
+.analytics-heading h3,.statistics-donut-card h4,.shortcut b,
+.admin-section h2{color:#173b60}
+input,select,textarea{
+ background:rgba(255,255,255,.72);
+ border:1px solid rgba(157,184,211,.48);
+ box-shadow:inset 0 1px 3px rgba(34,69,105,.045),0 2px 7px rgba(34,69,105,.035);
+}
+input:focus,select:focus,textarea:focus{
+ outline:none;border-color:#6ca7dc;
+ box-shadow:0 0 0 3px rgba(52,133,204,.14),inset 0 1px 3px rgba(34,69,105,.04);
+}
+button{
+ box-shadow:0 4px 10px rgba(25,82,137,.13),inset 0 1px 0 rgba(255,255,255,.2);
+ transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+button:active{transform:translateY(1px);box-shadow:0 2px 5px rgba(25,82,137,.12)}
+button.secondary{background:rgba(232,241,250,.82);border:1px solid rgba(255,255,255,.85)}
+table{border-color:rgba(155,180,205,.28)}
+th{background:rgba(222,235,248,.72);color:#365b7c}
+td{background:rgba(255,255,255,.18)}
+.pill{background:rgba(226,239,252,.82);border:1px solid rgba(255,255,255,.82)}
+.notice{background:rgba(231,242,253,.72);border-color:rgba(255,255,255,.88);color:#315d86}
+.error{background:rgba(255,235,235,.82);border-color:rgba(255,255,255,.9)}
+.success{background:rgba(230,248,237,.82);border-color:rgba(255,255,255,.9)}
+.login-tabs{background:rgba(224,235,247,.72);border:1px solid rgba(255,255,255,.8)}
+.login-tabs button.active{background:rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(32,67,103,.1)}
+.sidebar-toggle{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(255,255,255,.9);box-shadow:0 5px 14px rgba(24,64,104,.12)}
+dialog{
+ background:rgba(245,249,255,.94);
+ -webkit-backdrop-filter:blur(24px) saturate(155%);
+ backdrop-filter:blur(24px) saturate(155%);
+ border:1px solid rgba(255,255,255,.9);
+ border-radius:20px;
+ box-shadow:0 24px 70px rgba(16,43,72,.24);
+}
+body.dark{
+ background:radial-gradient(ellipse at 8% 5%,rgba(49,105,161,.22),transparent 35%),
+ radial-gradient(ellipse at 92% 18%,rgba(105,78,160,.17),transparent 32%),
+ linear-gradient(145deg,#101d2c 0%,#15263a 52%,#101b2a 100%);
+ color:#e3edf8;
+}
+body.dark header.school-header{
+ background:rgba(18,34,52,.72);border-color:rgba(150,184,218,.16);
+ box-shadow:0 8px 28px rgba(0,0,0,.2);
+}
+body.dark .panel,body.dark .admin-section,body.dark .analytics-card,
+body.dark .shortcut,body.dark .statistics-donut-card,body.dark .login-card,
+body.dark .notice,body.dark .student-card,body.dark .teacher-card,
+body.dark .result-card,body.dark .info-card,body.dark .published-info-card,
+body.dark .settings-card,body.dark .calendar-card,body.dark .attendance-card,
+body.dark .fund-card,body.dark .library-card,body.dark .timetable-card,
+body.dark .lab-card,body.dark .dashboard-card,body.dark .admin-content .card{
+ background:rgba(27,46,67,.76);border-color:rgba(166,196,225,.17);
+ box-shadow:0 10px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.045);
+ color:#e3edf8;
+}
+body.dark input,body.dark select,body.dark textarea{
+ background:rgba(13,27,42,.78);border-color:rgba(145,177,208,.25);color:#e4eef8;
+}
+body.dark th{background:rgba(53,76,101,.72);color:#d4e4f5}
+body.dark td{background:rgba(20,38,57,.2);color:#dce8f5}
+body.dark .analytics-heading h3,body.dark .statistics-donut-card h4,
+body.dark .shortcut b,body.dark .admin-section h2{color:#e1efff}
+body.dark .muted,body.dark label{color:#a9bfd5}
+body.dark .notice{color:#d2e4f7}
+body.dark .login-tabs{background:rgba(12,27,43,.72)}
+body.dark .login-tabs button.active{background:rgba(54,81,109,.85);color:#edf6ff}
+body.dark dialog{background:rgba(23,40,59,.96);color:#e3edf8;border-color:rgba(166,196,225,.18)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+
 </style>
 </head>
 <body class="signed-out">
