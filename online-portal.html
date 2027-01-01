@@ -1824,6 +1824,10 @@ async function loadStudentWorkspace(user,profile){
 }
 let registrationInProgress=false;
 let activePortalRole=null,activePortalUser=null,activePortalProfile=null,portalRefreshBusy=false;
+function isPortalSidebarOpen(){
+ const layout=document.querySelector(".admin-layout"),button=document.getElementById("sidebarToggle");
+ return !!(layout?.classList.contains("drawer-open")||history.state?.drawerOpen||button?.getAttribute("aria-expanded")==="true");
+}
 async function refreshPortalData(){
  const focused=document.activeElement;
  const userIsEditing=focused&&(
@@ -1832,8 +1836,7 @@ async function refreshPortalData(){
   focused.closest?.("form")
  );
  const dialogOpen=[...document.querySelectorAll("dialog")].some(dialog=>dialog.open);
- const drawerOpen=!!(history.state?.drawerOpen||document.querySelector(".admin-layout.drawer-open"));
- if(portalRefreshBusy||userIsEditing||dialogOpen||drawerOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ if(portalRefreshBusy||userIsEditing||dialogOpen||isPortalSidebarOpen()||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
  portalRefreshBusy=true;
  try{
   if(activePortalRole==="student"&&activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);
@@ -1853,11 +1856,11 @@ const panelRefreshers={
  schoolInfoSection:loadAdminPublishedInformation,manageInfoSection:loadAdminPublishedInformation,
  fundView:loadSchoolFund,statisticsView:loadAcademicStatistics
 };
-document.addEventListener("touchstart",e=>{const p=e.touches?.[0];if(!p)return;const content=$(".admin-content");if(!content||!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;panelPullStart={y:p.clientY,x:p.clientX,atTop:content.scrollTop<=0};},{passive:true});
+document.addEventListener("touchstart",e=>{panelPullStart=null;if(isPortalSidebarOpen())return;const p=e.touches?.[0];if(!p)return;const content=$(".admin-content");if(!content||!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;panelPullStart={y:p.clientY,x:p.clientX,atTop:content.scrollTop<=0};},{passive:true});
 document.addEventListener("touchend",async e=>{
  const p=e.changedTouches?.[0],start=panelPullStart;panelPullStart=null;
  if(!p||!start||panelPullBusy||!start.atTop||p.clientY-start.y<85||Math.abs(p.clientX-start.x)>65)return;
- const layout=$(".admin-layout");if(layout?.classList.contains("drawer-open")||history.state?.drawerOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ if(isPortalSidebarOpen()||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
  const active=document.querySelector(".admin-section:not(.hidden),.admin-home:not(.hidden)");
  const id=active?.id,refresh=panelRefreshers[id];if(!refresh||document.querySelector("dialog[open]"))return;
  panelPullBusy=true;const content=$(".admin-content");let note=$("#pullRefreshNotice");
