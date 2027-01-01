@@ -1644,6 +1644,9 @@ function show(role){
    $("#settingsAccountEmail").textContent=user?.email||"Administrator account";
    $("#settingsSessionStatus").textContent=user?"Active":"Not signed in";
   }
+ const teacherReadOnly=role==="teacher";
+ ["resultTerm","resultClassName","resultGrade","resultFile","previewBtn","publishBtn","importRosterBtn","rosterFile","fundType","fundAmount","fundCategory","fundDate","fundDescription","saveFundEntry","clearFundHistory"].forEach(id=>{const el=$("#"+id);if(el){el.hidden=teacherReadOnly;if(el.previousElementSibling?.tagName==="LABEL")el.previousElementSibling.hidden=teacherReadOnly;}});
+ const rosterDetails=$("#rosterFile")?.closest("details");if(rosterDetails)rosterDetails.hidden=teacherReadOnly;
  $("#loginPanel").classList.toggle("hidden",!!role);
  $("#adminPanel").classList.toggle("hidden",!(role==="admin"||role==="teacher"));
  if(!role)window.__amlaAdminHistoryReady=false;
@@ -1979,18 +1982,14 @@ async function loadDashboardCharts(){
  try{
   const isTeacher=activePortalRole==="teacher";
   const resultSnap=await readDocs(isTeacher?query(collection(db,"results"),where("published","==",true)):collection(db,"results"));
-  if(isTeacher){
-   if(fundBox)fundBox.textContent="School fund details are available to administrators only.";
-  }else{
-   const fundSnap=await readDocs(collection(db,"schoolFund"));
-   const entries=fundSnap.docs.map(d=>d.data());
-   const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
-   const expense=entries.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
-   drawDashboardBars("#dashboardFundChart",[
-    {label:"Income",value:income,display:fundMoney(income),kind:"income"},
-    {label:"Expenses",value:expense,display:fundMoney(expense),kind:"expense"}
-   ],"Remaining balance: "+fundMoney(income-expense));
-  }
+  const fundSnap=await readDocs(collection(db,"schoolFund"));
+  const entries=fundSnap.docs.map(d=>d.data());
+  const income=entries.filter(x=>x.type==="income").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+  const expense=entries.filter(x=>x.type==="expense").reduce((n,x)=>n+dashboardNumber(x.amount),0);
+  drawDashboardBars("#dashboardFundChart",[
+   {label:"Income",value:income,display:fundMoney(income),kind:"income"},
+   {label:"Expenses",value:expense,display:fundMoney(expense),kind:"expense"}
+  ],"Remaining balance: "+fundMoney(income-expense));
   const workbookStats=new Map();
   resultSnap.forEach(d=>{
    const x=d.data();if(x.published!==true||!x.classStatistics)return;
@@ -2055,12 +2054,13 @@ async function loadSchoolFund(){
   $("#fundBalanceTotal").textContent=fundMoney(income-expense);
   if(!entries.length){box.textContent="No fund transactions recorded yet.";return;}
   const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
-  ["Date","Type","Category / source","Description","Amount","Action"].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});
+  ["Date","Type","Category / source","Description","Amount",...(activePortalRole==="admin"?["Action"]:[])].forEach(v=>{const th=document.createElement("th");th.textContent=v;hr.append(th);});
   head.append(hr);table.append(head);
   const body=document.createElement("tbody");
   entries.forEach(x=>{
    const tr=document.createElement("tr");
    [x.date||"",x.type==="income"?"Income":"Expense",x.category||"",x.description||"",fundMoney(x.amount)].forEach(v=>{const td=document.createElement("td");td.textContent=String(v);tr.append(td);});
+   if(activePortalRole==="admin"){
    const action=document.createElement("td"),del=document.createElement("button");del.type="button";del.className="secondary";del.textContent="Delete";
    del.onclick=async()=>{
     if(!confirm("Delete this fund transaction?"))return;
@@ -2068,7 +2068,9 @@ async function loadSchoolFund(){
     try{await deleteDoc(doc(db,"schoolFund",x.id));setMsg($("#fundMsg"),"Transaction deleted.","success");await loadSchoolFund();}
     catch(e){del.disabled=false;setMsg($("#fundMsg"),friendly(e),"error");}
    };
-   action.append(del);tr.append(action);body.append(tr);
+   action.append(del);tr.append(action);}
+   else {const action=document.createElement("td");action.textContent="Read only";tr.append(action);}
+   body.append(tr);
   });
   table.append(body);box.replaceChildren(table);
  }catch(e){box.textContent=friendly(e);}
