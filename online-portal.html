@@ -3483,7 +3483,7 @@ $("#publishExcelBtn").onclick=async()=>{
    }
    const currentView=state.adminView||[...document.querySelectorAll("#adminPanel .admin-section")].find(el=>!el.classList.contains("hidden"))?.id||"dashboardHome";
    if(currentView==="dashboardHome"){
-    window.Capacitor?.Plugins?.App?.exitApp?.();
+    exitAndroidApp();
     return;
    }
    // Always use the portal's own route stack for signed-in admin/teacher views.
@@ -3492,7 +3492,7 @@ $("#publishExcelBtn").onclick=async()=>{
    return;
   }
   if(canGoBack)history.back();
-  else window.Capacitor?.Plugins?.App?.exitApp?.();
+  else exitAndroidApp();
  };
  const register=()=>{
   const capacitor=window.Capacitor;
@@ -3526,8 +3526,6 @@ $("#publishExcelBtn").onclick=async()=>{
   e.preventDefault?.();
   handleBack({canGoBack:history.length>1});
  },false);
-// Mark startup ready only after the entire module, including language setup, has executed.
-window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
 })();
 
 // Mark readiness only after language setup and Android navigation hooks exist.
