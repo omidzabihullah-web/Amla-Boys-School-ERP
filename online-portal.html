@@ -70,6 +70,9 @@ footer{text-align:center;color:#8492a4;font-size:12px;padding:25px}
 .admin-hero h3{font-size:18px;margin:0 0 6px}.admin-hero p{font-size:12px;margin:0;color:#e0edff;line-height:1.4}
 .admin-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
 .statistics-donut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}
+/* Grade/class charts are a one-card horizontal swipe carousel. */
+#statisticsGrades.statistics-donut-grid{display:flex;flex-wrap:nowrap;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;touch-action:pan-x pan-y;padding:2px 2px 10px;direction:rtl}
+#statisticsGrades.statistics-donut-grid>.statistics-donut-card{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always}
 .statistics-donut-card{border:1px solid #e1e9f7;border-radius:14px;padding:14px;background:#fff;min-width:0}
 .statistics-donut-card h4{margin:0 0 12px;color:#102d5d;font-size:14px}
 .statistics-donut-wrap{display:flex;align-items:center;gap:14px}
