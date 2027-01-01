@@ -13,7 +13,7 @@ on:
       - ".github/workflows/build-online-portal.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -129,6 +129,20 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --init-script /tmp/online-portal-gradle-init.gradle assembleDebug
+
+      - name: Prepare downloadable APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Amla-Boys-School-Online-Portal.apk
+
+      - name: Publish latest Online Portal APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: online-portal-v${{ github.run_number }}
+          name: Amla Boys School Online Portal v${{ github.run_number }}
+          body: Automatically generated Android APK for the Amla Boys School Online Portal.
+          files: Amla-Boys-School-Online-Portal.apk
+          overwrite_files: true
+          make_latest: true
+          target_commitish: ${{ github.sha }}
 
       - name: Upload Online Portal APK
         uses: actions/upload-artifact@v4
