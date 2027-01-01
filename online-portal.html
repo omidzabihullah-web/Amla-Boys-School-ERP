@@ -3393,7 +3393,13 @@ $("#postAnnouncement").onclick=async()=>{
    dialog/settings/navigation functions without ReferenceError. */
 (function(){
  if(window.__amlaAndroidBackInstalled)return;
+ // Capacitor and the legacy WebView event may both fire for one physical press.
+ // Debounce the pair so one press can navigate only one history entry.
+ let lastHardwareBackAt=0;
  const handleBack=({canGoBack}={})=>{
+  const now=Date.now();
+  if(now-lastHardwareBackAt<450)return;
+  lastHardwareBackAt=now;
   const activeDialog=document.querySelector("dialog[open]");
   // Always dismiss the topmost popup before navigating to another screen.
   if(activeDialog){
