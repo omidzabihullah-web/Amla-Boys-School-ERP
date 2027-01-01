@@ -929,6 +929,103 @@ body.dark .login-tabs button.active{background:rgba(54,81,109,.85);color:#edf6ff
 body.dark dialog{background:rgba(23,40,59,.96);color:#e3edf8;border-color:rgba(166,196,225,.18)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 
+
+/* Final layout pass: keep the complete sidebar inside the viewport and
+   give every content surface the same glass treatment. */
+.admin-layout{min-width:0;grid-template-columns:minmax(0,clamp(116px,19vw,166px)) minmax(0,1fr);gap:12px}
+.admin-sidebar{
+ width:100%;min-width:0;height:calc(100dvh - 24px);min-height:0;max-height:calc(100dvh - 24px);
+ position:sticky;top:12px;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(90,130,170,.35) transparent;
+ display:flex;flex-direction:column;gap:2px;padding:10px 7px;
+}
+.admin-sidebar>*{min-width:0;max-width:100%}
+.sidebar-brand{flex:0 0 auto;min-width:0;gap:6px;padding:2px 4px 9px}
+.sidebar-brand div{min-width:0}
+.sidebar-brand b,.sidebar-brand small{overflow-wrap:anywhere}
+.sidebar-logout{flex:0 0 auto;min-width:0;max-width:100%;gap:7px;padding:7px 6px}
+.side-link{
+ flex:0 0 auto;min-width:0;width:100%;max-width:100%;gap:7px;
+ padding:7px 6px;white-space:normal;overflow:hidden;
+}
+.side-link .side-icon{flex:0 0 22px;width:22px;height:22px;min-width:22px}
+.side-link>span:last-child{min-width:0;overflow-wrap:anywhere;word-break:normal;line-height:1.2}
+.sidebar-bottom{flex:0 0 auto;min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .admin-layout{grid-template-columns:minmax(108px,clamp(108px,29vw,148px)) minmax(0,1fr);gap:7px;align-items:start}
+ .admin-sidebar{
+  position:sticky;top:5px;width:100%;height:calc(100dvh - 10px);
+  min-height:0;max-height:calc(100dvh - 10px);overflow-x:hidden;overflow-y:auto;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:min-content;align-content:start;justify-items:stretch;
+  gap:3px;padding:6px 5px;border-radius:13px;
+ }
+ .admin-sidebar>*{min-width:0;max-width:100%}
+ .sidebar-brand{grid-column:1/-1;min-width:0;display:flex;justify-content:center;gap:0;padding:0 0 5px}
+ .sidebar-brand div{display:none}
+ .sidebar-logo{width:27px;height:27px;flex:0 0 27px;margin:0}
+ .sidebar-logout{grid-column:1/-1;width:100%;min-width:0;min-height:29px;padding:3px 2px;gap:5px;justify-content:center;font-size:9px}
+ .sidebar-logout .side-icon{width:22px;height:22px;min-width:22px;flex:0 0 22px}
+ .sidebar-label{grid-column:1/-1;padding:3px 0 1px}
+ .side-link{
+  width:100%;min-width:0;min-height:43px;height:auto;padding:4px 2px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  gap:3px;margin:0;text-align:center;font-size:clamp(7px,1.8vw,9px);
+  line-height:1.08;white-space:normal;overflow:hidden;
+ }
+ .side-link .side-icon{width:24px;height:24px;min-width:24px;flex:0 0 24px}
+ .side-link .side-icon svg{width:17px;height:17px;max-width:100%;max-height:100%}
+ .side-link>span:last-child{display:block;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+ .sidebar-bottom{grid-column:1/-1;width:100%;margin-top:3px;padding:4px 2px 1px;text-align:center}
+ .sidebar-bottom span{font-size:7px;line-height:1.15;overflow-wrap:anywhere}
+ .admin-content{min-width:0;width:100%;overflow-x:clip}
+}
+@media(max-width:380px){
+ .admin-layout{grid-template-columns:minmax(100px,29vw) minmax(0,1fr);gap:5px}
+ .admin-sidebar{padding:5px 4px}
+ .side-link{min-height:40px;font-size:7px}
+ .side-link .side-icon{width:22px;height:22px;min-width:22px;flex-basis:22px}
+}
+/* Apply frosted glass to every repeated panel/card surface, including
+   dynamically rendered records and inner cards not covered by named styles. */
+.panel,.admin-section,.analytics-card,.shortcut,.statistics-donut-card,
+.login-card,.login-hint,.student-result-card,.teacher-profile-card,
+.published-info-card,.admin-content [class*="card"],
+.admin-content [class*="panel"],.admin-content [class*="tile"],
+.admin-content [class*="record"],.admin-content [class*="item-card"],
+.admin-content .notice,.admin-content .tablewrap,
+dialog,[role="dialog"],.modal,.popup,.popover-content{
+ background:rgba(255,255,255,.60)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(155%);
+ backdrop-filter:blur(22px) saturate(155%);
+ border:1px solid rgba(255,255,255,.84);
+ box-shadow:0 10px 28px rgba(29,66,105,.085),inset 0 1px 0 rgba(255,255,255,.82);
+}
+.admin-content .admin-section .admin-section,
+.admin-content .admin-section [class*="card"]{
+ background:rgba(255,255,255,.48)!important;
+ border-color:rgba(255,255,255,.78);
+}
+.admin-content .tablewrap{overflow-x:auto;border-radius:13px}
+.admin-content table{background:transparent}
+.admin-content th{background:rgba(220,234,248,.78)}
+.admin-content td{background:rgba(255,255,255,.20)}
+body.dark .panel,body.dark .admin-section,body.dark .analytics-card,
+body.dark .shortcut,body.dark .statistics-donut-card,body.dark .login-card,
+body.dark .login-hint,body.dark .published-info-card,
+body.dark .admin-content [class*="card"],body.dark .admin-content [class*="panel"],
+body.dark .admin-content [class*="tile"],body.dark .admin-content [class*="record"],
+body.dark .admin-content [class*="item-card"],body.dark .admin-content .notice,
+body.dark .admin-content .tablewrap,body.dark dialog,body.dark [role="dialog"],
+body.dark .modal,body.dark .popup,body.dark .popover-content{
+ background:rgba(25,44,65,.78)!important;
+ border-color:rgba(166,196,225,.19);
+ box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);
+ color:#e3edf8;
+}
+body.dark .admin-content th{background:rgba(55,79,104,.78)}
+body.dark .admin-content td{background:rgba(16,33,51,.22)}
+
 </style>
 </head>
 <body class="signed-out">
