@@ -3374,15 +3374,27 @@ $("#publishExcelBtn").onclick=async()=>{
    if(!languageOriginals.has(node))languageOriginals.set(node,node.nodeValue);
    const original=languageOriginals.get(node),trimmed=original.trim();
    if(!trimmed)continue;
-   const forcedPashtoStatus={"Passed":"ټولګي لوړتيا","Pass":"ټولګي لوړتيا","بریالی":"ټولګي لوړتيا","بریالي":"ټولګي لوړتيا","د ټولګي لوړتيا":"ټولګي لوړتيا","د ټولګي لوړتیا":"ټولګي لوړتيا","Failed":"ټولګي تکرار","Fail":"ټولګي تکرار","ناکام":"ټولګي تکرار","ناکامه":"ټولګي تکرار","د ټولګي تکرار":"ټولګي تکرار","Conditional":"مشروط","مشروط":"مشروط","Excused":"معذرتي","معذرت":"معذرتي","معذرتي":"معذرتي","Excluded":"محروم","محروم":"محروم","Not recorded":"ثبت نه دی شوی","Not Recorded":"ثبت نه دی شوی","Unknown":"ثبت نه دی شوی","ثبت شوي نه دي":"ثبت نه دی شوی","ثبت شوی نه دی":"ثبت نه دی شوی","ثبت نه دی شوی":"ثبت نه دی شوی"};
-   let translated=forcedPashtoStatus[trimmed]||trimmed;
-   if(!forcedPashtoStatus[trimmed]&&lang!=="en"){
-    // Translate dictionary phrases inside mixed text nodes too, not only when
-    // the entire node exactly matches one dictionary entry.
+   let translated=trimmed;
+   if(lang!=="en"){
+    // Translate dictionary phrases inside mixed text nodes too.
     const phrases=Object.keys(dict).sort((a,b)=>b.length-a.length);
     for(const phrase of phrases){
      if(!phrase)continue;
      translated=translated.split(phrase).join(dict[phrase]);
+    }
+   }
+   // These five school-result labels must always remain Pashto.
+   const fixedStatusLabels=[
+    ["Passed","ټولګي لوړتيا"],["Pass","ټولګي لوړتيا"],["بریالی","ټولګي لوړتيا"],["بریالي","ټولګي لوړتيا"],["د ټولګي لوړتيا","ټولګي لوړتيا"],["د ټولګي لوړتیا","ټولګي لوړتيا"],
+    ["Failed","ټولګي تکرار"],["Fail","ټولګي تکرار"],["ناکام","ټولګي تکرار"],["ناکامه","ټولګي تکرار"],["د ټولګي تکرار","ټولګي تکرار"],
+    ["Conditional","مشروط"],["مشروط","مشروط"],["Excused","معذرتي"],["معذرت","معذرتي"],["معذرتي","معذرتي"],["Excluded","محروم"],["محروم","محروم"]
+   ];
+   for(const [phrase,label] of fixedStatusLabels){
+    if(/^[A-Za-z]+$/.test(phrase)){
+     const escaped=phrase.replace(/[.*+?^$\\{}()|[\\]\\\\]/g,"\\\\$&");
+     translated=translated.replace(new RegExp("(^|[^A-Za-z])"+escaped+"(?=$|[^A-Za-z])","g"),(match,prefix)=>prefix+label);
+    }else{
+     translated=translated.split(phrase).join(label);
     }
    }
    const nextValue=original.replace(trimmed,translated);if(node.nodeValue!==nextValue)node.nodeValue=nextValue;
