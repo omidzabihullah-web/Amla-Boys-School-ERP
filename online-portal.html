@@ -3254,14 +3254,16 @@ $("#publishExcelBtn").onclick=async()=>{
   if(adminVisible){
    const drawerOpen=document.querySelector(".admin-layout")?.classList.contains("drawer-open");
    if(drawerOpen||state.drawerOpen){
-    if(canGoBack)history.back();else closeSidebar();
+    // Portal routes are stored in the page History API. Capacitor's canGoBack
+    // only describes WebView navigation and may be false for these internal routes.
+    history.back();
     return;
    }
    const settingsVisible=!document.getElementById("settingsView")?.classList.contains("hidden");
    const settingsPages=document.getElementById("settingsPages");
    const settingsSubpageOpen=settingsVisible&&settingsPages&&!settingsPages.classList.contains("hidden");
    if(settingsSubpageOpen){
-    if(state.settingsPage&&canGoBack)history.back();
+    if(state.settingsPage)history.back();
     else{
      closeSettingsPage();
      try{history.replaceState({adminView:"settingsView",settingsPage:null,drawerOpen:false},"","#admin-settings");}catch(e){}
@@ -3269,9 +3271,8 @@ $("#publishExcelBtn").onclick=async()=>{
     return;
    }
    if(settingsVisible){
-    if((state.adminView||"")!=="settingsView"&&canGoBack)history.back();
-    else if(canGoBack)history.back();
-    else{showAdminView("dashboardHome");closeSidebar();}
+    // Return from the Settings menu to the preceding portal screen (normally Dashboard).
+    history.back();
     return;
    }
    const currentView=state.adminView||[...document.querySelectorAll("#adminPanel .admin-section")].find(el=>!el.classList.contains("hidden"))?.id||"dashboardHome";
@@ -3279,9 +3280,9 @@ $("#publishExcelBtn").onclick=async()=>{
     window.Capacitor?.Plugins?.App?.exitApp?.();
     return;
    }
-   if(canGoBack){history.back();return;}
-   showAdminView("dashboardHome");
-   closeSidebar();
+   // Always use the portal's own route stack for signed-in admin/teacher views.
+   // Do not use Capacitor canGoBack here: it can be false while these entries exist.
+   history.back();
    return;
   }
   if(canGoBack)history.back();
