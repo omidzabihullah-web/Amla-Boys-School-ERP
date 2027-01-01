@@ -135,6 +135,12 @@ service cloud.firestore {
         || (activeTeacher() && resource.data.createdBy == request.auth.uid
           && request.resource.data.createdBy == request.auth.uid);
     }
+    match /schoolInformation/{documentId} {
+      // Approved active school members may read the school's public introduction.
+      allow read: if activeAdmin() || activeTeacher() || activeStudent();
+      // Only approved active administrators may create or edit school information.
+      allow create, update, delete: if activeAdmin();
+    }
     match /{document=**} {
       allow read, write: if false;
     }
