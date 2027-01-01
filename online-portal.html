@@ -3412,11 +3412,23 @@ $("#publishExcelBtn").onclick=async()=>{
   if(portalLanguage)portalLanguage.value=lang;
  }
  translatePortal(currentPortalLanguage);
- if(portalLanguage)portalLanguage.addEventListener("change",()=>{
-  currentPortalLanguage=portalLanguage.value;
-  try{localStorage.setItem("amlaPortalLanguage",currentPortalLanguage)}catch(e){}
-  translatePortal(currentPortalLanguage);
- });
+ // Use delegated events so the selector continues working if Android WebView
+ // recreates the settings content. Handle both native select change and input events.
+ const applySelectedPortalLanguage=()=>{
+  const selector=document.getElementById("portalLanguage");
+  if(!selector)return;
+  const selected=["en","ps","fa"].includes(selector.value)?selector.value:"en";
+  if(selected===currentPortalLanguage)return;
+  currentPortalLanguage=selected;
+  try{localStorage.setItem("amlaPortalLanguage",selected)}catch(e){}
+  translatePortal(selected);
+ };
+ document.addEventListener("change",event=>{
+  if(event.target?.id==="portalLanguage")applySelectedPortalLanguage();
+ },true);
+ document.addEventListener("input",event=>{
+  if(event.target?.id==="portalLanguage")applySelectedPortalLanguage();
+ },true);
  // Re-translate newly rendered messages, tables, and panels after app actions.
  let languageObserverTimer=null;
  const languageObserver=new MutationObserver(()=>{
@@ -3429,10 +3441,10 @@ $("#publishExcelBtn").onclick=async()=>{
  });
  languageObserver.observe(document.body,{subtree:true,childList:true,characterData:true});
 
-</script>
 
-<script>
-/* Route Android's hardware Back button through the portal's screen history. */
+/* Route Android hardware Back through the portal's own History API. This is
+   deliberately inside the main module so it can call the module-scoped
+   dialog/settings/navigation functions without ReferenceError. */
 (function(){
  if(window.__amlaAndroidBackInstalled)return;
  const handleBack=({canGoBack}={})=>{
@@ -3516,4 +3528,9 @@ $("#publishExcelBtn").onclick=async()=>{
  },false);
 // Mark startup ready only after the entire module, including language setup, has executed.
 window.__amlaPortalModuleReady=true;clearTimeout(window.__amlaPortalStartupTimer);
-})();</script>
+})();
+
+// Mark readiness only after language setup and Android navigation hooks exist.
+window.__amlaPortalModuleReady=true;
+clearTimeout(window.__amlaPortalStartupTimer);
+</script>
