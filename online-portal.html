@@ -3239,15 +3239,30 @@ $("#publishExcelBtn").onclick=async()=>{
   const adminVisible=adminPanel&&!adminPanel.classList.contains("hidden");
   const state=history.state||{};
   if(adminVisible){
-   if(state.drawerOpen){
+   const drawerOpen=document.querySelector(".admin-layout")?.classList.contains("drawer-open");
+   if(drawerOpen||state.drawerOpen){
     if(canGoBack)history.back();else closeSidebar();
     return;
    }
-   if(state.settingsPage){
-    if(canGoBack)history.back();else closeSettingsPage();
+   const settingsVisible=!document.getElementById("settingsView")?.classList.contains("hidden");
+   const settingsPages=document.getElementById("settingsPages");
+   const settingsSubpageOpen=settingsVisible&&settingsPages&&!settingsPages.classList.contains("hidden");
+   if(settingsSubpageOpen){
+    if(state.settingsPage&&canGoBack)history.back();
+    else{
+     closeSettingsPage();
+     try{history.replaceState({adminView:"settingsView",settingsPage:null,drawerOpen:false},"","#admin-settings");}catch(e){}
+    }
     return;
    }
-   if((state.adminView||"dashboardHome")==="dashboardHome"){
+   if(settingsVisible){
+    if((state.adminView||"")!=="settingsView"&&canGoBack)history.back();
+    else if(canGoBack)history.back();
+    else{showAdminView("dashboardHome");closeSidebar();}
+    return;
+   }
+   const currentView=state.adminView||[...document.querySelectorAll("#adminPanel .admin-section")].find(el=>!el.classList.contains("hidden"))?.id||"dashboardHome";
+   if(currentView==="dashboardHome"){
     window.Capacitor?.Plugins?.App?.exitApp?.();
     return;
    }
