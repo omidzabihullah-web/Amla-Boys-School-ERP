@@ -1924,11 +1924,10 @@ async function loadAdminPublishedInformation(){
  if(resultGroups.size){
   const heading=document.createElement("h3");heading.textContent="Published examination records";box.append(heading);
   resultGroups.forEach(x=>{
-   const card=document.createElement("div");card.className="notice";
-   const title=document.createElement("b");title.textContent=x.name;
+   const card=document.createElement("div");card.className="notice published-info-card";
+   const title=document.createElement("b");title.className="published-info-title";title.textContent=x.name;
    const detail=document.createElement("p");detail.className="muted";detail.textContent=[x.grade,x.term,x.count+" student records"].filter(Boolean).join(" · ");
-   const actions=document.createElement("div");actions.className="row";
-   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Delete results";del.hidden=activePortalRole!=="admin";
+   const del=document.createElement("button");del.type="button";del.className="published-info-close";del.textContent="×";del.setAttribute("aria-label","Delete published examination records");del.title="Delete results";del.hidden=activePortalRole!=="admin";
    del.onclick=async()=>{
     if(!confirm('Delete all '+x.count+' student result records from "'+x.name+'" ('+x.grade+' · '+x.term+')? Student accounts, teachers, school information and other workbooks will remain untouched.'))return;
     del.disabled=true;
@@ -1944,7 +1943,7 @@ async function loadAdminPublishedInformation(){
      setMsg($("#excelMsg"),"Published examination records deleted successfully.","success");
     }catch(e){del.disabled=false;setMsg($("#excelMsg"),friendly(e),"error");}
    };
-   actions.append(del);card.append(title,detail,actions);box.append(card);
+   card.append(title,detail,del);box.append(card);
   });
  }
  if(docs.length){const heading=document.createElement("h3");heading.textContent="Published school information";box.append(heading);}
