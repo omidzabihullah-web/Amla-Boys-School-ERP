@@ -149,14 +149,16 @@ jobs:
               buildTypes {""",
                   1
               )
-          target = "    buildTypes {\\n        release {"
-          if target not in gradle:
-              raise SystemExit("Could not find the Android release build type")
-          gradle = gradle.replace(
-              target,
-              target + "\\n            signingConfig signingConfigs.release",
-              1
+          import re
+          pattern = r"(?m)^    buildTypes \\{\\n        release \\{"
+          gradle, count = re.subn(
+              pattern,
+              "    buildTypes {\\n        release {\\n            signingConfig signingConfigs.release",
+              gradle,
+              count=1
           )
+          if count != 1:
+              raise SystemExit("Could not find the Android release build type")
           path.write_text(gradle, encoding="utf-8")
           PY
 
