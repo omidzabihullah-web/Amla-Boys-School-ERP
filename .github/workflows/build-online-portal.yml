@@ -116,6 +116,50 @@ jobs:
       - name: Sync online portal into Android
         run: npx cap sync android
 
+      - name: Configure permanent release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/amla-portal-release.jks"
+          test -s "$RUNNER_TEMP/amla-portal-release.jks"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          gradle = path.read_text(encoding="utf-8")
+          if "signingConfigs {" not in gradle:
+              gradle = gradle.replace(
+                  "    buildTypes {",
+                  """    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("KEYSTORE_FILE"))
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+
+              buildTypes {""",
+                  1
+              )
+          if "signingConfig signingConfigs.release" not in gradle:
+              gradle = gradle.replace(
+                  "        release {",
+                  "        release {\n            signingConfig signingConfigs.release",
+                  1
+              )
+          if "signingConfig signingConfigs.release" not in gradle:
+              raise SystemExit("Could not configure release signing")
+          path.write_text(gradle, encoding="utf-8")
+          PY
+
       - name: Configure Maven Central mirror for Android build
         run: |
           cat > /tmp/online-portal-gradle-init.gradle <<'GRADLE'
@@ -139,14 +183,19 @@ jobs:
           }
           GRADLE
 
-      - name: Build debug APK
+      - name: Build signed release APK
         working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/amla-portal-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --init-script /tmp/online-portal-gradle-init.gradle assembleDebug
+          ./gradlew --init-script /tmp/online-portal-gradle-init.gradle assembleRelease
 
       - name: Prepare downloadable APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Amla-Boys-School-Online-Portal.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk Amla-Boys-School-Online-Portal.apk
 
       - name: Publish latest Online Portal APK release
         uses: softprops/action-gh-release@v2
@@ -163,6 +212,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Amla-Boys-School-Online-Portal-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
