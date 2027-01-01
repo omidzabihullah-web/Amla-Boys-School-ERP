@@ -11,7 +11,7 @@ on:
   push:
     branches:
       - main
-      - feature/excel-results-importer
+      - 'feature/**'
     paths:
       - "online-portal.html"
       - ".github/workflows/build-online-portal.yml"
