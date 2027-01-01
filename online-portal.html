@@ -1263,10 +1263,17 @@ $("#sidebarBackdrop")?.addEventListener("click",()=>{if(history.state?.drawerOpe
 $("#sidebarLogout")?.addEventListener("click",logout);
 window.addEventListener("popstate",e=>{
  const state=e.state||{adminView:"dashboardHome",appRoot:true};
+ // Back from a dialog returns to the underlying screen without changing that screen.
+ const openDialog=[...document.querySelectorAll("dialog[open]")].pop();
+ if(openDialog){
+  openDialog.close();
+  if(openDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+  return;
+ }
+ // Browser Forward may revisit a dialog history entry; restore that dialog.
  if(state.portalDialog){
   const dialog=document.getElementById(state.portalDialog);
-  if(dialog?.open)dialog.close();
-  if(state.portalDialog==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+  if(dialog&&!dialog.open)dialog.showModal();
   return;
  }
  if(!$("#adminPanel")||$("#adminPanel").classList.contains("hidden"))return;
@@ -2917,6 +2924,14 @@ $("#publishExcelBtn").onclick=async()=>{
   const adminPanel=document.getElementById("adminPanel");
   const adminVisible=adminPanel&&!adminPanel.classList.contains("hidden");
   const state=history.state||{};
+  // An open popup always has priority over page navigation or app exit.
+  const openDialog=[...document.querySelectorAll("dialog[open]")].pop();
+  if(openDialog){
+   if(state.portalDialog===openDialog.id&&canGoBack)history.back();
+   else openDialog.close();
+   if(openDialog.id==="studentDetailsDialog")translatePortal(languageBeforeStudentDialog||"en");
+   return;
+  }
   if(adminVisible){
    const atDashboard=(state.adminView||"dashboardHome")==="dashboardHome"&&!state.settingsPage&&!state.drawerOpen;
    if(atDashboard){
