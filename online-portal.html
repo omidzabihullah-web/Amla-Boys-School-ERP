@@ -1977,15 +1977,42 @@ async function refreshCurrentPortalPage(){
   default:break;
  }
 }
+// A right-swipe from the left screen edge opens the navigation drawer.
+let drawerSwipeStart=null;
+document.addEventListener("touchstart",event=>{
+ if(event.touches.length!==1||!auth.currentUser||!activePortalRole||event.target?.closest?.("dialog")){drawerSwipeStart=null;return;}
+ const touch=event.touches[0];
+ drawerSwipeStart=touch.clientX<=26?{x:touch.clientX,y:touch.clientY}:null;
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+ if(!drawerSwipeStart||event.touches.length!==1)return;
+ const touch=event.touches[0],dx=touch.clientX-drawerSwipeStart.x,dy=touch.clientY-drawerSwipeStart.y;
+ if(Math.abs(dy)>Math.abs(dx)+12){drawerSwipeStart=null;return;}
+ if(dx>58&&Math.abs(dy)<70){
+  drawerSwipeStart=null;
+  const layout=$(".admin-layout");
+  if(layout&&!layout.classList.contains("drawer-open")&&$("#adminPanel")&&!$("#adminPanel").classList.contains("hidden")){
+   const current=history.state||{adminView:"dashboardHome"};
+   try{history.pushState({adminView:current.adminView||"dashboardHome",settingsPage:null,drawerOpen:true},"","#admin-menu");}catch(e){}
+   openSidebar();
+  }
+  event.preventDefault();
+ }
+},{passive:false});
+document.addEventListener("touchend",()=>{drawerSwipeStart=null;},{passive:true});
+document.addEventListener("touchcancel",()=>{drawerSwipeStart=null;},{passive:true});
+
 const pullIndicator=document.createElement("div");
 pullIndicator.id="pullRefreshIndicator";pullIndicator.setAttribute("role","status");pullIndicator.setAttribute("aria-live","polite");
 pullIndicator.textContent="Pull down to refresh";document.body.append(pullIndicator);
 let pullStartY=0,pullDistance=0,pullTracking=false,pullInProgress=false;
 const pullLimit=78;
 document.addEventListener("touchstart",event=>{
- if(pullInProgress||!auth.currentUser||!activePortalRole||event.touches.length!==1||event.target?.closest?.("dialog"))return;
+ if(pullInProgress||!auth.currentUser||!activePortalRole||event.touches.length!==1||event.target?.closest?.("dialog, #sidebarToggle, .admin-sidebar, #sidebarBackdrop"))return;
+ const touch=event.touches[0];
+ if(touch.clientX<=26)return;
  if((window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0)>0)return;
- pullStartY=event.touches[0].clientY;pullDistance=0;pullTracking=true;
+ pullStartY=touch.clientY;pullDistance=0;pullTracking=true;
 },{passive:true});
 document.addEventListener("touchmove",event=>{
  if(!pullTracking||pullInProgress||event.touches.length!==1)return;
