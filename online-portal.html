@@ -666,14 +666,21 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 <hr><h3>Published announcements</h3><div id="adminAnnouncementList" class="tablewrap">Loading announcements…</div>
 </section>
 <section class="admin-section" id="schoolInfoSection">
-<h2>Publish general school information</h2>
-
-<label for="excelTitle">Information title</label><input id="excelTitle" maxlength="120" placeholder="Enter information title">
-<label for="excelFile">Excel workbook</label><input id="excelFile" type="file" accept=".xlsx,.xls">
-<label for="sheetSelect">Choose worksheet</label><select id="sheetSelect" disabled></select>
-<div class="row" style="margin-top:12px"><button id="previewExcelBtn" disabled>Preview worksheet</button><button id="publishExcelBtn" disabled>Publish information</button></div>
-<div id="excelPreview" class="tablewrap"></div><div id="excelMsg" class="notice hidden" role="status"></div>
-<p class="muted">Maximum 1,000 non-empty rows and 60 columns per worksheet. This publishes cell values as a table; Excel formatting, charts, images, merged cells and formulas are not reproduced.</p>
+<div class="row" style="align-items:center;justify-content:space-between">
+ <h2 style="margin:0">د املې ذکورو لېسې پېژندنه</h2>
+ <button type="button" id="editSchoolInfo" class="secondary" hidden>سمون / Edit</button>
+</div>
+<article id="schoolInfoText" dir="rtl" lang="ps" style="font-family:Arial,sans-serif;font-size:17px;line-height:2.1;text-align:justify;color:var(--ink);padding:12px 4px;white-space:pre-wrap">د املې ذکورو لېسه په ۱۳۸۸ هـ ش کال کې د زده‌کړې او ښوونې په موخه تأسیس شوې ده. دغه ښوونیز بنسټ د ننګرهار ولایت د دره‌نور ولسوالۍ د املې کلي په سیمه کې موقعیت لري. نوموړې لېسه د سیمې د ماشومانو او تنکیو ځوانانو د علمي او فکري روزنې په برخه کې مهم رول لوبوي او د پوهنې د بهیر له لارې د ټولنې د پرمختګ او روښانه راتلونکي لپاره خدمت کوي.
+د املې ذکورو لېسه هڅه کوي چې زده‌کوونکو ته د معیاري ښوونې او روزنې زمینه برابره کړي، د هغوی علمي وړتیاوې پیاوړې کړي او د پوهې، اخلاقو او ټولنیز مسؤلیت احساس په هغوی کې وروزي.</article>
+<div id="schoolInfoEditor" class="hidden" dir="rtl">
+ <label for="schoolInfoTextarea">د ښوونځي د پېژندنې متن</label>
+ <textarea id="schoolInfoTextarea" rows="9" maxlength="12000" style="font-family:Arial,sans-serif;line-height:2;text-align:right" dir="rtl"></textarea>
+ <div class="row" style="margin-top:12px">
+  <button type="button" id="saveSchoolInfo">Save / خوندي کول</button>
+  <button type="button" id="cancelSchoolInfo" class="secondary">Cancel / بېرته</button>
+ </div>
+</div>
+<div id="schoolInfoMsg" class="notice hidden" role="status" aria-live="polite"></div>
 </section>
 <section class="admin-section" id="manageInfoSection">
 <h2>Manage published school information</h2>
@@ -903,7 +910,7 @@ body.dark .login-tabs button.active{background:#20344b;color:#e5edf7}
 <script type="module" id="amlaMainModule" onerror="window.__amlaCaptureModuleError(event)">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import{getAuth,setPersistence,indexedDBLocalPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuthStateChanged,signOut,updatePassword,EmailAuthProvider,reauthenticateWithCredential}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import{getFirestore,enableIndexedDbPersistence,doc,getDoc,getDocFromCache,collection,addDoc,deleteDoc,updateDoc,serverTimestamp,query,where,getDocs,getDocsFromCache,writeBatch,setDoc}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 let XLSXModule=null;
 async function loadXLSX(){if(!XLSXModule)XLSXModule=await import("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm");return XLSXModule;}
@@ -1475,6 +1482,7 @@ function showAdminView(viewId,options={}){
  if(viewId==="studentsView"&&(activePortalRole==="admin"||activePortalRole==="teacher"))loadAdminStudents();
  if(viewId==="teachersView")loadTeacherRoster();
  if(viewId==="announcementSection")loadAnnouncements();
+  if(viewId==="schoolInfoSection")loadSchoolIntroduction();
  if(viewId==="resultsSection")loadPublishedResults();
  if(viewId==="dashboardHome")loadDashboardCharts();
  if(viewId==="statisticsView")loadAcademicStatistics();
@@ -1818,6 +1826,57 @@ async function loadAdminPublishedInformation(){
   actions.append(view,edit,del);card.append(title,detail,actions);box.append(card);
  });
 }
+/* Text-only school introduction. Administrators can edit; other roles are read-only. */
+const defaultSchoolIntroduction="د املې ذکورو لېسه په ۱۳۸۸ هـ ش کال کې د زده‌کړې او ښوونې په موخه تأسیس شوې ده. دغه ښوونیز بنسټ د ننګرهار ولایت د دره‌نور ولسوالۍ د املې کلي په سیمه کې موقعیت لري. نوموړې لېسه د سیمې د ماشومانو او تنکیو ځوانانو د علمي او فکري روزنې په برخه کې مهم رول لوبوي او د پوهنې د بهیر له لارې د ټولنې د پرمختګ او روښانه راتلونکي لپاره خدمت کوي.\nد املې ذکورو لېسه هڅه کوي چې زده‌کوونکو ته د معیاري ښوونې او روزنې زمینه برابره کړي، د هغوی علمي وړتیاوې پیاوړې کړي او د پوهې، اخلاقو او ټولنیز مسؤلیت احساس په هغوی کې وروزي.";
+function setSchoolInfoMessage(message,type="success"){
+ const box=$("#schoolInfoMsg");if(!box)return;
+ box.textContent=message;box.classList.remove("hidden","error","success");box.classList.add(type);
+}
+async function loadSchoolIntroduction(){
+ const display=$("#schoolInfoText"),editButton=$("#editSchoolInfo");
+ if(!display)return;
+ if(editButton)editButton.hidden=activePortalRole!=="admin";
+ try{
+  const snap=await readDoc(doc(db,"schoolInformation","main"));
+  const saved=snap.exists()?String(snap.data().text||""):defaultSchoolIntroduction;
+  display.textContent=saved;
+  if($("#schoolInfoTextarea"))$("#schoolInfoTextarea").value=saved;
+ }catch(error){
+  display.textContent=defaultSchoolIntroduction;
+  if($("#schoolInfoTextarea"))$("#schoolInfoTextarea").value=defaultSchoolIntroduction;
+  if(!navigator.onLine)setSchoolInfoMessage("Showing the original school introduction. Connect to the internet to load saved changes.","error");
+  else setSchoolInfoMessage("Could not load saved school information: "+friendly(error),"error");
+ }
+}
+$("#editSchoolInfo")?.addEventListener("click",()=>{
+ if(activePortalRole!=="admin")return;
+ $("#schoolInfoTextarea").value=$("#schoolInfoText").textContent||defaultSchoolIntroduction;
+ $("#schoolInfoEditor").classList.remove("hidden");
+ $("#schoolInfoText").classList.add("hidden");
+ $("#editSchoolInfo").classList.add("hidden");
+ $("#schoolInfoMsg").classList.add("hidden");
+});
+$("#cancelSchoolInfo")?.addEventListener("click",()=>{
+ $("#schoolInfoEditor").classList.add("hidden");
+ $("#schoolInfoText").classList.remove("hidden");
+ $("#editSchoolInfo").hidden=activePortalRole!=="admin";
+});
+$("#saveSchoolInfo")?.addEventListener("click",async()=>{
+ if(activePortalRole!=="admin"||!auth.currentUser)return;
+ const text=$("#schoolInfoTextarea").value.trim();
+ if(!text){setSchoolInfoMessage("د ښوونځي پېژندنه تشه نه شي پاتې کېدای.","error");return;}
+ const button=$("#saveSchoolInfo");button.disabled=true;
+ try{
+  await setDoc(doc(db,"schoolInformation","main"),{text,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});
+  $("#schoolInfoText").textContent=text;
+  $("#schoolInfoEditor").classList.add("hidden");
+  $("#schoolInfoText").classList.remove("hidden");
+  $("#editSchoolInfo").hidden=false;
+  setSchoolInfoMessage("د ښوونځي معلومات په بریالیتوب خوندي شول.","success");
+ }catch(error){setSchoolInfoMessage("Could not save school information: "+friendly(error),"error");}
+ finally{button.disabled=false;}
+});
+
 $("#closePublishedPreview").onclick=()=>closePortalDialog($("#publishedPreview"));
 
 
