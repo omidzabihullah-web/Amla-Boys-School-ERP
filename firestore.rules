@@ -23,6 +23,13 @@ service cloud.firestore {
         && userDoc(request.auth.uid).data.approved == true
         && userDoc(request.auth.uid).data.active == true;
     }
+    function activeLibraryEditor() {
+      return activeTeacher()
+        && exists(/databases/$(database)/documents/librarySettings/permissions)
+        && userDoc(request.auth.uid).data.formationCode
+          == get(/databases/$(database)/documents/librarySettings/permissions).data.editorTeacherCode;
+    }
+
     match /studentRoster/{studentId} {
       // Public exact-ID lookup is needed for self-registration. Listing remains admin-only.
       allow get: if true;
@@ -140,6 +147,20 @@ service cloud.firestore {
       allow read: if activeAdmin() || activeTeacher() || activeStudent();
       // Only approved active administrators may create or edit school information.
       allow create, update, delete: if activeAdmin();
+    }
+    // Library information is visible to all active school members.
+    // Only administrators and the single assigned Library Editor may modify it.
+    match /librarySettings/{settingId} {
+      allow read: if activeAdmin() || activeTeacher() || activeStudent();
+      allow create, update, delete: if activeAdmin();
+    }
+    match /libraryBooks/{bookId} {
+      allow read: if activeAdmin() || activeTeacher() || activeStudent();
+      allow create, update, delete: if activeAdmin() || activeLibraryEditor();
+    }
+    match /libraryRecords/{recordId} {
+      allow read: if activeAdmin() || activeTeacher() || activeStudent();
+      allow create, update, delete: if activeAdmin() || activeLibraryEditor();
     }
     match /{document=**} {
       allow read, write: if false;
