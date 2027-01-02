@@ -1445,6 +1445,56 @@ body>.portal-fixed-backdrop{
  pointer-events:none!important;transition:opacity .25s ease,visibility .25s ease!important;
 }
 body.portal-drawer-open>.portal-fixed-backdrop{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+
+/* Compact independent navigation drawer with two-column menu tiles. */
+body>.admin-sidebar.portal-fixed-drawer{
+ width:min(212px,86vw)!important;padding:9px 8px!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-rows:min-content!important;align-content:start!important;
+ column-gap:6px!important;row-gap:5px!important;
+}
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-brand,
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-logout,
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-label,
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-bottom{grid-column:1/-1!important}
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-brand{
+ justify-content:center!important;gap:8px!important;padding:3px 2px 8px!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .sidebar-logo{
+ width:30px!important;height:30px!important;flex:0 0 30px!important;font-size:16px!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .sidebar-brand b{font-size:12px!important}
+body>.admin-sidebar.portal-fixed-drawer .sidebar-brand small{font-size:9px!important}
+body>.admin-sidebar.portal-fixed-drawer .sidebar-logout{
+ min-height:32px!important;padding:5px 7px!important;margin:0!important;
+ justify-content:center!important;font-size:10px!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .sidebar-label{
+ padding:5px 3px 2px!important;font-size:8px!important;letter-spacing:.7px!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .side-link{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;text-align:center!important;gap:3px!important;
+ width:100%!important;min-width:0!important;min-height:49px!important;
+ margin:0!important;padding:5px 3px!important;border-radius:9px!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ font-size:9px!important;line-height:1.15!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .side-link .side-icon{
+ width:22px!important;height:22px!important;flex:0 0 22px!important;
+ display:grid!important;place-items:center!important;
+}
+body>.admin-sidebar.portal-fixed-drawer .side-link svg{
+ width:19px!important;height:19px!important;max-width:100%!important;
+}
+body>.admin-sidebar.portal-fixed-drawer>.sidebar-bottom{
+ padding:7px 2px 2px!important;text-align:center!important;font-size:9px!important;
+}
+@media(max-width:360px){
+ body>.admin-sidebar.portal-fixed-drawer{width:min(196px,88vw)!important;padding:7px 6px!important;column-gap:4px!important}
+ body>.admin-sidebar.portal-fixed-drawer .side-link{min-height:46px!important;font-size:8px!important}
+}
+
 @media(prefers-reduced-motion:reduce){body>.admin-sidebar.portal-fixed-drawer,body>.portal-fixed-backdrop{transition:none!important}}
 </style>
 </head>
