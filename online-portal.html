@@ -1389,6 +1389,37 @@ html[dir="rtl"] #adminPanel .admin-layout.drawer-open>.admin-sidebar{
 #adminPanel .admin-content{display:block!important;width:100%!important;min-width:0!important;margin:0!important}
 #adminPanel .sidebar-toggle-row{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
 @media(prefers-reduced-motion:reduce){#adminPanel .admin-sidebar{transition:none!important}}
+
+/* Requested navigation-only correction: keep the icon sidebar as a fixed drawer
+   and keep the three-line control independently floating above the page. */
+#adminPanel .admin-layout{display:block!important;position:static!important;width:100%!important;min-width:0!important}
+#adminPanel .admin-sidebar{
+ position:fixed!important;top:env(safe-area-inset-top,0px)!important;
+ bottom:env(safe-area-inset-bottom,0px)!important;height:auto!important;
+ max-height:none!important;min-height:0!important;z-index:10001!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+ left:0!important;right:auto!important;
+ transform:translate3d(-105%,0,0)!important;
+}
+html[dir="rtl"] #adminPanel .admin-sidebar{
+ left:auto!important;right:0!important;
+ transform:translate3d(105%,0,0)!important;
+}
+#adminPanel .admin-layout.drawer-open>.admin-sidebar,
+html[dir="rtl"] #adminPanel .admin-layout.drawer-open>.admin-sidebar{
+ transform:translate3d(0,0,0)!important;
+}
+#adminPanel #sidebarBackdrop{position:fixed!important;inset:0!important;z-index:10000!important}
+#sidebarToggle{
+ position:fixed!important;left:12px!important;top:calc(env(safe-area-inset-top,0px) + 76px)!important;
+ right:auto!important;bottom:auto!important;z-index:10002!important;
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ pointer-events:auto!important;touch-action:none!important;transform:none!important;
+}
+html[dir="rtl"] #sidebarToggle{left:auto!important;right:12px!important}
+#sidebarToggle[hidden]{display:none!important}
+.sidebar-toggle-row{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
 </style>
 </head>
 <body class="signed-out">
