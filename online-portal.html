@@ -1328,6 +1328,19 @@ body{touch-action:pan-y pinch-zoom;scroll-behavior:auto}
 .statistics-chart-dot{flex:0 0 5px!important;width:5px!important;height:5px!important;min-width:5px!important;min-height:5px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#c7d1dd!important;box-shadow:none!important;transform:none!important;transition:background-color .16s ease,opacity .16s ease!important;opacity:.9}
 .statistics-chart-dot.active{flex-basis:10px!important;width:10px!important;height:5px!important;min-width:10px!important;min-height:5px!important;border-radius:999px!important;background:#1769b2!important;transform:none!important;opacity:1}
 @media(prefers-reduced-motion:reduce){.statistics-chart-dot{transition:none!important}}
+
+/* Stable Android WebView scrolling: avoid forced compositing on every card. */
+html{scroll-behavior:auto!important;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{min-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;touch-action:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){
+ header{position:relative!important;top:auto!important}
+ main,#adminPanel,.admin-content{min-width:0;transform:none!important;filter:none!important;perspective:none!important;contain:none!important}
+ .panel,.admin-section,.admin-home,.admin-content{transform:none!important;backface-visibility:visible!important;will-change:auto!important}
+}
+#sidebarToggle{position:fixed!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;z-index:5000!important;margin:0!important;transform:none!important;touch-action:none!important;pointer-events:auto!important;cursor:grab!important;will-change:left,top!important}
+#sidebarToggle[hidden]{display:none!important}
+#sidebarToggle.dragging{cursor:grabbing!important;transition:none!important}
+.sidebar-toggle-row{display:none!important}
 </style>
 </head>
 <body class="signed-out">
@@ -2384,11 +2397,14 @@ function openSidebar(){
  layout.classList.add("drawer-open");button.setAttribute("aria-expanded","true");button.setAttribute("aria-label","Close navigation menu");button.title="Close navigation menu";
 }
 
-// Keep the menu control fixed to the screen while allowing the user to move it.
+// Place the menu button directly under <body> so fixed positioning is
+// independent of scrolling panels, transforms, and the admin content layout.
 (function(){
  const button=$("#sidebarToggle");if(!button)return;
+ document.body.appendChild(button);
+ button.hidden=true;
  let drag=null,moved=false,suppressClick=false;
- const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const place=(left,top)=>{
   const maxLeft=Math.max(4,innerWidth-button.offsetWidth-4);
   const maxTop=Math.max(4,innerHeight-button.offsetHeight-4);
@@ -2401,8 +2417,8 @@ function openSidebar(){
   const saved=JSON.parse(localStorage.getItem("amlaMenuButtonPosition")||"null");
   if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))initial=saved;
  }catch(e){}
- button.classList.add("is-movable");
  if(document.documentElement.dir==="rtl"&&!localStorage.getItem("amlaMenuButtonPosition"))initial.left=innerWidth-button.offsetWidth-12;
+ button.classList.add("is-movable");
  place(initial.left,initial.top);
  button.addEventListener("pointerdown",e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;
@@ -2410,11 +2426,11 @@ function openSidebar(){
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
   moved=false;
   try{button.setPointerCapture(e.pointerId)}catch(err){}
- },{passive:true});
+ });
  button.addEventListener("pointermove",e=>{
   if(!drag||drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!moved&&Math.hypot(dx,dy)<5)return;
+  if(!moved&&Math.hypot(dx,dy)<6)return;
   moved=true;button.classList.add("dragging");
   place(drag.left+dx,drag.top+dy);
   try{localStorage.setItem("amlaMenuButtonPosition",JSON.stringify({left:parseFloat(button.style.left),top:parseFloat(button.style.top)}))}catch(err){}
@@ -2422,7 +2438,7 @@ function openSidebar(){
  },{passive:false});
  const finish=e=>{
   if(!drag||drag.id!==e.pointerId)return;
-  if(moved){suppressClick=true;button.classList.remove("dragging");setTimeout(()=>suppressClick=false,300);}
+  if(moved){suppressClick=true;button.classList.remove("dragging");setTimeout(()=>suppressClick=false,350);}
   drag=null;
  };
  button.addEventListener("pointerup",finish);
@@ -2521,6 +2537,7 @@ function parseCSV(text){
 function show(role){
   // Hide the main school header only while signed out; restore it for every signed-in view.
  document.body.classList.toggle("signed-out",!role);
+ const floatingMenu=$("#sidebarToggle");if(floatingMenu)floatingMenu.hidden=!(role==="admin"||role==="teacher");
   if(role==="admin"){
    const user=auth.currentUser;
    $("#settingsAccountEmail").textContent=user?.email||"Administrator account";
@@ -3140,6 +3157,11 @@ async function loadStudentWorkspace(user,profile){
 }
 let registrationInProgress=false;
 let activePortalRole=null,activePortalUser=null,activePortalProfile=null,portalRefreshBusy=false;
+// Do not replace page content while the user is scrolling, swiping, or interacting.
+window.__amlaLastInteractionAt=Date.now();
+const markPortalInteraction=()=>{window.__amlaLastInteractionAt=Date.now();};
+["touchstart","touchmove","wheel","pointerdown","keydown"].forEach(type=>document.addEventListener(type,markPortalInteraction,{passive:true,capture:true}));
+document.addEventListener("scroll",markPortalInteraction,{passive:true,capture:true});
 async function refreshPortalData(){
  const focused=document.activeElement;
  const userIsEditing=focused&&(
@@ -3148,7 +3170,7 @@ async function refreshPortalData(){
   focused.closest?.("form")
  );
  const dialogOpen=[...document.querySelectorAll("dialog")].some(dialog=>dialog.open);
- if(portalRefreshBusy||userIsEditing||dialogOpen||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
+ if(portalRefreshBusy||userIsEditing||dialogOpen||Date.now()-(window.__amlaLastInteractionAt||0)<5000||!auth.currentUser||!activePortalRole||!navigator.onLine||document.hidden)return;
  portalRefreshBusy=true;
  try{
   if(activePortalRole==="student"&&activePortalUser&&activePortalProfile)await loadStudentWorkspace(activePortalUser,activePortalProfile);
