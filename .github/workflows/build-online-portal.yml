@@ -11,6 +11,7 @@ on:
     paths:
       - "online-portal.html"
       - ".github/workflows/build-online-portal.yml"
+      - "assets/amla-launcher-icon.webp.base64"
 
 permissions:
   contents: write
