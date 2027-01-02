@@ -1341,6 +1341,19 @@ body{min-height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:non
 #sidebarToggle[hidden]{display:none!important}
 #sidebarToggle.dragging{cursor:grabbing!important;transition:none!important}
 .sidebar-toggle-row{display:none!important}
+
+/* Reduce scroll hitching and prevent layout anchoring from jumping the viewport. */
+html{scroll-behavior:auto!important;overflow-anchor:none!important;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;overflow-y:auto;overflow-anchor:none!important;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}
+#adminPanel,#studentPanel,.admin-content,.admin-section,.admin-home{overflow-anchor:none!important;scroll-behavior:auto!important;}
+@media(max-width:760px){
+ header{position:relative!important;top:auto!important}
+ #adminPanel,#studentPanel,.admin-content,.admin-section,.admin-home,.panel{transform:none!important;filter:none!important;perspective:none!important;contain:none!important;backface-visibility:visible!important;will-change:auto!important}
+}
+#sidebarToggle{position:fixed!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;z-index:10000!important;margin:0!important;transform:none!important;touch-action:none!important;pointer-events:auto!important;cursor:grab!important;user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;will-change:left,top!important}
+#sidebarToggle[hidden]{display:none!important}
+#sidebarToggle.dragging{cursor:grabbing!important;transition:none!important}
+.sidebar-toggle-row{display:none!important}
 </style>
 </head>
 <body class="signed-out">
@@ -2397,54 +2410,61 @@ function openSidebar(){
  layout.classList.add("drawer-open");button.setAttribute("aria-expanded","true");button.setAttribute("aria-label","Close navigation menu");button.title="Close navigation menu";
 }
 
-// Place the menu button directly under <body> so fixed positioning is
-// independent of scrolling panels, transforms, and the admin content layout.
+// Floating navigation button: draggable to any point within the visible screen.
 (function(){
  const button=$("#sidebarToggle");if(!button)return;
  document.body.appendChild(button);
  button.hidden=true;
- let drag=null,moved=false,suppressClick=false;
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- const place=(left,top)=>{
-  const maxLeft=Math.max(4,innerWidth-button.offsetWidth-4);
-  const maxTop=Math.max(4,innerHeight-button.offsetHeight-4);
-  button.style.left=clamp(left,4,maxLeft)+"px";
-  button.style.top=clamp(top,4,maxTop)+"px";
+ let pointerId=null,startX=0,startY=0,originX=12,originY=100,dragging=false,blockClick=false;
+ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ const readPosition=()=>{
+  let p=null;try{p=JSON.parse(localStorage.getItem("amlaMenuButtonPosition")||"null")}catch(e){}
+  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return{x:p.x*innerWidth,y:p.y*innerHeight};
+  if(p&&Number.isFinite(p.left)&&Number.isFinite(p.top))return{x:p.left,y:p.top};
+  return{x:document.documentElement.dir==="rtl"?innerWidth-button.offsetWidth-12:12,y:Math.max(12,Math.min(100,innerHeight*.16))};
+ };
+ const savePosition=()=>{
+  const r=button.getBoundingClientRect();
+  try{localStorage.setItem("amlaMenuButtonPosition",JSON.stringify({x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)}))}catch(e){}
+ };
+ const place=(x,y)=>{
+  const maxX=Math.max(0,innerWidth-button.offsetWidth);
+  const maxY=Math.max(0,innerHeight-button.offsetHeight);
+  button.style.left=clamp(x,0,maxX)+"px";
+  button.style.top=clamp(y,0,maxY)+"px";
   button.style.right="auto";button.style.bottom="auto";
  };
- let initial={left:12,top:Math.max(12,Math.min(96,innerHeight*.16))};
- try{
-  const saved=JSON.parse(localStorage.getItem("amlaMenuButtonPosition")||"null");
-  if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))initial=saved;
- }catch(e){}
- if(document.documentElement.dir==="rtl"&&!localStorage.getItem("amlaMenuButtonPosition"))initial.left=innerWidth-button.offsetWidth-12;
- button.classList.add("is-movable");
- place(initial.left,initial.top);
+ const initial=readPosition();place(initial.x,initial.y);
+ const move=e=>{
+  if(pointerId===null||e.pointerId!==pointerId)return;
+  const dx=e.clientX-startX,dy=e.clientY-startY;
+  if(!dragging&&Math.hypot(dx,dy)<4)return;
+  dragging=true;button.classList.add("dragging");
+  place(originX+dx,originY+dy);
+  if(e.cancelable)e.preventDefault();
+ };
+ const finish=e=>{
+  if(pointerId===null||e.pointerId!==pointerId)return;
+  if(dragging){savePosition();blockClick=true;setTimeout(()=>blockClick=false,400);}
+  pointerId=null;button.classList.remove("dragging");
+ };
  button.addEventListener("pointerdown",e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;
-  const rect=button.getBoundingClientRect();
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
-  moved=false;
+  pointerId=e.pointerId;startX=e.clientX;startY=e.clientY;
+  const r=button.getBoundingClientRect();originX=r.left;originY=r.top;dragging=false;
   try{button.setPointerCapture(e.pointerId)}catch(err){}
  });
- button.addEventListener("pointermove",e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!moved&&Math.hypot(dx,dy)<6)return;
-  moved=true;button.classList.add("dragging");
-  place(drag.left+dx,drag.top+dy);
-  try{localStorage.setItem("amlaMenuButtonPosition",JSON.stringify({left:parseFloat(button.style.left),top:parseFloat(button.style.top)}))}catch(err){}
-  if(e.cancelable)e.preventDefault();
- },{passive:false});
- const finish=e=>{
-  if(!drag||drag.id!==e.pointerId)return;
-  if(moved){suppressClick=true;button.classList.remove("dragging");setTimeout(()=>suppressClick=false,350);}
-  drag=null;
- };
+ button.addEventListener("pointermove",move,{passive:false});
  button.addEventListener("pointerup",finish);
  button.addEventListener("pointercancel",finish);
- button.addEventListener("click",e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
- window.addEventListener("resize",()=>place(parseFloat(button.style.left)||12,parseFloat(button.style.top)||12),{passive:true});
+ button.addEventListener("lostpointercapture",finish);
+ button.addEventListener("click",e=>{
+  if(blockClick){e.preventDefault();e.stopImmediatePropagation();blockClick=false;}
+ },true);
+ window.addEventListener("resize",()=>{
+  const r=button.getBoundingClientRect();place(r.left,r.top);
+  if(!button.hidden)savePosition();
+ },{passive:true});
 })();
 
 $("#sidebarToggle")?.addEventListener("click",()=>{
