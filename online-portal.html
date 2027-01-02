@@ -1312,6 +1312,22 @@ html[dir="rtl"] #sidebarToggle{left:auto!important;right:12px!important}
 .statistics-chart-dot{width:8px;height:8px;min-width:8px;min-height:8px;padding:0!important;border:0;border-radius:999px!important;background:#c7d1dd;transition:width .2s ease,background-color .2s ease,opacity .2s ease;opacity:.85}
 .statistics-chart-dot.active{width:22px;min-width:22px;height:8px;border-radius:999px!important;background:#1769b2;transform:none;opacity:1}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#statisticsGrades.statistics-donut-grid{scroll-behavior:auto}.statistics-chart-dot{transition:none}}
+
+/* Mobile scrolling and navigation control refinement. */
+html,body{min-height:100%;overscroll-behavior-y:none;-webkit-overflow-scrolling:touch}
+body{touch-action:pan-y pinch-zoom;scroll-behavior:auto}
+@media(max-width:760px){
+ header{position:relative!important;top:auto!important}
+ main,#adminPanel,.admin-content{min-width:0;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+ .panel,.admin-section{transform:translateZ(0);backface-visibility:hidden}
+}
+#sidebarToggle{position:fixed!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;z-index:2505!important;touch-action:none!important;cursor:grab!important;pointer-events:auto!important;will-change:left,top}
+#sidebarToggle.is-movable.dragging{cursor:grabbing!important;transition:none!important}
+.sidebar-toggle-row{z-index:2504!important;pointer-events:none!important}
+.statistics-chart-dots{display:flex!important;flex-wrap:wrap!important;justify-content:center;align-items:center;gap:5px!important;width:100%;max-width:100%;min-height:18px;padding:5px 4px 2px;overflow:visible}
+.statistics-chart-dot{flex:0 0 5px!important;width:5px!important;height:5px!important;min-width:5px!important;min-height:5px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#c7d1dd!important;box-shadow:none!important;transform:none!important;transition:background-color .16s ease,opacity .16s ease!important;opacity:.9}
+.statistics-chart-dot.active{flex-basis:10px!important;width:10px!important;height:5px!important;min-width:10px!important;min-height:5px!important;border-radius:999px!important;background:#1769b2!important;transform:none!important;opacity:1}
+@media(prefers-reduced-motion:reduce){.statistics-chart-dot{transition:none!important}}
 </style>
 </head>
 <body class="signed-out">
@@ -2368,14 +2384,51 @@ function openSidebar(){
  layout.classList.add("drawer-open");button.setAttribute("aria-expanded","true");button.setAttribute("aria-label","Close navigation menu");button.title="Close navigation menu";
 }
 
-// Keep the navigation menu button anchored to the viewport.
-// It must not inherit document scrolling or a previously saved drag position.
+// Keep the menu control fixed to the screen while allowing the user to move it.
 (function(){
- const button=$("#sidebarToggle");
- if(!button)return;
- try{localStorage.removeItem("amlaMenuButtonPosition")}catch(e){}
- button.classList.remove("is-movable","dragging");
- ["left","right","top","bottom","transform"].forEach(property=>button.style.removeProperty(property));
+ const button=$("#sidebarToggle");if(!button)return;
+ let drag=null,moved=false,suppressClick=false;
+ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const place=(left,top)=>{
+  const maxLeft=Math.max(4,innerWidth-button.offsetWidth-4);
+  const maxTop=Math.max(4,innerHeight-button.offsetHeight-4);
+  button.style.left=clamp(left,4,maxLeft)+"px";
+  button.style.top=clamp(top,4,maxTop)+"px";
+  button.style.right="auto";button.style.bottom="auto";
+ };
+ let initial={left:12,top:Math.max(12,Math.min(96,innerHeight*.16))};
+ try{
+  const saved=JSON.parse(localStorage.getItem("amlaMenuButtonPosition")||"null");
+  if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top))initial=saved;
+ }catch(e){}
+ button.classList.add("is-movable");
+ if(document.documentElement.dir==="rtl"&&!localStorage.getItem("amlaMenuButtonPosition"))initial.left=innerWidth-button.offsetWidth-12;
+ place(initial.left,initial.top);
+ button.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  const rect=button.getBoundingClientRect();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};
+  moved=false;
+  try{button.setPointerCapture(e.pointerId)}catch(err){}
+ },{passive:true});
+ button.addEventListener("pointermove",e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!moved&&Math.hypot(dx,dy)<5)return;
+  moved=true;button.classList.add("dragging");
+  place(drag.left+dx,drag.top+dy);
+  try{localStorage.setItem("amlaMenuButtonPosition",JSON.stringify({left:parseFloat(button.style.left),top:parseFloat(button.style.top)}))}catch(err){}
+  if(e.cancelable)e.preventDefault();
+ },{passive:false});
+ const finish=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(moved){suppressClick=true;button.classList.remove("dragging");setTimeout(()=>suppressClick=false,300);}
+  drag=null;
+ };
+ button.addEventListener("pointerup",finish);
+ button.addEventListener("pointercancel",finish);
+ button.addEventListener("click",e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+ window.addEventListener("resize",()=>place(parseFloat(button.style.left)||12,parseFloat(button.style.top)||12),{passive:true});
 })();
 
 $("#sidebarToggle")?.addEventListener("click",()=>{
