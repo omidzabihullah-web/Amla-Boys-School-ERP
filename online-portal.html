@@ -1354,6 +1354,41 @@ body{overflow-x:hidden;overflow-y:auto;overflow-anchor:none!important;overscroll
 #sidebarToggle[hidden]{display:none!important}
 #sidebarToggle.dragging{cursor:grabbing!important;transition:none!important}
 .sidebar-toggle-row{display:none!important}
+
+/* Definitive separation: floating menu control and stationary off-canvas sidebar. */
+#sidebarToggle{
+ position:fixed!important;display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ z-index:10050!important;transform:none!important;margin:0!important;
+ touch-action:none!important;pointer-events:auto!important;user-select:none!important;
+ -webkit-user-select:none!important;-webkit-touch-callout:none!important;
+}
+#sidebarToggle[hidden]{display:none!important}
+#sidebarToggle.dragging{transition:none!important;cursor:grabbing!important}
+/* The sidebar stays anchored to the viewport; it is never part of dashboard flow. */
+#adminPanel .admin-layout{display:block!important;position:relative!important;width:100%!important;min-width:0!important}
+#adminPanel .admin-sidebar{
+ position:fixed!important;z-index:10001!important;
+ top:calc(env(safe-area-inset-top,0px) + 8px)!important;
+ bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ left:8px!important;right:auto!important;
+ transform:translate3d(calc(-100% - 18px),0,0)!important;
+ transition:transform .24s ease!important;
+}
+html[dir="rtl"] #adminPanel .admin-sidebar{
+ left:auto!important;right:8px!important;
+ transform:translate3d(calc(100% + 18px),0,0)!important;
+}
+#adminPanel .admin-layout.drawer-open>.admin-sidebar,
+html[dir="rtl"] #adminPanel .admin-layout.drawer-open>.admin-sidebar{
+ transform:translate3d(0,0,0)!important;
+}
+#adminPanel #sidebarBackdrop{position:fixed!important;inset:0!important;z-index:10000!important}
+#adminPanel .admin-content{display:block!important;width:100%!important;min-width:0!important;margin:0!important}
+#adminPanel .sidebar-toggle-row{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
+@media(prefers-reduced-motion:reduce){#adminPanel .admin-sidebar{transition:none!important}}
 </style>
 </head>
 <body class="signed-out">
