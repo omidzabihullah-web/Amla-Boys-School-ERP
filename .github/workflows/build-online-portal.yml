@@ -118,7 +118,6 @@ jobs:
           set -e
           mkdir -p assets
           base64 --decode assets/amla-launcher-icon.webp.base64 > /tmp/amla-launcher-icon.webp
-          python3 -m pip install --quiet Pillow
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image
