@@ -1296,6 +1296,22 @@ body.dark #adminPanel .side-link:hover,
 body.dark #adminPanel .side-link.active{background:rgba(73,151,226,.28)!important;color:#fff!important}
 body.dark #adminPanel .sidebar-logout{border-bottom-color:rgba(196,218,243,.24)!important}
 body.dark #adminPanel .sidebar-bottom{border-top-color:rgba(196,218,243,.24)!important}
+
+/* Final touch and motion refinement: smooth page momentum, fixed menu control,
+   and a left-to-right chart track so swipe position and dots share one axis. */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom}
+.admin-content,.admin-section{min-width:0;-webkit-overflow-scrolling:touch}
+.sidebar-toggle-row{position:static!important;min-height:0!important;pointer-events:none!important}
+#sidebarToggle{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 76px)!important;left:12px!important;right:auto!important;bottom:auto!important;z-index:2500!important;margin:0!important;transform:none!important;touch-action:manipulation!important}
+html[dir="rtl"] #sidebarToggle{left:auto!important;right:12px!important}
+#statisticsGrades.statistics-donut-grid{direction:ltr!important;scroll-behavior:smooth;scroll-padding-inline:2px;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y;}
+#statisticsGrades.statistics-donut-grid::-webkit-scrollbar{display:none}
+#statisticsGrades.statistics-donut-grid>.statistics-donut-card{direction:inherit;scroll-snap-align:start!important}
+.statistics-chart-dots{direction:ltr;gap:8px;min-height:22px}
+.statistics-chart-dot{width:8px;height:8px;min-width:8px;min-height:8px;padding:0!important;border:0;border-radius:999px!important;background:#c7d1dd;transition:width .2s ease,background-color .2s ease,opacity .2s ease;opacity:.85}
+.statistics-chart-dot.active{width:22px;min-width:22px;height:8px;border-radius:999px!important;background:#1769b2;transform:none;opacity:1}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#statisticsGrades.statistics-donut-grid{scroll-behavior:auto}.statistics-chart-dot{transition:none}}
 </style>
 </head>
 <body class="signed-out">
@@ -2272,19 +2288,26 @@ function renderAcademicStatistics(records,selectedYear){
   dots.replaceChildren();
   const chartCards=[...classTarget.querySelectorAll(".statistics-donut-card")];
   if(chartCards.length>1){
+   let dotUpdateQueued=false;
    const updateActiveDot=()=>{
-    const host=classTarget.getBoundingClientRect();
-    const center=host.left+host.width/2;
-    let active=0,best=Infinity;
-    chartCards.forEach((card,index)=>{const rect=card.getBoundingClientRect();const distance=Math.abs(rect.left+rect.width/2-center);if(distance<best){best=distance;active=index;}});
+    dotUpdateQueued=false;
+    const step=classTarget.clientWidth+(parseFloat(getComputedStyle(classTarget).columnGap)||0);
+    const active=Math.max(0,Math.min(chartCards.length-1,Math.round(classTarget.scrollLeft/Math.max(1,step))));
     [...dots.children].forEach((dot,index)=>dot.classList.toggle("active",index===active));
+   };
+   const queueDotUpdate=()=>{
+    if(dotUpdateQueued)return;
+    dotUpdateQueued=true;
+    requestAnimationFrame(updateActiveDot);
    };
    chartCards.forEach((card,index)=>{
     const dot=document.createElement("button");dot.type="button";dot.className="statistics-chart-dot"+(index===0?" active":"");dot.setAttribute("aria-label","Show chart "+(index+1)+" of "+chartCards.length);
-    dot.addEventListener("click",()=>card.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"}));
+    dot.addEventListener("click",()=>{
+     classTarget.scrollTo({left:card.offsetLeft-classTarget.offsetLeft-classTarget.clientLeft,behavior:"smooth"});
+    });
     dots.append(dot);
    });
-   classTarget.addEventListener("scroll",updateActiveDot,{passive:true});
+   classTarget.addEventListener("scroll",queueDotUpdate,{passive:true});
    requestAnimationFrame(updateActiveDot);
   }
  }
@@ -2345,48 +2368,14 @@ function openSidebar(){
  layout.classList.add("drawer-open");button.setAttribute("aria-expanded","true");button.setAttribute("aria-label","Close navigation menu");button.title="Close navigation menu";
 }
 
-// Allow the floating navigation button to be repositioned by touch or mouse.
+// Keep the navigation menu button anchored to the viewport.
+// It must not inherit document scrolling or a previously saved drag position.
 (function(){
- const button=$("#sidebarToggle");if(!button)return;
- let dragStart=null,moved=false,suppressClick=false;
- try{
-  const saved=JSON.parse(localStorage.getItem("amlaMenuButtonPosition")||"null");
-  if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){
-   button.classList.add("is-movable");
-   button.style.left=Math.max(4,Math.min(innerWidth-44,saved.left))+"px";
-   button.style.top=Math.max(4,Math.min(innerHeight-40,saved.top))+"px";
-  }
- }catch(e){}
- button.addEventListener("pointerdown",e=>{
-  if(e.pointerType==="mouse"&&e.button!==0)return;
-  const rect=button.getBoundingClientRect();
-  dragStart={x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,pointerId:e.pointerId};
-  moved=false;
- },{passive:true});
- button.addEventListener("pointermove",e=>{
-  if(!dragStart||dragStart.pointerId!==e.pointerId)return;
-  const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
-  if(!moved&&Math.hypot(dx,dy)<7)return;
-  moved=true;button.classList.add("is-movable","dragging");
-  const left=Math.max(4,Math.min(innerWidth-button.offsetWidth-4,dragStart.left+dx));
-  const top=Math.max(4,Math.min(innerHeight-button.offsetHeight-4,dragStart.top+dy));
-  button.style.left=left+"px";button.style.top=top+"px";
-  button.style.right="auto";button.style.bottom="auto";
-  try{localStorage.setItem("amlaMenuButtonPosition",JSON.stringify({left,top}));}catch(err){}
-  e.preventDefault();
-  if(button.setPointerCapture)try{button.setPointerCapture(e.pointerId)}catch(err){}
-  suppressClick=true;
- },{passive:false});
- const finish=e=>{
-  if(!dragStart)return;
-  if(dragStart.pointerId===e.pointerId){
-   if(moved){button.classList.remove("dragging");suppressClick=true;setTimeout(()=>suppressClick=false,250);}
-   dragStart=null;
-  }
- };
- button.addEventListener("pointerup",finish);
- button.addEventListener("pointercancel",finish);
- button.addEventListener("click",e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+ const button=$("#sidebarToggle");
+ if(!button)return;
+ try{localStorage.removeItem("amlaMenuButtonPosition")}catch(e){}
+ button.classList.remove("is-movable","dragging");
+ ["left","right","top","bottom","transform"].forEach(property=>button.style.removeProperty(property));
 })();
 
 $("#sidebarToggle")?.addEventListener("click",()=>{
