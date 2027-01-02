@@ -1438,7 +1438,14 @@ body.portal-drawer-open>.admin-sidebar.portal-fixed-drawer,
 html[dir="rtl"] body.portal-drawer-open>.admin-sidebar.portal-fixed-drawer{
  transform:translate3d(0,0,0)!important;
 }
-@media(prefers-reduced-motion:reduce){body>.admin-sidebar.portal-fixed-drawer{transition:none!important}}
+body>.admin-sidebar.portal-fixed-drawer{display:flex!important;visibility:visible!important;pointer-events:auto!important;will-change:transform}
+body>.portal-fixed-backdrop{
+ position:fixed!important;inset:0!important;z-index:10000!important;
+ background:#071a32a6!important;opacity:0!important;visibility:hidden!important;
+ pointer-events:none!important;transition:opacity .25s ease,visibility .25s ease!important;
+}
+body.portal-drawer-open>.portal-fixed-backdrop{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+@media(prefers-reduced-motion:reduce){body>.admin-sidebar.portal-fixed-drawer,body>.portal-fixed-backdrop{transition:none!important}}
 </style>
 </head>
 <body class="signed-out">
@@ -2486,12 +2493,17 @@ function showAdminView(viewId,options={}){
  document.querySelectorAll(".admin-sidebar .side-link").forEach(a=>a.classList.toggle("active",a.dataset.view===viewId));
  if(!options.fromHistory){try{history.pushState({adminView:viewId,settingsPage:null,drawerOpen:false},"","#admin-"+viewId);}catch(e){}}
 }
-// Keep the navigation drawer outside the scrolling application panel so it stays viewport-fixed.
+// Keep the navigation drawer and its backdrop independent of the scrolling app layout.
 (function(){
  const sidebar=document.querySelector("#adminPanel .admin-sidebar");
- if(sidebar&&sidebar.parentElement!==document.body){
+ const backdrop=$("#sidebarBackdrop");
+ if(sidebar){
   sidebar.classList.add("portal-fixed-drawer");
-  document.body.appendChild(sidebar);
+  if(sidebar.parentElement!==document.body)document.body.appendChild(sidebar);
+ }
+ if(backdrop){
+  backdrop.classList.add("portal-fixed-backdrop");
+  if(backdrop.parentElement!==document.body)document.body.appendChild(backdrop);
  }
 })();
 function closeSidebar(){
