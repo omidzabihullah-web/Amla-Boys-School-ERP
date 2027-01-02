@@ -1448,7 +1448,10 @@ body.portal-drawer-open>.portal-fixed-backdrop{opacity:1!important;visibility:vi
 
 /* Compact independent navigation drawer with two-column menu tiles. */
 body>.admin-sidebar.portal-fixed-drawer{
- width:min(212px,86vw)!important;padding:9px 8px!important;
+ width:min(194px,56vw)!important;
+ top:3.5dvh!important;bottom:16.5dvh!important;height:80dvh!important;
+ left:8px!important;right:auto!important;border-radius:14px!important;
+ padding:9px 8px!important;
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  grid-auto-rows:min-content!important;align-content:start!important;
  column-gap:6px!important;row-gap:5px!important;
@@ -1491,7 +1494,7 @@ body>.admin-sidebar.portal-fixed-drawer>.sidebar-bottom{
  padding:7px 2px 2px!important;text-align:center!important;font-size:9px!important;
 }
 @media(max-width:360px){
- body>.admin-sidebar.portal-fixed-drawer{width:min(196px,88vw)!important;padding:7px 6px!important;column-gap:4px!important}
+ body>.admin-sidebar.portal-fixed-drawer{width:min(194px,56vw)!important;top:3.5dvh!important;bottom:16.5dvh!important;height:80dvh!important;padding:7px 6px!important;column-gap:4px!important}
  body>.admin-sidebar.portal-fixed-drawer .side-link{min-height:46px!important;font-size:8px!important}
 }
 
