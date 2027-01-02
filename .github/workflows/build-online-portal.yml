@@ -116,24 +116,19 @@ jobs:
 
       - name: Apply supplied A launcher icon
         run: |
-          set -e
-          base64 --decode assets/amla-launcher-icon.webp.base64 > /tmp/amla-launcher-icon.webp
-          npm install --no-save sharp
-          node --input-type=module <<'JS'
-          import sharp from 'sharp';
-          import { mkdir } from 'node:fs/promises';
-          const sizes = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
-          for (const [density, size] of Object.entries(sizes)) {
-            const folder = `android/app/src/main/res/mipmap-${density}`;
-            await mkdir(folder, { recursive: true });
-            for (const name of ['ic_launcher.png', 'ic_launcher_round.png']) {
-              await sharp('/tmp/amla-launcher-icon.webp')
-                .resize(size, size, { fit: 'contain', background: '#ffffff' })
-                .png()
-                .toFile(`${folder}/${name}`);
-            }
-          }
-          JS
+          set -euo pipefail
+          base64 --decode assets/amla-launcher-icon.webp.base64 > /tmp/amla-launcher-icon.png
+          file /tmp/amla-launcher-icon.png
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            folder="android/app/src/main/res/mipmap-${density}"
+            mkdir -p "$folder"
+            cp /tmp/amla-launcher-icon.png "$folder/ic_launcher.png"
+            cp /tmp/amla-launcher-icon.png "$folder/ic_launcher_round.png"
+          done
+          adaptive="android/app/src/main/res/mipmap-anydpi-v26"
+          if [ -d "$adaptive" ]; then
+            rm -f "$adaptive/ic_launcher.xml" "$adaptive/ic_launcher_round.xml"
+          fi
       - name: Sync online portal into Android
         run: npx cap sync android
 
